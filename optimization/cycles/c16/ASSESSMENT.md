@@ -1,0 +1,5 @@
+# C16 isolated triangle result
+
+C16 matches all768 resident operand descriptors and preserves original/native saved replay, changed-input and reset controls, but the source-faithful BF16 triangle prototype fails the unchanged strict isolated-stage limits at allthree sizes. N128: 16/36 cases pass, maximum relative RMS 0.00015687315, scaled maximum 0.0065789474; N256: 4/36 cases pass, maximum relative RMS 0.00017890498, scaled maximum 0.0065359477; N257: 0/36 cases pass, maximum relative RMS 0.00014361211, scaled maximum 0.006993007. No timings were accepted. Small discrepancies in individual stages can amplify through cumulative outgoing/incoming execution; the first differing arithmetic boundary remains unresolved. These results do not validate or reject cumulative mixed-tolerance performance because that composition was not tested.
+
+All 17 terminal-listed files passed SHA-256 and size verification. Native/CuEq weight and saved-replay controls passed before the candidate comparisons. N257 block47 uses the actual first-block crop as an execution-tail test; it is not a computed original block47 prefix. No complete-stack or complete-fold result follows.

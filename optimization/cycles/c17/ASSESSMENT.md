@@ -1,0 +1,5 @@
+# C17 triangle arithmetic diagnosis
+
+C17 identifies input LayerNorm as the first non-bitwise boundary in all36 triangle panels (N128; actual blocks0 and47; outgoing, incoming and cumulative pair; two masks; original, changed and reset inputs). It is also the first strict failure in26/36 panels; the remaining first failures are output LayerNorm (8) or contraction (2). All72 own-arm observed/unobserved endpoint comparisons are bitwise equal, all768 operand descriptors and saved replay controls pass, and stable GPU allocation plus the1GiB free-memory floor hold. Only16/36 final stage endpoints pass the unchanged strict gate. No timing or full-stack equivalence claim follows.
+
+The first original outgoing input LayerNorm differs in34/2,097,152 BF16 values; block47 outgoing differs in95. These small differences can propagate, but this diagnostic does not prove that correcting LayerNorm will remove every downstream difference. Candidate arithmetic was unchanged from C16. All13 terminal-listed files passed size and SHA-256 verification.

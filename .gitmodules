@@ -1,0 +1,3 @@
+[submodule "optimization/cycles/c01/native_source"]
+	path = optimization/cycles/c01/native_source
+	url = https://github.com/sokrypton/colabfold-cuda.git

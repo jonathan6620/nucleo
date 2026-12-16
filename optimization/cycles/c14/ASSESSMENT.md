@@ -1,0 +1,5 @@
+# C14 full-size trunk result
+
+At 1,434 tokens and all 48 trained blocks, releasing dead triangle intermediates preserves single and pair outputs bitwise on original, changed and repeated inputs. Peak allocated GPU memory falls by 1,052,919,808 bytes (0.981 GiB), from 4,742,451,200 to 3,689,531,392 bytes. The paired speed ratio is 0.996568: 68.578 vs 68.781 seconds, effectively unchanged. The earlier depth-2 ratio of 1.073399 does not generalize to the full stack. Both arms use C13 exact selected BF16 weight storage; this is a full-size trunk result, not a complete-fold benchmark.
+
+All 10 terminal-listed files passed SHA-256 and size verification. Separate traces passed with 18,624 kernels per arm and no forbidden events. Minimum sampled free GPU memory was 1,101,332,480 bytes, above the unchanged 512 MiB floor. Timed allocator counters showed no allocation retries or out-of-memory events. The two arms shared the same warmed reserved pool; allocated peak reduction does not mean that the allocator returned that amount to the driver during paired timings.

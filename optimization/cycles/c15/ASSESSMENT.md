@@ -1,0 +1,5 @@
+# C15 stage substitution
+
+Restoring original triangles and pair transitions in every block does not remove native mixed pair drift: final original-panel pair RMS is 1.755% at N128 and 1.861% at N256. Restoring the complete original pair branch while retaining native single processing passes all48 blocks and allthree panels at both crops; pair outputs are bitwise exact and final single RMS is about0.39-0.42%. This isolates remaining pair drift in the triangle-restored hybrid to its native pair-attention path. N128 native-single paired speed is1.067621; N256 paired speed1.017405 is small and timing-sensitive (ratio of arm medians0.994351), so no general speed gain is selected. No full-size or whole-fold claim.
+
+The two failed variants were not timed. Original and saved native replay controls passed; the complete-original-pair variant requires exact pair output at every block, independent of the single branch. Timing uses six technical pairs on one GPU. All 17 terminal-listed artifacts passed size and SHA-256 verification.

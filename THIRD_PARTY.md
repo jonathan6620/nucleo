@@ -51,3 +51,15 @@ repository.
 | OpenStructure 2.11.1 (`nucleo_ost`), with parasail and voronota | LGPL-3.0-or-later; parasail and voronota MIT |
 | Python, the GNU toolchain libraries and the other conda base packages | their own licences (Python-2.0, GPL-3.0 with the GCC runtime exception, LGPL, MIT, BSD, Zlib) |
 | x3dna-dssr, Phenix, rMSA (optional, never bundled; [docs/install.md](docs/install.md), section 6) | their providers' licences; x3dna-dssr needs a licence from x3dna.org |
+
+
+## 5. Experimental native optimization snapshot
+
+`optimization/` contains study-authored adapters and candidates derived in part
+from Sergey Ovchinnikov's colabfold-cuda/colabfold-cpp implementations, pinned in
+`optimization/SOURCE_MANIFEST.json`. Their Beer-Ware Revision 42 notice is
+preserved at [optimization/LICENSE-COLABFOLD](optimization/LICENSE-COLABFOLD).
+The `optimization/cycles/c01/native_source` submodule preserves upstream source,
+license and nested dependency notices. Existing Nucleo/Protenix notices apply to
+code derived from those projects. Weights, prediction payloads and CuEq compiler
+binaries from the optimization study are not redistributed in the snapshot.

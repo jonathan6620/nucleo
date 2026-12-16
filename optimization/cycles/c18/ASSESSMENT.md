@@ -1,0 +1,5 @@
+# LayerNorm repair result
+
+C18 makes the input LayerNorm boundary bitwise equal in all 36 N128 panels by changing only its reduction and elementary arithmetic order to match the original compiled CuEq instructions. All 72 observed/unobserved endpoint controls pass bitwise. Final triangle endpoints passing the unchanged strict limits improve from 16/36 in C17 to 32/36; maximum endpoint relative RMS falls to 5.71398855e-05. The first remaining non-bitwise boundary is gated_a in all 36 panels. Four endpoints still fail the scaled-maximum limit, so the triangle candidate is not yet accepted. No timings were collected, and neither N256/N257 nor a full 48-block composition was tested.
+
+All 12 terminal-listed files passed independent size and SHA-256 verification. The 135-file build archive and all 32 recovered original compiler artifacts also passed verification. Original operands, saved replay, masks, changed-input/reset controls and the 1 GiB free-memory floor remain intact. The repair was independently reviewed before testing.

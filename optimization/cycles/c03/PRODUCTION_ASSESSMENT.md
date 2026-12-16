@@ -1,0 +1,5 @@
+# Production-precision assessment
+
+Fourdepth1/2cases passed thefixedRMS1%/scaledmax5% gates, with1.68–1.89xpairedspeedup. Both48layercases failed onlythefinalpairlayer: originalinputRMS1.707%atN128,1.812%atN256. Earlierlayers andsingles remainedwithinlimits. No timingwasacceptedforfailed48layercases. All 26 retainedfiles verified.
+
+Theoriginalproductionbackendremainsselected. C05willcomparelastblockstagesfromidenticalinputs andtestnativefirst47followedbyoriginalfinalblock. Thisretainsfixedtolerances andtestsaconservativehybridbeforefurtherprecisionchanges.

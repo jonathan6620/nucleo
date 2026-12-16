@@ -1,0 +1,5 @@
+# Initial complete-prediction parity test
+
+C20 completed the original and CPU-bond-mask candidate predictions for the first N128 panel, each with all ten recycles and200 diffusion steps. It stopped at the unchanged exact-output gate:20 of33 tensor-valued output records have different content hashes. All38 output records have identical structural/type/layout/alias metadata; the combined metadata check also includes content hashes and therefore fails. Final all-RNG states and all75 other mutated-input records agree exactly, and the candidate retained the same unchanged CPU bond matrix. The memory guard passed. The changed-input and reset panels did not run. This result does not establish that the transfer change caused the differences: an original-only replay control is required to distinguish cold/warm behavior or baseline non-repeatability. The candidate is not accepted.
+
+All16 terminal-listed files passed independent size and SHA-256 verification. The saved complete output payloads allow numerical difference analysis without rerunning either prediction. No timing or full-size fit claim is made.

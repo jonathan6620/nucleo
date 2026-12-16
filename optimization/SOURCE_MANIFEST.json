@@ -1,0 +1,1829 @@
+{
+  "schema": "nucleo_optimization_source_snapshot_v1",
+  "date": "2026-12-16",
+  "status": "paused_by_user",
+  "source_study": "geneweaver-protein-dna/plans/full-intron-folding/nucleo_native_path_20261216",
+  "upstream_nucleo": "030a0045a32b4961a38cdaddc690b4726255287a",
+  "colabfold_cuda": "65305ff4581d8ce48e159741ff84da24a31ff04d",
+  "colabfold_cpp": "91cd02173fc13bca227ce3a5d749396fd86a508b",
+  "files": [
+    {
+      "path": "PAUSED",
+      "source_path": "PAUSED",
+      "sha256": "1492a694b0c854a56ee91af826f95546397a8404af309ea10e274aa658b41177",
+      "bytes": 79
+    },
+    {
+      "path": "analyze.py",
+      "source_path": "analyze.py",
+      "sha256": "adb15b996f239afa93316b919cee044b7289980c6cdc6ec433a3cc594710b436",
+      "bytes": 6601
+    },
+    {
+      "path": "bootstrap.sh",
+      "source_path": "bootstrap.sh",
+      "sha256": "00c8018cc96cb7ae741b4738aa4cddc634f255d031d61d755add641f2eb9aa35",
+      "bytes": 2679
+    },
+    {
+      "path": "capture.py",
+      "source_path": "capture.py",
+      "sha256": "9fa7047be3d2ad512ea76eaa2e33d458fc81a6a88178f0a0f2b1046dcd3c1535",
+      "bytes": 2170
+    },
+    {
+      "path": "complete_legacy_stream.py",
+      "source_path": "complete_legacy_stream.py",
+      "sha256": "81e3b4020b1b42872429f216fa235a54997d0a1447ec28bd6660b5b96ad11cea",
+      "bytes": 2127
+    },
+    {
+      "path": "continue_prefixes.py",
+      "source_path": "continue_prefixes.py",
+      "sha256": "ba0966a8d121d877016b0c0ece4675d6c1f6d4cb116d4a684103cc0232c375e6",
+      "bytes": 2117
+    },
+    {
+      "path": "cycles/c01/BUILD.md",
+      "source_path": "cycles/c01/BUILD.md",
+      "sha256": "6248ffcc1e016adacef33be0fcabad65aec02d853d1e6b0cfe2109e066777a7f",
+      "bytes": 12820
+    },
+    {
+      "path": "cycles/c01/GRAPH.md",
+      "source_path": "cycles/c01/GRAPH.md",
+      "sha256": "9fe40a492d0c0b60b8a5848db2838c5a27d4633e8e032919d46c5e58e3bcf2c6",
+      "bytes": 10100
+    },
+    {
+      "path": "cycles/c01/HANDOFF.md",
+      "source_path": "cycles/c01/HANDOFF.md",
+      "sha256": "833ba50fc74107253d6fd77d3fc722649eb45d93180bd523e164e0efd006190d",
+      "bytes": 2105
+    },
+    {
+      "path": "cycles/c01/README.md",
+      "source_path": "cycles/c01/README.md",
+      "sha256": "1f1dff0ed7918e9356525e0727e1689451e54e3af7be8bcad0ca12fff04d9be9",
+      "bytes": 6656
+    },
+    {
+      "path": "cycles/c01/STACK.md",
+      "source_path": "cycles/c01/STACK.md",
+      "sha256": "c00969ed2db90e1667f4069ccf80390f57b9eb22acd7205b6a58d78a1207bdee",
+      "bytes": 12216
+    },
+    {
+      "path": "cycles/c01/compile.sh",
+      "source_path": "cycles/c01/compile.sh",
+      "sha256": "c182b6a46fefffcc621d7783ac3f9c6704e82fa20e64cad071652817a47f1e94",
+      "bytes": 5352
+    },
+    {
+      "path": "cycles/c01/cycle_driver.py",
+      "source_path": "cycles/c01/cycle_driver.py",
+      "sha256": "3978110cadf85908c44014700c84332c25719937cdbc5b05114bf92269537f8d",
+      "bytes": 4443
+    },
+    {
+      "path": "cycles/c01/dispatch.py",
+      "source_path": "cycles/c01/dispatch.py",
+      "sha256": "1207799f37497bd5ed6cec20e5fa6defb23477dcaae7dd2387308b766fa2683f",
+      "bytes": 1596
+    },
+    {
+      "path": "cycles/c01/evaluate.py",
+      "source_path": "cycles/c01/evaluate.py",
+      "sha256": "ca644b98ce865dc47a329dc4aca677931654c3e1d89917bc5042cd4f2df1bad4",
+      "bytes": 15553
+    },
+    {
+      "path": "cycles/c01/export_block.py",
+      "source_path": "cycles/c01/export_block.py",
+      "sha256": "106d83521db5d1d4f2f4c44f9e9b1c52ed89d85f6cd56f1e85cc063004a177e0",
+      "bytes": 4583
+    },
+    {
+      "path": "cycles/c01/export_stack.py",
+      "source_path": "cycles/c01/export_stack.py",
+      "sha256": "0175440d9af73158b5438d0ad41cd1bb75b30e003520450663834ee45afae702",
+      "bytes": 15946
+    },
+    {
+      "path": "cycles/c01/graph_runtime.py",
+      "source_path": "cycles/c01/graph_runtime.py",
+      "sha256": "7256ed0aa9fbc459ddbbb171e6e4cf2acbb8fd7200eb9908835e24271c2b7fc4",
+      "bytes": 15214
+    },
+    {
+      "path": "cycles/c01/native_runtime.py",
+      "source_path": "cycles/c01/native_runtime.py",
+      "sha256": "01b6e48fe2f51a9674fd33cb9a24640b1a7986f3bf967c652702dab87a3c8a1b",
+      "bytes": 2994
+    },
+    {
+      "path": "cycles/c01/prepare_inputs.py",
+      "source_path": "cycles/c01/prepare_inputs.py",
+      "sha256": "3905325e26aa4fbb508a131e1221a2e88b197c4921bd0eacd7c331fdff0501a6",
+      "bytes": 1717
+    },
+    {
+      "path": "cycles/c01/profile_summary.py",
+      "source_path": "cycles/c01/profile_summary.py",
+      "sha256": "db53fef614875ae2c4bd121aac66f1ce8f8c63674e32f05d52ad365752f42090",
+      "bytes": 2941
+    },
+    {
+      "path": "cycles/c01/pyproject.toml",
+      "source_path": "cycles/c01/pyproject.toml",
+      "sha256": "5215f2c7ecbb0408d1e1a10330f62c10cedfa5928af2392439dfe679e66f1f52",
+      "bytes": 476
+    },
+    {
+      "path": "cycles/c01/stack_stage.cu",
+      "source_path": "cycles/c01/stack_stage.cu",
+      "sha256": "4c317571e9b8d2fd702c70b38ddc10096f69e8a7f07225eaac3b1d665c6e33a0",
+      "bytes": 13034
+    },
+    {
+      "path": "cycles/c01/toolchain.py",
+      "source_path": "cycles/c01/toolchain.py",
+      "sha256": "0bac940f4d6f9d6f3b1e4ebf205ad326160f7d5455796c4c2210e3136402fd4a",
+      "bytes": 15964
+    },
+    {
+      "path": "cycles/c01/toolchain_headers.py",
+      "source_path": "cycles/c01/toolchain_headers.py",
+      "sha256": "9badb10b7ecfb3d85dc4fa63fe6f9162940e5d1288a5c521e589b2f0cef3b5ae",
+      "bytes": 9885
+    },
+    {
+      "path": "cycles/c01/uv.lock",
+      "source_path": "cycles/c01/uv.lock",
+      "sha256": "c8843566351d33fa6a1776bcf103d23055ea8f61ce57203b96590c14f8b37a61",
+      "bytes": 45768
+    },
+    {
+      "path": "cycles/c02/ASSESSMENT.md",
+      "source_path": "cycles/c02/ASSESSMENT.md",
+      "sha256": "65545f540bfff1e04429f1c4b59490ae5d7f7cbf1df4b5adfdd7e76340b49e36",
+      "bytes": 892
+    },
+    {
+      "path": "cycles/c02/ATTENTION.md",
+      "source_path": "cycles/c02/ATTENTION.md",
+      "sha256": "66c717d3e5ff2e4f757d225354f3749776248a4d0131b7dd7b69fbf17e827ce0",
+      "bytes": 8628
+    },
+    {
+      "path": "cycles/c02/PREPARATION.md",
+      "source_path": "cycles/c02/PREPARATION.md",
+      "sha256": "e1d753c923dd19a5b10aab66770e1d4c39b8651f2889a88a58eec27bb23dae2e",
+      "bytes": 5046
+    },
+    {
+      "path": "cycles/c02/README.md",
+      "source_path": "cycles/c02/README.md",
+      "sha256": "f1e34486d2a3ceaafd4b393d77d7659dc4d751422f485f313af40c7c9c1e1fea",
+      "bytes": 2347
+    },
+    {
+      "path": "cycles/c02/TRANSITION.md",
+      "source_path": "cycles/c02/TRANSITION.md",
+      "sha256": "6cba94c241518dbc8ae2dfdb32938ef9d07377d2d071617a045af11c13b7786b",
+      "bytes": 6174
+    },
+    {
+      "path": "cycles/c02/attention_candidate.cuh",
+      "source_path": "cycles/c02/attention_candidate.cuh",
+      "sha256": "430923de789173db280fb1aa6c6ef7228ae397483445d135c3745990daa73ee8",
+      "bytes": 9288
+    },
+    {
+      "path": "cycles/c02/attention_probe.py",
+      "source_path": "cycles/c02/attention_probe.py",
+      "sha256": "8bc47a47407740b7f429421af550a69e5563c4706cf1e89a49ebbb542432d6b5",
+      "bytes": 4519
+    },
+    {
+      "path": "cycles/c02/build.py",
+      "source_path": "cycles/c02/build.py",
+      "sha256": "afa516cba5628b533e5d8d2ea3864f74aad44a6d0164fb4c486664953e4021af",
+      "bytes": 4891
+    },
+    {
+      "path": "cycles/c02/candidate_api.cuh",
+      "source_path": "cycles/c02/candidate_api.cuh",
+      "sha256": "4904590fb52ae1ef16eae16a9186b2dd4e08c6df13f0a5b6746f97f954860d30",
+      "bytes": 1548
+    },
+    {
+      "path": "cycles/c02/cycle_driver.py",
+      "source_path": "cycles/c02/cycle_driver.py",
+      "sha256": "a84fb69f290fc307b0160250bd17093133a9cefd2128ba7ed1144dcb8d3f7cef",
+      "bytes": 4730
+    },
+    {
+      "path": "cycles/c02/dispatch.py",
+      "source_path": "cycles/c02/dispatch.py",
+      "sha256": "9c8b45f81b9f39a3593e0ae65d74f6b4f3162fbaefa1ff66c505f20b336095a5",
+      "bytes": 1641
+    },
+    {
+      "path": "cycles/c02/evaluate.py",
+      "source_path": "cycles/c02/evaluate.py",
+      "sha256": "2e754b6ad7635d7d46259a919198e7d50558dedc23e35ed20c27a2460a8cc16c",
+      "bytes": 11668
+    },
+    {
+      "path": "cycles/c02/native_runtime.py",
+      "source_path": "cycles/c02/native_runtime.py",
+      "sha256": "0b3e20381e5817127aab95c1f547987e92e4d24b7519aca1101fdba149cd9232",
+      "bytes": 3635
+    },
+    {
+      "path": "cycles/c02/prepare_stack_checkpoint.py",
+      "source_path": "cycles/c02/prepare_stack_checkpoint.py",
+      "sha256": "50ffc9e4ad63d30609af18ec655ca80bbbb7d635f7f9faa5179cb8c3b5a514a8",
+      "bytes": 4885
+    },
+    {
+      "path": "cycles/c02/prepare_stack_exports.py",
+      "source_path": "cycles/c02/prepare_stack_exports.py",
+      "sha256": "81ec3a83061911942dfbb8f583375fb64c7ffa416838896d0cbce3707a2be070",
+      "bytes": 10025
+    },
+    {
+      "path": "cycles/c02/transition_candidate.cuh",
+      "source_path": "cycles/c02/transition_candidate.cuh",
+      "sha256": "6ca3aebc3d1b750a6d6d01b4d7eced089fbc5b93ea09f40071d4e250a7b8c0fe",
+      "bytes": 7249
+    },
+    {
+      "path": "cycles/c03/AMP_CACHE_SCOPE.md",
+      "source_path": "cycles/c03/AMP_CACHE_SCOPE.md",
+      "sha256": "a8e9c4285aaa143f5ed5a258362b8b0230a798ab06558b20215f8c9821dfa8d8",
+      "bytes": 6243
+    },
+    {
+      "path": "cycles/c03/ASSESSMENT.md",
+      "source_path": "cycles/c03/ASSESSMENT.md",
+      "sha256": "c5a2cf130e396c4773e211b917347830b777ac61c2314b092dc58994e5dde8cc",
+      "bytes": 802
+    },
+    {
+      "path": "cycles/c03/ENVIRONMENT.md",
+      "source_path": "cycles/c03/ENVIRONMENT.md",
+      "sha256": "278e2874f4c8d84a095f08f8506dd836fc72b1379bbb0124214478829230a8e7",
+      "bytes": 3488
+    },
+    {
+      "path": "cycles/c03/FULL_SIZE_FEASIBILITY.md",
+      "source_path": "cycles/c03/FULL_SIZE_FEASIBILITY.md",
+      "sha256": "230b7baf88458801e0e76e4755a4f8a44f1879d8d141e59e7b8cb26a18c7655a",
+      "bytes": 9892
+    },
+    {
+      "path": "cycles/c03/LAYERNORM_CACHE.md",
+      "source_path": "cycles/c03/LAYERNORM_CACHE.md",
+      "sha256": "b0006b99b13258e2c5c7b8747503bf473a42a09cf7808573efccd0b25e650d54",
+      "bytes": 4338
+    },
+    {
+      "path": "cycles/c03/PRODUCTION.md",
+      "source_path": "cycles/c03/PRODUCTION.md",
+      "sha256": "f1e77a9fdc78dc27e5e64d9a1cef1d3a448f3275a5a46ea34c908e2ab9423e4f",
+      "bytes": 7707
+    },
+    {
+      "path": "cycles/c03/PRODUCTION_ASSESSMENT.md",
+      "source_path": "cycles/c03/PRODUCTION_ASSESSMENT.md",
+      "sha256": "ea365b701d9e28cfc66fb2a6981641624ca476f8053eef23726e9d76fac567ac",
+      "bytes": 565
+    },
+    {
+      "path": "cycles/c03/README.md",
+      "source_path": "cycles/c03/README.md",
+      "sha256": "61bd5ecc025088a280c0700e4fec61dca0dd449235835936e22ba433b91c05a7",
+      "bytes": 2186
+    },
+    {
+      "path": "cycles/c03/STACK_ASSESSMENT.md",
+      "source_path": "cycles/c03/STACK_ASSESSMENT.md",
+      "sha256": "423d9b96b5813bc3225c2572d79e5debb31f58bc93d884209e95f8a87418f43f",
+      "bytes": 848
+    },
+    {
+      "path": "cycles/c03/STACK_BENCHMARK.md",
+      "source_path": "cycles/c03/STACK_BENCHMARK.md",
+      "sha256": "d6c5492b1e50e202b2f82c327ed7f0973e92fc85de3811c9133cd5fb2b40548f",
+      "bytes": 6969
+    },
+    {
+      "path": "cycles/c03/TRIANGLE.md",
+      "source_path": "cycles/c03/TRIANGLE.md",
+      "sha256": "dca3f27ec34f7be65a00823ac3bd10b8d0a0e678222fbedf47fe20da42acb0e7",
+      "bytes": 8280
+    },
+    {
+      "path": "cycles/c03/build.py",
+      "source_path": "cycles/c03/build.py",
+      "sha256": "0b00563571e26c62b2be6fefd4a186b4aa4388e6f0a5cea3df63d1cc9b0780ce",
+      "bytes": 4128
+    },
+    {
+      "path": "cycles/c03/candidate_api.cuh",
+      "source_path": "cycles/c03/candidate_api.cuh",
+      "sha256": "cfa78ec523d93b26d93895d51464235a14a3a3be820af21558d2fa28f516b38f",
+      "bytes": 316
+    },
+    {
+      "path": "cycles/c03/cycle_driver.py",
+      "source_path": "cycles/c03/cycle_driver.py",
+      "sha256": "a84fb69f290fc307b0160250bd17093133a9cefd2128ba7ed1144dcb8d3f7cef",
+      "bytes": 4730
+    },
+    {
+      "path": "cycles/c03/dispatch.py",
+      "source_path": "cycles/c03/dispatch.py",
+      "sha256": "c0e28941affeb15abecb8d52a27fcdad05d025c275d9c6e18deb0e9935273f6e",
+      "bytes": 1636
+    },
+    {
+      "path": "cycles/c03/dispatch_production.py",
+      "source_path": "cycles/c03/dispatch_production.py",
+      "sha256": "c75213cfc75515c86dd090d9bbea9b2d06251e2ed2794b6c8fd92d2ef5517bd8",
+      "bytes": 1649
+    },
+    {
+      "path": "cycles/c03/dispatch_stack.py",
+      "source_path": "cycles/c03/dispatch_stack.py",
+      "sha256": "90f584108ccefc2c20a01b805f9cb85c7bd37504493480a93ff9e970d8cfcccc",
+      "bytes": 1651
+    },
+    {
+      "path": "cycles/c03/dispatch_stack_v2.py",
+      "source_path": "cycles/c03/dispatch_stack_v2.py",
+      "sha256": "4a47ca5737bd9f21c4fa6d3df5d12816311bcb05233dbcf258d50abda0de723a",
+      "bytes": 1642
+    },
+    {
+      "path": "cycles/c03/evaluate.py",
+      "source_path": "cycles/c03/evaluate.py",
+      "sha256": "e48e5178160dd2fab7a438dfbd8d26fe4fe77590e0a692786b8741fd3027ceec",
+      "bytes": 11635
+    },
+    {
+      "path": "cycles/c03/full_size_preflight.py",
+      "source_path": "cycles/c03/full_size_preflight.py",
+      "sha256": "cb277adda72f01936146fae072c412ef5b5b2f3fd0b6356952e1d19335acef92",
+      "bytes": 4932
+    },
+    {
+      "path": "cycles/c03/native_runtime.py",
+      "source_path": "cycles/c03/native_runtime.py",
+      "sha256": "cea6384d9a12d9e3722c38479d74518fa03474bef4e0f8a39e6040119d5469cb",
+      "bytes": 3330
+    },
+    {
+      "path": "cycles/c03/production_cycle_driver.py",
+      "source_path": "cycles/c03/production_cycle_driver.py",
+      "sha256": "ff729a0d8e005d99ec5d80e2e8e161bac873d6b2c5abfa982e8f5a5c159ddf9e",
+      "bytes": 4929
+    },
+    {
+      "path": "cycles/c03/production_probe.py",
+      "source_path": "cycles/c03/production_probe.py",
+      "sha256": "c63ceec1afb592922e7135aea69a3e616fe60cfe7c84e0e8a4cb6fc0fbafc916",
+      "bytes": 36320
+    },
+    {
+      "path": "cycles/c03/pyproject.toml",
+      "source_path": "cycles/c03/pyproject.toml",
+      "sha256": "2c62494f86bc64ffc423c24942e14967738028cf387cd7695d453d02c20ab73f",
+      "bytes": 610
+    },
+    {
+      "path": "cycles/c03/stack_benchmark.py",
+      "source_path": "cycles/c03/stack_benchmark.py",
+      "sha256": "3ef75bf294af1f744059084d2886a023008e519847f00e80825f0763befcd7ca",
+      "bytes": 36027
+    },
+    {
+      "path": "cycles/c03/stack_benchmark_v2.py",
+      "source_path": "cycles/c03/stack_benchmark_v2.py",
+      "sha256": "8b040432dd000a7f34a924f0169a7d9f386514eb17dd8c1611f27bc1f4eeba6d",
+      "bytes": 36239
+    },
+    {
+      "path": "cycles/c03/stack_cycle_driver.py",
+      "source_path": "cycles/c03/stack_cycle_driver.py",
+      "sha256": "a1d70a1f0c7ace6f7df027b24f80d06a52973a67ed8e81aa4d5ce063b90ed4b0",
+      "bytes": 4820
+    },
+    {
+      "path": "cycles/c03/stack_cycle_driver_v2.py",
+      "source_path": "cycles/c03/stack_cycle_driver_v2.py",
+      "sha256": "8a57b427d24c6b333f39e524ae41d80ca7e2bc0404e7783a8b92f07335bc4db8",
+      "bytes": 4820
+    },
+    {
+      "path": "cycles/c03/triangle_candidate.cuh",
+      "source_path": "cycles/c03/triangle_candidate.cuh",
+      "sha256": "54e5ee01a236a8a62a387a0fb167a04f7f8655a9ca5c91f0af6ffa7d9f1b9165",
+      "bytes": 11458
+    },
+    {
+      "path": "cycles/c03/uv.lock",
+      "source_path": "cycles/c03/uv.lock",
+      "sha256": "b9a9fd16cfb74a19225b3b61b1dafd043cc33bc07af22a19b5d24831aaa2a550",
+      "bytes": 53256
+    },
+    {
+      "path": "cycles/c04/ASSESSMENT.md",
+      "source_path": "cycles/c04/ASSESSMENT.md",
+      "sha256": "bab3cd60bbe60781406035c41156f73b5d32e04def82557467607adf86e2acee",
+      "bytes": 446
+    },
+    {
+      "path": "cycles/c04/ATTENTION.md",
+      "source_path": "cycles/c04/ATTENTION.md",
+      "sha256": "f093bcb3c745554b48724d6175c8a40c073a3cff721e26498a2123baf97f7c13",
+      "bytes": 11962
+    },
+    {
+      "path": "cycles/c04/README.md",
+      "source_path": "cycles/c04/README.md",
+      "sha256": "92bdbf552ee27640b7861a83425f677ba5782b1e5b0f29d63a00678078d337aa",
+      "bytes": 1909
+    },
+    {
+      "path": "cycles/c04/STACK_ASSESSMENT.md",
+      "source_path": "cycles/c04/STACK_ASSESSMENT.md",
+      "sha256": "2a56a6afc89e70422d5de846fc1edaf054e1fc1da7127f68212e91c37ffee776",
+      "bytes": 409
+    },
+    {
+      "path": "cycles/c04/STACK_COMPARE.md",
+      "source_path": "cycles/c04/STACK_COMPARE.md",
+      "sha256": "f0383578e7b621bc2b0476f50633e230f6fe2974337f0f7f93e0bcf151a03632",
+      "bytes": 4395
+    },
+    {
+      "path": "cycles/c04/adapter.cuh",
+      "source_path": "cycles/c04/adapter.cuh",
+      "sha256": "73337ebfd9719179b5716d6edf4b07530196cc6fb6d6d8b2974063b9e572756f",
+      "bytes": 4474
+    },
+    {
+      "path": "cycles/c04/attention_candidate.cuh",
+      "source_path": "cycles/c04/attention_candidate.cuh",
+      "sha256": "d3bbe7c17777bd618604e976ccd59db5c6f0479a01de46de1757a75b0e9d10ae",
+      "bytes": 15663
+    },
+    {
+      "path": "cycles/c04/attention_probe.py",
+      "source_path": "cycles/c04/attention_probe.py",
+      "sha256": "d6589f4f7d543cf5bfafb18f2454fc8a0f91c5f4638aedfbbd916e4db607e3b3",
+      "bytes": 6378
+    },
+    {
+      "path": "cycles/c04/build.py",
+      "source_path": "cycles/c04/build.py",
+      "sha256": "a0774aafaa107f969cbeb39dbf2531e05a55d33dc083c5c13d0d7a3b11cc5867",
+      "bytes": 5233
+    },
+    {
+      "path": "cycles/c04/candidate_api.cuh",
+      "source_path": "cycles/c04/candidate_api.cuh",
+      "sha256": "2839f7d793464a66aa6add59b5694837ac513138f3d87006dd30188b400c48b3",
+      "bytes": 4545
+    },
+    {
+      "path": "cycles/c04/cycle_driver.py",
+      "source_path": "cycles/c04/cycle_driver.py",
+      "sha256": "a84fb69f290fc307b0160250bd17093133a9cefd2128ba7ed1144dcb8d3f7cef",
+      "bytes": 4730
+    },
+    {
+      "path": "cycles/c04/dispatch.py",
+      "source_path": "cycles/c04/dispatch.py",
+      "sha256": "91e801c66ab3b706278417e0c6491979de8f090abb04e2d2a98d7f5e453e62db",
+      "bytes": 1636
+    },
+    {
+      "path": "cycles/c04/dispatch_stack.py",
+      "source_path": "cycles/c04/dispatch_stack.py",
+      "sha256": "009e6bc007ec88766ad8d2eb5fe45f931176da4bd751f94e279616d883039f27",
+      "bytes": 1651
+    },
+    {
+      "path": "cycles/c04/evaluate.py",
+      "source_path": "cycles/c04/evaluate.py",
+      "sha256": "ab94834f683c5f01ea0a5492158dfc190c6df612d78371cd52902e2f2644aa7a",
+      "bytes": 13128
+    },
+    {
+      "path": "cycles/c04/native_runtime.py",
+      "source_path": "cycles/c04/native_runtime.py",
+      "sha256": "c3311df5895218abcf0cf481ac604f6020e44b2b79d53f5307bf1455651b8f20",
+      "bytes": 5812
+    },
+    {
+      "path": "cycles/c04/stack_compare.py",
+      "source_path": "cycles/c04/stack_compare.py",
+      "sha256": "c8b58322bea9be884d89c062d93d15ad9e7587d8b3540eab4142cd857b471a2e",
+      "bytes": 21528
+    },
+    {
+      "path": "cycles/c04/stack_cycle_driver.py",
+      "source_path": "cycles/c04/stack_cycle_driver.py",
+      "sha256": "a1d70a1f0c7ace6f7df027b24f80d06a52973a67ed8e81aa4d5ce063b90ed4b0",
+      "bytes": 4820
+    },
+    {
+      "path": "cycles/c05/ASSESSMENT.md",
+      "source_path": "cycles/c05/ASSESSMENT.md",
+      "sha256": "90e851c0833f3004475c198f7e9fdf493f9f61fd947d64ed5062f7b51dddb7a4",
+      "bytes": 638
+    },
+    {
+      "path": "cycles/c05/DIAGNOSE.md",
+      "source_path": "cycles/c05/DIAGNOSE.md",
+      "sha256": "967879d505b2b65cf8ee85964d2b7f4d57130b04aeb1c78e588a6a77ea07d18a",
+      "bytes": 6950
+    },
+    {
+      "path": "cycles/c05/build.py",
+      "source_path": "cycles/c05/build.py",
+      "sha256": "ea7067e5ec679c4d253e4474da6fd2162719dcf060d41e449c67159cd2f778df",
+      "bytes": 6113
+    },
+    {
+      "path": "cycles/c05/cycle_driver.py",
+      "source_path": "cycles/c05/cycle_driver.py",
+      "sha256": "29c88cc780722f73b15056c6ec022415a57adf9301e47fb3b8390b71a7eb5942",
+      "bytes": 4815
+    },
+    {
+      "path": "cycles/c05/diagnose_precision.py",
+      "source_path": "cycles/c05/diagnose_precision.py",
+      "sha256": "47a3ff4db1ac24421784b3a4cb4b182aacd00077147e96a7229657e9a5dd24c8",
+      "bytes": 21895
+    },
+    {
+      "path": "cycles/c05/dispatch.py",
+      "source_path": "cycles/c05/dispatch.py",
+      "sha256": "f1bedf88bd233bb6224f90e02775705e46035c5cb5c1527acaf273bbac2ab810",
+      "bytes": 1636
+    },
+    {
+      "path": "cycles/c05/precision_api.cuh",
+      "source_path": "cycles/c05/precision_api.cuh",
+      "sha256": "74f5675a21935868fd7abdb200182c790f4cbac357dfc542b3a762964aa5809d",
+      "bytes": 5130
+    },
+    {
+      "path": "cycles/c06/ASSESSMENT.md",
+      "source_path": "cycles/c06/ASSESSMENT.md",
+      "sha256": "4d3af0d66e65d3ac5a06abf6cbcf5dd6b3cd4095cd865b4f0deb700ae073cedd",
+      "bytes": 551
+    },
+    {
+      "path": "cycles/c06/RESIDUALS.md",
+      "source_path": "cycles/c06/RESIDUALS.md",
+      "sha256": "aa32799e19a88155ce354e6d5363ccb64a2ee7d80fdb82f4328940a6785170b4",
+      "bytes": 10066
+    },
+    {
+      "path": "cycles/c06/build.py",
+      "source_path": "cycles/c06/build.py",
+      "sha256": "f564ead935cc132b4071bd3a6fb6512020bcfc2db05310a5944d3a02f5baa921",
+      "bytes": 12225
+    },
+    {
+      "path": "cycles/c06/cycle_driver.py",
+      "source_path": "cycles/c06/cycle_driver.py",
+      "sha256": "252ed3132d6536119c8d5288fc1f6dbc4868dc27614e94cc5fcde0ef9d0545ac",
+      "bytes": 4887
+    },
+    {
+      "path": "cycles/c06/dispatch.py",
+      "source_path": "cycles/c06/dispatch.py",
+      "sha256": "6951c63b432bfefec4fd41b4f05762ba0e12b1f20b66a75d287f3889f36ddf91",
+      "bytes": 1636
+    },
+    {
+      "path": "cycles/c07/MEMORY.md",
+      "source_path": "cycles/c07/MEMORY.md",
+      "sha256": "49167a98633ea06de9202b20ef6a0e3b9652bbeff7260b95fec8dbba449656c9",
+      "bytes": 3752
+    },
+    {
+      "path": "cycles/c08/ASSESSMENT.md",
+      "source_path": "cycles/c08/ASSESSMENT.md",
+      "sha256": "6be19856aaf4dbea4873c12e73bcc86eeeaea1d8c9287db60b88d8101ded6181",
+      "bytes": 1188
+    },
+    {
+      "path": "cycles/c08/COMPARE.md",
+      "source_path": "cycles/c08/COMPARE.md",
+      "sha256": "20c778ee791f6cfba51f088ff235fd1638bf4f590fe79bce2ba23df73cb2c24b",
+      "bytes": 7167
+    },
+    {
+      "path": "cycles/c08/PARAMETER_CACHE.md",
+      "source_path": "cycles/c08/PARAMETER_CACHE.md",
+      "sha256": "a9d1c7b028c2b29b5bf33ad17e7e7ba791e0e6e78c9fe48454fba530a12472e5",
+      "bytes": 6241
+    },
+    {
+      "path": "cycles/c08/compare_original.py",
+      "source_path": "cycles/c08/compare_original.py",
+      "sha256": "91bfaa3329e13eaa3e82eec59ddb8a31d63e997c03e88a13d9fba21c9982373a",
+      "bytes": 25538
+    },
+    {
+      "path": "cycles/c08/cycle_driver.py",
+      "source_path": "cycles/c08/cycle_driver.py",
+      "sha256": "252ed3132d6536119c8d5288fc1f6dbc4868dc27614e94cc5fcde0ef9d0545ac",
+      "bytes": 4887
+    },
+    {
+      "path": "cycles/c08/cycle_driver_v2.py",
+      "source_path": "cycles/c08/cycle_driver_v2.py",
+      "sha256": "8d3b42d259b0681adbbf7e7106d2b8460aa0c74145bc08a9f2ec053d68e2d2a4",
+      "bytes": 4899
+    },
+    {
+      "path": "cycles/c08/dispatch.py",
+      "source_path": "cycles/c08/dispatch.py",
+      "sha256": "f8968cfcae6fba345e7a2619b231bbf853bc67ea1b97509fc48a42d6184b3b1f",
+      "bytes": 1636
+    },
+    {
+      "path": "cycles/c08/dispatch_v2.py",
+      "source_path": "cycles/c08/dispatch_v2.py",
+      "sha256": "0de556fdcf87469121bc7fb849da5239cfd2b2762b15a0798830f387f6ff6861",
+      "bytes": 1642
+    },
+    {
+      "path": "cycles/c08/parameter_cache.py",
+      "source_path": "cycles/c08/parameter_cache.py",
+      "sha256": "7bc4ae5726afc03e90e33025612ba93460fffa1a65a5f107a5fc115103944aae",
+      "bytes": 16177
+    },
+    {
+      "path": "cycles/c09/ASSESSMENT.md",
+      "source_path": "cycles/c09/ASSESSMENT.md",
+      "sha256": "95627e8651dc61a76bece08582c9724f9cf20f3aa15821347935ceab304101c1",
+      "bytes": 1014
+    },
+    {
+      "path": "cycles/c09/GRAPH.md",
+      "source_path": "cycles/c09/GRAPH.md",
+      "sha256": "85d761505f5110300eb1de9650fdc6b9e75beeef2151966421c38bd73962fec8",
+      "bytes": 8323
+    },
+    {
+      "path": "cycles/c09/INTEGRATION.md",
+      "source_path": "cycles/c09/INTEGRATION.md",
+      "sha256": "969dd89523042537d6503ef9c94f747c93ee3b7aceb34afe25c8308d7234dba7",
+      "bytes": 6738
+    },
+    {
+      "path": "cycles/c09/build.py",
+      "source_path": "cycles/c09/build.py",
+      "sha256": "3e63a6fffa4945d361563b7613a8ed2c1f680ca044080272b10b03fa72554888",
+      "bytes": 10123
+    },
+    {
+      "path": "cycles/c09/compare_original.py",
+      "source_path": "cycles/c09/compare_original.py",
+      "sha256": "76785335eb0330d1f43fe5eb33b1ce3c2eda8adcbd41017a119fa23c2ce517d7",
+      "bytes": 33898
+    },
+    {
+      "path": "cycles/c09/compare_original_v2.py",
+      "source_path": "cycles/c09/compare_original_v2.py",
+      "sha256": "124de950edec6aaf60b54d3d3d92aa5b305a52e57718466c610c556a2db149c5",
+      "bytes": 35841
+    },
+    {
+      "path": "cycles/c09/cycle_driver.py",
+      "source_path": "cycles/c09/cycle_driver.py",
+      "sha256": "252ed3132d6536119c8d5288fc1f6dbc4868dc27614e94cc5fcde0ef9d0545ac",
+      "bytes": 4887
+    },
+    {
+      "path": "cycles/c09/cycle_driver_v2.py",
+      "source_path": "cycles/c09/cycle_driver_v2.py",
+      "sha256": "9e7f65bffa8f0f9ba626199440beefd3568e7746884d99d645c6c27469783881",
+      "bytes": 4899
+    },
+    {
+      "path": "cycles/c09/dispatch.py",
+      "source_path": "cycles/c09/dispatch.py",
+      "sha256": "18c1c4b26b1050288d6bcedd1eae3fd5ecd1e5deb6a9a72dc12f712a08425748",
+      "bytes": 1675
+    },
+    {
+      "path": "cycles/c09/dispatch_v2.py",
+      "source_path": "cycles/c09/dispatch_v2.py",
+      "sha256": "89bd5818cc8a69a7a373a6c6717e01289b42beba053b770b78321f0f582d1afd",
+      "bytes": 1681
+    },
+    {
+      "path": "cycles/c09/graph_runtime.py",
+      "source_path": "cycles/c09/graph_runtime.py",
+      "sha256": "d4d73c718833a5d74ec6d8c9a550f3a71e4f565aee1b8aa6dbde969e4e20cdde",
+      "bytes": 8761
+    },
+    {
+      "path": "cycles/c10/ASSESSMENT.md",
+      "source_path": "cycles/c10/ASSESSMENT.md",
+      "sha256": "65cf0c51c2f00442d87d7258711529d5d17348a2582b8b8b62fa644d1879c656",
+      "bytes": 742
+    },
+    {
+      "path": "cycles/c10/COMPARE.md",
+      "source_path": "cycles/c10/COMPARE.md",
+      "sha256": "070e700fb2a5b9d02888579c93e5c3bb03b9952ac89b8af92843f765f9c6dffe",
+      "bytes": 6983
+    },
+    {
+      "path": "cycles/c10/MEMORY.md",
+      "source_path": "cycles/c10/MEMORY.md",
+      "sha256": "194e7eb5b67809750edfaea7b8524c3e24542633a269d4a7193a90349a55bc77",
+      "bytes": 7344
+    },
+    {
+      "path": "cycles/c10/compare_memory.py",
+      "source_path": "cycles/c10/compare_memory.py",
+      "sha256": "0b1ed233ef2da7dae9d618109bb733fbf64c8fe75f5608297698c34ae3a6dca7",
+      "bytes": 25139
+    },
+    {
+      "path": "cycles/c10/cycle_driver.py",
+      "source_path": "cycles/c10/cycle_driver.py",
+      "sha256": "252ed3132d6536119c8d5288fc1f6dbc4868dc27614e94cc5fcde0ef9d0545ac",
+      "bytes": 4887
+    },
+    {
+      "path": "cycles/c10/dispatch.py",
+      "source_path": "cycles/c10/dispatch.py",
+      "sha256": "49022f2828876c2015b2195944af057fc91af8567bdb75a02b4e056a1a8010c2",
+      "bytes": 1636
+    },
+    {
+      "path": "cycles/c10/triangle_memory.py",
+      "source_path": "cycles/c10/triangle_memory.py",
+      "sha256": "6c9c8268a09f628c66dc5868ef79f05fca66a8ad86ee5950e1c569f862aeac0e",
+      "bytes": 14618
+    },
+    {
+      "path": "cycles/c11/ASSESSMENT.md",
+      "source_path": "cycles/c11/ASSESSMENT.md",
+      "sha256": "e35ee4ea90d3fef19bc48069ac39f5ba69334c5f1bbdc8312eb8921ec98cf932",
+      "bytes": 820
+    },
+    {
+      "path": "cycles/c11/COMPARE.md",
+      "source_path": "cycles/c11/COMPARE.md",
+      "sha256": "7cda051d2a4d748f952b194fcdc04bc570eaeeca16cc22149e6dae32a0bf512b",
+      "bytes": 8944
+    },
+    {
+      "path": "cycles/c11/MEMORY.md",
+      "source_path": "cycles/c11/MEMORY.md",
+      "sha256": "5215c3ef1d552cf3dfc5ec631d3bf455f0cebbbab4dc3a53eda7a65d4ae401ea",
+      "bytes": 9982
+    },
+    {
+      "path": "cycles/c11/compare_full_size.py",
+      "source_path": "cycles/c11/compare_full_size.py",
+      "sha256": "c29bad0e6a8f793549b5c869a44ed106fd200a175e45f30578ff468fe793151b",
+      "bytes": 30587
+    },
+    {
+      "path": "cycles/c11/cycle_driver.py",
+      "source_path": "cycles/c11/cycle_driver.py",
+      "sha256": "124d987f63671e9c1f2a95022e0a52c88d8ec964a67b0941d527d9e69e3b1e2f",
+      "bytes": 4916
+    },
+    {
+      "path": "cycles/c11/dispatch.py",
+      "source_path": "cycles/c11/dispatch.py",
+      "sha256": "bff6eb091f420f9db703d8f62d6c42e879eba16ff04e6db87135d7c4e72abee7",
+      "bytes": 1667
+    },
+    {
+      "path": "cycles/c12/ASSESSMENT.md",
+      "source_path": "cycles/c12/ASSESSMENT.md",
+      "sha256": "370f701b3d8464685ef10623abfc3244f1293e114be0f3cf1552775ef664a7cb",
+      "bytes": 693
+    },
+    {
+      "path": "cycles/c12/COMPARE.md",
+      "source_path": "cycles/c12/COMPARE.md",
+      "sha256": "58f306e6e2fe478f0cc6b0d1540c7d33a7efdac6ee78d66a59962d8dfe4fcc55",
+      "bytes": 8665
+    },
+    {
+      "path": "cycles/c12/NEXT_NATIVE.md",
+      "source_path": "cycles/c12/NEXT_NATIVE.md",
+      "sha256": "e817c072f40a9b8090491c7ff510e06c6b14b51fc640eee1e53f6d9e6ad06bd5",
+      "bytes": 13174
+    },
+    {
+      "path": "cycles/c12/PRECISION.md",
+      "source_path": "cycles/c12/PRECISION.md",
+      "sha256": "567646742d8d1192922e9b34d27516c5c13d5e917f7b889ad784ff19443f28aa",
+      "bytes": 8930
+    },
+    {
+      "path": "cycles/c12/compare_hybrid.py",
+      "source_path": "cycles/c12/compare_hybrid.py",
+      "sha256": "5d6493d0004bb878367b225dca352c46274a873793ed336aa137ebb9da16fc28",
+      "bytes": 33442
+    },
+    {
+      "path": "cycles/c12/cycle_driver.py",
+      "source_path": "cycles/c12/cycle_driver.py",
+      "sha256": "252ed3132d6536119c8d5288fc1f6dbc4868dc27614e94cc5fcde0ef9d0545ac",
+      "bytes": 4887
+    },
+    {
+      "path": "cycles/c12/dispatch.py",
+      "source_path": "cycles/c12/dispatch.py",
+      "sha256": "d805020c579876330486086c3d50c38bc03257093d02d7b43eb701912bfc53fc",
+      "bytes": 1667
+    },
+    {
+      "path": "cycles/c13/ASSESSMENT.md",
+      "source_path": "cycles/c13/ASSESSMENT.md",
+      "sha256": "484ae5da35588595ccf06e3b440ec648ab9295338e2da3bf6fba708b12eaa609",
+      "bytes": 790
+    },
+    {
+      "path": "cycles/c13/COMPARE.md",
+      "source_path": "cycles/c13/COMPARE.md",
+      "sha256": "5020e4f8595938d70ef26b6530e10a90493de05773091fb60e5f3eb577df8941",
+      "bytes": 6438
+    },
+    {
+      "path": "cycles/c13/INTEGRATION.md",
+      "source_path": "cycles/c13/INTEGRATION.md",
+      "sha256": "3951b6551330c6e6cd39f46d971eb93932178ff7cb1bdfb4c4134ac137bc8ebc",
+      "bytes": 7058
+    },
+    {
+      "path": "cycles/c13/WEIGHTS.md",
+      "source_path": "cycles/c13/WEIGHTS.md",
+      "sha256": "3faf0892efb4927331f6cd8cba576134737ce77f00132343582940bfdea66d25",
+      "bytes": 6856
+    },
+    {
+      "path": "cycles/c13/compare_weights.py",
+      "source_path": "cycles/c13/compare_weights.py",
+      "sha256": "7a5c474c80a3e1401b6bdc64c614a7ecc0ab24d93fb55aabfa8c0f92a9c4595b",
+      "bytes": 30276
+    },
+    {
+      "path": "cycles/c13/cycle_driver.py",
+      "source_path": "cycles/c13/cycle_driver.py",
+      "sha256": "252ed3132d6536119c8d5288fc1f6dbc4868dc27614e94cc5fcde0ef9d0545ac",
+      "bytes": 4887
+    },
+    {
+      "path": "cycles/c13/dispatch.py",
+      "source_path": "cycles/c13/dispatch.py",
+      "sha256": "1cdc508b29d85ec773570faf0c2109930c324cde20671f9d32342b3d2835fb19",
+      "bytes": 1667
+    },
+    {
+      "path": "cycles/c13/prepare_weights.py",
+      "source_path": "cycles/c13/prepare_weights.py",
+      "sha256": "4cffb30df5fda282fed057258f91b9690a6cb23ef4c2ccd4895a1060fafa066f",
+      "bytes": 12524
+    },
+    {
+      "path": "cycles/c14/ASSESSMENT.md",
+      "source_path": "cycles/c14/ASSESSMENT.md",
+      "sha256": "b55976eb533b5aaa3abe29a0f0a9dcfe5fcb50e3d9d61a0443ddba97324877ba",
+      "bytes": 1069
+    },
+    {
+      "path": "cycles/c14/COMPARE.md",
+      "source_path": "cycles/c14/COMPARE.md",
+      "sha256": "cc1495f49a7e70abebe9cb83ff685d09045530d644bff029fd930814a1b7212f",
+      "bytes": 8162
+    },
+    {
+      "path": "cycles/c14/compare_full_size.py",
+      "source_path": "cycles/c14/compare_full_size.py",
+      "sha256": "35815b8373d2eebf74bbd0815217dbb171b213db993d0adb1732bd55a0bfded6",
+      "bytes": 41833
+    },
+    {
+      "path": "cycles/c14/cycle_driver.py",
+      "source_path": "cycles/c14/cycle_driver.py",
+      "sha256": "124d987f63671e9c1f2a95022e0a52c88d8ec964a67b0941d527d9e69e3b1e2f",
+      "bytes": 4916
+    },
+    {
+      "path": "cycles/c14/dispatch.py",
+      "source_path": "cycles/c14/dispatch.py",
+      "sha256": "0b3a9608d14723e590ec1c6d237fc562a82ed66d7a3ac19c79f3614adc15248b",
+      "bytes": 1667
+    },
+    {
+      "path": "cycles/c15/ASSESSMENT.md",
+      "source_path": "cycles/c15/ASSESSMENT.md",
+      "sha256": "c85dc9c21ff497e6c61761063bf4b19b6587cb149eb622b53bca931f6b60c006",
+      "bytes": 1036
+    },
+    {
+      "path": "cycles/c15/COMPARE.md",
+      "source_path": "cycles/c15/COMPARE.md",
+      "sha256": "8643c7d66043a72c447d02b14144ca4a4e01582faa43bf8a864f1e6e25160792",
+      "bytes": 8168
+    },
+    {
+      "path": "cycles/c15/compare_stages.py",
+      "source_path": "cycles/c15/compare_stages.py",
+      "sha256": "ec95dcbd7a1d79845dd1aaa1b01ce449223a395d328690531982e0109eeeb3f9",
+      "bytes": 32871
+    },
+    {
+      "path": "cycles/c15/cycle_driver.py",
+      "source_path": "cycles/c15/cycle_driver.py",
+      "sha256": "252ed3132d6536119c8d5288fc1f6dbc4868dc27614e94cc5fcde0ef9d0545ac",
+      "bytes": 4887
+    },
+    {
+      "path": "cycles/c15/dispatch.py",
+      "source_path": "cycles/c15/dispatch.py",
+      "sha256": "cb5a82638aca95c99284a589c256d2c343d32cd8ea1beb351c715ffad3255344",
+      "bytes": 1667
+    },
+    {
+      "path": "cycles/c16/ASSESSMENT.md",
+      "source_path": "cycles/c16/ASSESSMENT.md",
+      "sha256": "9ddcc0aa756e51f98d15800892cf9dbeddfef20ec1f235e6c6ed496b8e6ffe41",
+      "bytes": 1169
+    },
+    {
+      "path": "cycles/c16/COMPARE.md",
+      "source_path": "cycles/c16/COMPARE.md",
+      "sha256": "cf4de490198a9d7df2b8010308206cf003fe7acce88bb2f15b761302f9c7cfc1",
+      "bytes": 8884
+    },
+    {
+      "path": "cycles/c16/DESIGN.md",
+      "source_path": "cycles/c16/DESIGN.md",
+      "sha256": "8dce6e4aa320fa3e990460c5e6135957adc9227b4bc8f60b488f3c78a2c2ca30",
+      "bytes": 10088
+    },
+    {
+      "path": "cycles/c16/IMPLEMENTATION.md",
+      "source_path": "cycles/c16/IMPLEMENTATION.md",
+      "sha256": "97bd666a2dafde2ac6ef7b1a541e14b3f6734803601ce007c41aa6d3b2f7acfc",
+      "bytes": 7517
+    },
+    {
+      "path": "cycles/c16/bf16_triangle.cuh",
+      "source_path": "cycles/c16/bf16_triangle.cuh",
+      "sha256": "6e703105e3f83fd1da8dc24b7bc1d8bb47520bc09628cfeb5c02b799912a3bed",
+      "bytes": 15093
+    },
+    {
+      "path": "cycles/c16/build.py",
+      "source_path": "cycles/c16/build.py",
+      "sha256": "857544f71c623eb07767b0e41130ef7004e0d069ba9b0ea38bc976a9c2d0552f",
+      "bytes": 8917
+    },
+    {
+      "path": "cycles/c16/compare_triangle.py",
+      "source_path": "cycles/c16/compare_triangle.py",
+      "sha256": "e722780ed216e847e221d8ca080a1fa708a5ccdee09c4b9e8e59acef27b490c6",
+      "bytes": 44080
+    },
+    {
+      "path": "cycles/c16/cycle_driver.py",
+      "source_path": "cycles/c16/cycle_driver.py",
+      "sha256": "6fd79ff9a9ebb712d218a93dc6a12f11097da4834f9f4f110b476a6dd7eb0c23",
+      "bytes": 5082
+    },
+    {
+      "path": "cycles/c16/dispatch.py",
+      "source_path": "cycles/c16/dispatch.py",
+      "sha256": "d2611d878b97acbe79240cc898b760cfbd5696faba79046d6266db00ca4dbba6",
+      "bytes": 1667
+    },
+    {
+      "path": "cycles/c16/triangle_api.cuh",
+      "source_path": "cycles/c16/triangle_api.cuh",
+      "sha256": "b6154b707cd3c856a60ac242d180719d8007442cca758764c50efc0fe0061c9c",
+      "bytes": 8248
+    },
+    {
+      "path": "cycles/c17/ASSESSMENT.md",
+      "source_path": "cycles/c17/ASSESSMENT.md",
+      "sha256": "932114ff909e7ccd6f3135e51ed28739e3e92f94fe375764d7c8b367a89c9275",
+      "bytes": 1045
+    },
+    {
+      "path": "cycles/c17/COMPARE.md",
+      "source_path": "cycles/c17/COMPARE.md",
+      "sha256": "12b3a3154034a336c9ae7a044be6d235b6f5059fca5e91e65c957493f8424e74",
+      "bytes": 6241
+    },
+    {
+      "path": "cycles/c17/build.py",
+      "source_path": "cycles/c17/build.py",
+      "sha256": "f7f410fe7390d942075d84861e1a21667b184e6bc3e0dfa7ae23956acb5e5163",
+      "bytes": 9325
+    },
+    {
+      "path": "cycles/c17/compare_intermediates.py",
+      "source_path": "cycles/c17/compare_intermediates.py",
+      "sha256": "567e8fc2eb744bd1fc337bee932646a1b6c4907e1b73b554bc14ec83ee3ba3d1",
+      "bytes": 39071
+    },
+    {
+      "path": "cycles/c17/cycle_driver.py",
+      "source_path": "cycles/c17/cycle_driver.py",
+      "sha256": "d4257b3174bc81009b8ee1221b07b0e97b24223adf27715d610648c6bf56bcb7",
+      "bytes": 5135
+    },
+    {
+      "path": "cycles/c17/dispatch.py",
+      "source_path": "cycles/c17/dispatch.py",
+      "sha256": "df4b2ea3d10481f0339c5221875aed29fa2a0d792f8306a9aaa387349b36f33d",
+      "bytes": 1667
+    },
+    {
+      "path": "cycles/c17/observers.py",
+      "source_path": "cycles/c17/observers.py",
+      "sha256": "dca9ce25053a2918a0b6b1e967c5b9941ffd0f8bde824672597b24a7e33c0173",
+      "bytes": 3805
+    },
+    {
+      "path": "cycles/c17/triangle_taps.cuh",
+      "source_path": "cycles/c17/triangle_taps.cuh",
+      "sha256": "47abe70c05a73691dcebf6091768aad22e4b74f65e4a7ed0249c84eaa7387a05",
+      "bytes": 6471
+    },
+    {
+      "path": "cycles/c18/ASSESSMENT.md",
+      "source_path": "cycles/c18/ASSESSMENT.md",
+      "sha256": "f664281e07ff890b951286a25c2d11da1730f08d59ca95e4299a6b6c24c31e87",
+      "bytes": 1040
+    },
+    {
+      "path": "cycles/c18/COMPARE.md",
+      "source_path": "cycles/c18/COMPARE.md",
+      "sha256": "3e75660c2d06bf0935b98d5af4a88ccfa0eedb8eb9d49a1fb7ff30d7f1ffc8ac",
+      "bytes": 6527
+    },
+    {
+      "path": "cycles/c18/build.py",
+      "source_path": "cycles/c18/build.py",
+      "sha256": "5ffd141dc304f8d26b1afb9f8b01109be6ec7786e6a07d1b607d3e2841f82f17",
+      "bytes": 13342
+    },
+    {
+      "path": "cycles/c18/compare_norm.py",
+      "source_path": "cycles/c18/compare_norm.py",
+      "sha256": "a59a3d7c296e3915898408e80f89ea597edbc73c51fb93c0d92a89e647f98ef7",
+      "bytes": 8275
+    },
+    {
+      "path": "cycles/c18/cycle_driver.py",
+      "source_path": "cycles/c18/cycle_driver.py",
+      "sha256": "d4257b3174bc81009b8ee1221b07b0e97b24223adf27715d610648c6bf56bcb7",
+      "bytes": 5135
+    },
+    {
+      "path": "cycles/c18/dispatch.py",
+      "source_path": "cycles/c18/dispatch.py",
+      "sha256": "79ca82057a53845b9533db408330d82ae0fd23f2bc30c8636b61b0dd6fc227a5",
+      "bytes": 1667
+    },
+    {
+      "path": "cycles/c18/norm128.cuh",
+      "source_path": "cycles/c18/norm128.cuh",
+      "sha256": "033b37a31880241ef82f76da8233bd6f19ac2b466dadc901d33335f0d8d9374f",
+      "bytes": 4825
+    },
+    {
+      "path": "cycles/c19/CAPTURE_ASSESSMENT.md",
+      "source_path": "cycles/c19/CAPTURE_ASSESSMENT.md",
+      "sha256": "3c3eb991133e1194362210cb4161badfbfdb298b890c32184af19c47a3e5cc7e",
+      "bytes": 1084
+    },
+    {
+      "path": "cycles/c19/c19_compare_controller_test.py",
+      "source_path": "cycles/c19/c19_compare_controller_test.py",
+      "sha256": "6e34e95f8fa9948dc8f0e12251cb5a7a98b25ab463cf58e42a9996c6821aa96e",
+      "bytes": 10593
+    },
+    {
+      "path": "cycles/c19/compare_driver.py",
+      "source_path": "cycles/c19/compare_driver.py",
+      "sha256": "44105ca566e86b9cb05154139af6f13f222d436782e297440e10a4afa145d2c6",
+      "bytes": 16065
+    },
+    {
+      "path": "cycles/c19/compare_driver_v2.py",
+      "source_path": "cycles/c19/compare_driver_v2.py",
+      "sha256": "f4de84cdf3188f4e6b952c1a241d268e30980dbb400ff7c65e29f14d8814ab03",
+      "bytes": 16074
+    },
+    {
+      "path": "cycles/c19/controller_cleanup_test.py",
+      "source_path": "cycles/c19/controller_cleanup_test.py",
+      "sha256": "dee048f38b559c8a7aa0ea27f5895ff1e3f7931c31cf2e9bf0e246f4d4610e8f",
+      "bytes": 9642
+    },
+    {
+      "path": "cycles/c19/cycle_driver.py",
+      "source_path": "cycles/c19/cycle_driver.py",
+      "sha256": "1078afc68f75faee84e982cdb898f40c65f523201d54fb4de0b66176b900c212",
+      "bytes": 8199
+    },
+    {
+      "path": "cycles/c19/dispatch.py",
+      "source_path": "cycles/c19/dispatch.py",
+      "sha256": "9019a0d88bed35c2e859726fe2f490467dacbacd00277a9196deb4ec90c837a3",
+      "bytes": 1816
+    },
+    {
+      "path": "cycles/c19/dispatch_compare.py",
+      "source_path": "cycles/c19/dispatch_compare.py",
+      "sha256": "9911a1e95ece02c66d3389e31841ce067f6aadd7949c319821db702ebaa172ad",
+      "bytes": 2565
+    },
+    {
+      "path": "cycles/c19/dispatch_compare_v2.py",
+      "source_path": "cycles/c19/dispatch_compare_v2.py",
+      "sha256": "8bbbc6d75aa86c8e2b27b15a20d0e1a369276addddf242c370edb627ce2b021e",
+      "bytes": 2571
+    },
+    {
+      "path": "cycles/c20/ASSESSMENT.attempt01.md",
+      "source_path": "cycles/c20/ASSESSMENT.attempt01.md",
+      "sha256": "397cd05b07bc3c197161e26ed5e659ad45e31aafcf95c7194f6a037293a366aa",
+      "bytes": 1113
+    },
+    {
+      "path": "cycles/c20/COMPARE.md",
+      "source_path": "cycles/c20/COMPARE.md",
+      "sha256": "fd7f5aa2f12b4231223fdf8f7b36c7dca2d97a266410293539b4d55137e13b60",
+      "bytes": 6116
+    },
+    {
+      "path": "cycles/c20/compare_transfer.py",
+      "source_path": "cycles/c20/compare_transfer.py",
+      "sha256": "4f5651afa5eade3db76d959508d5d981bd75f866c619a4b147c4b8d14265c251",
+      "bytes": 18265
+    },
+    {
+      "path": "cycles/c20/cycle_driver.py",
+      "source_path": "cycles/c20/cycle_driver.py",
+      "sha256": "221393be295c2461eff3a47e591a67b96fa770fb2afaebe14422255e96a7aea8",
+      "bytes": 12074
+    },
+    {
+      "path": "cycles/c20/dispatch.py",
+      "source_path": "cycles/c20/dispatch.py",
+      "sha256": "35c1ee77009c33bee5316ecc763448eb4d269563b072f8a32b4588c86aaade77",
+      "bytes": 2666
+    },
+    {
+      "path": "cycles/c20/test_compare_transfer.py",
+      "source_path": "cycles/c20/test_compare_transfer.py",
+      "sha256": "bf5f079e38582b0724bb39c4eb4999de5411a34f9532e1532142728154855fb6",
+      "bytes": 1717
+    },
+    {
+      "path": "cycles/c20/test_controller.py",
+      "source_path": "cycles/c20/test_controller.py",
+      "sha256": "b5436fec6970cd1d396186bade96b6cef9d84db998b4e189fa046cbd76781003",
+      "bytes": 7193
+    },
+    {
+      "path": "cycles/c21/COMPARE.md",
+      "source_path": "cycles/c21/COMPARE.md",
+      "sha256": "9e1937e5df2780845d26dd26cb9a5c0b2caf622c6ab90aba71f2cbd293170f01",
+      "bytes": 6144
+    },
+    {
+      "path": "cycles/c21/build.py",
+      "source_path": "cycles/c21/build.py",
+      "sha256": "47847b24f498dd12b300a35964f8118e5cb16a63f4f23c063df976b169ba5996",
+      "bytes": 15678
+    },
+    {
+      "path": "cycles/c21/compare_sigmoid.py",
+      "source_path": "cycles/c21/compare_sigmoid.py",
+      "sha256": "8780d7de0f9c4f60f521a4c5bc394b38b0abdee393500f23fafee009af8046cf",
+      "bytes": 8627
+    },
+    {
+      "path": "cycles/c21/cycle_driver.py",
+      "source_path": "cycles/c21/cycle_driver.py",
+      "sha256": "d4257b3174bc81009b8ee1221b07b0e97b24223adf27715d610648c6bf56bcb7",
+      "bytes": 5135
+    },
+    {
+      "path": "cycles/c21/dispatch.py",
+      "source_path": "cycles/c21/dispatch.py",
+      "sha256": "c448c77fed15eb857b4d487c1b76c0186ebe2b3f171c72127424f71e1789b4a6",
+      "bytes": 1667
+    },
+    {
+      "path": "cycles/c21/prepare.py",
+      "source_path": "cycles/c21/prepare.py",
+      "sha256": "da6f13eee42b108f5398c8a4409bb048605b3f25e694d4dea163e363fea927d8",
+      "bytes": 21317
+    },
+    {
+      "path": "cycles/c21/sigmoid.cuh",
+      "source_path": "cycles/c21/sigmoid.cuh",
+      "sha256": "707ba508ed83fc2f529f0c5eed914b274a61227930cdcc67077fac119206d0c8",
+      "bytes": 703
+    },
+    {
+      "path": "dell_xps/COMMANDS.md",
+      "source_path": "dell_xps/COMMANDS.md",
+      "sha256": "c7ec9bde640416fe58a995fe246da3d2a7fd61987b8f4d9e2695ec648a52f74f",
+      "bytes": 17539
+    },
+    {
+      "path": "dell_xps/README.md",
+      "source_path": "dell_xps/README.md",
+      "sha256": "6bd2551ccd8c9ca78d4a522d91e9168ebb608d764c1e66fa1992a9c82ff19677",
+      "bytes": 2753
+    },
+    {
+      "path": "dell_xps/native_probe.py",
+      "source_path": "dell_xps/native_probe.py",
+      "sha256": "84dd8b1354d7f6fcbeb359a6cce58cdc7795a980fd959b2a968d4fb8b01e44f3",
+      "bytes": 3385
+    },
+    {
+      "path": "dell_xps/pyproject.toml",
+      "source_path": "dell_xps/pyproject.toml",
+      "sha256": "63f0d7733e0af4d7e637459610192ad927f95bb6079fb57added085fab9bd977",
+      "bytes": 334
+    },
+    {
+      "path": "dell_xps/run_ready_cycle.py",
+      "source_path": "dell_xps/run_ready_cycle.py",
+      "sha256": "145894dc3594fbf38ceffdec1ef1b347efe9dc062f9f6a84a111450c1ea18c5b",
+      "bytes": 3459
+    },
+    {
+      "path": "dell_xps/setup.sh",
+      "source_path": "dell_xps/setup.sh",
+      "sha256": "469f89ca5183a6bd2d0224296e9048645581dd96b1f40df425e464960ba81f56",
+      "bytes": 527
+    },
+    {
+      "path": "dell_xps/smoke.py",
+      "source_path": "dell_xps/smoke.py",
+      "sha256": "8d15330b528876d3474be21b167b0771b676d2c2771fb4b6b0183166af968546",
+      "bytes": 1783
+    },
+    {
+      "path": "dell_xps/uv.lock",
+      "source_path": "dell_xps/uv.lock",
+      "sha256": "6b175adc9c82e9c3a6ac17ae1032d7b4f805426628d2bf1c4c3c076b870d8710",
+      "bytes": 25002
+    },
+    {
+      "path": "dell_xps/wait_setup.py",
+      "source_path": "dell_xps/wait_setup.py",
+      "sha256": "efba17f56a4e2b900412f2281dab57c0e36f190a98113ffed23648b7380ae83e",
+      "bytes": 820
+    },
+    {
+      "path": "diagnose_incoming.py",
+      "source_path": "diagnose_incoming.py",
+      "sha256": "c8a7ffc5496f2ccdabcc50c4c1c3f8890b2a306433000a54ffe70bbbcb46324c",
+      "bytes": 2218
+    },
+    {
+      "path": "dispatch.py",
+      "source_path": "dispatch.py",
+      "sha256": "b6fa58097d4d0f55a79ac3b99725952fe3a29587edaa4c89f546e0729faf81dc",
+      "bytes": 472
+    },
+    {
+      "path": "export_block.py",
+      "source_path": "export_block.py",
+      "sha256": "106d83521db5d1d4f2f4c44f9e9b1c52ed89d85f6cd56f1e85cc063004a177e0",
+      "bytes": 4583
+    },
+    {
+      "path": "fp32_replay/bootstrap.sh",
+      "source_path": "fp32_replay/bootstrap.sh",
+      "sha256": "a376f221dcdf3dc2565053abe10f2e0e2f6170f7fa2160e69c2e1a16d3b35941",
+      "bytes": 1081
+    },
+    {
+      "path": "fp32_replay/dispatch.py",
+      "source_path": "fp32_replay/dispatch.py",
+      "sha256": "75ae20926ee626d17936940b6d0b7b5b14263c14fdcd6c5cbe309286a5f0a18f",
+      "bytes": 1734
+    },
+    {
+      "path": "fp32_replay/driver.py",
+      "source_path": "fp32_replay/driver.py",
+      "sha256": "67e08706def5cfd725cd106c12497fb6151295741030a7db76ce7cd0246de27b",
+      "bytes": 2869
+    },
+    {
+      "path": "fp32_replay/export_block.py",
+      "source_path": "fp32_replay/export_block.py",
+      "sha256": "106d83521db5d1d4f2f4c44f9e9b1c52ed89d85f6cd56f1e85cc063004a177e0",
+      "bytes": 4583
+    },
+    {
+      "path": "fp32_replay/pipeline.py",
+      "source_path": "fp32_replay/pipeline.py",
+      "sha256": "b23bc9a23cf56fa752f5c264e7543b3f244e0579b4d83eaaf459fc08a8168893",
+      "bytes": 5650
+    },
+    {
+      "path": "fp32_replay/provision.py",
+      "source_path": "fp32_replay/provision.py",
+      "sha256": "cd95ac3ddbcec19940152e2acbb16a4cf002d970b8fc7b1a20a9b6f78f583141",
+      "bytes": 5441
+    },
+    {
+      "path": "fp32_replay/stages.py",
+      "source_path": "fp32_replay/stages.py",
+      "sha256": "f08736ccf92c0461e0cd038634908ca4195357b0ec49b504961f23336cdf3d59",
+      "bytes": 16648
+    },
+    {
+      "path": "fp32_resident/bootstrap.sh",
+      "source_path": "fp32_resident/bootstrap.sh",
+      "sha256": "a376f221dcdf3dc2565053abe10f2e0e2f6170f7fa2160e69c2e1a16d3b35941",
+      "bytes": 1081
+    },
+    {
+      "path": "fp32_resident/dispatch.py",
+      "source_path": "fp32_resident/dispatch.py",
+      "sha256": "75ae20926ee626d17936940b6d0b7b5b14263c14fdcd6c5cbe309286a5f0a18f",
+      "bytes": 1734
+    },
+    {
+      "path": "fp32_resident/driver.py",
+      "source_path": "fp32_resident/driver.py",
+      "sha256": "67e08706def5cfd725cd106c12497fb6151295741030a7db76ce7cd0246de27b",
+      "bytes": 2869
+    },
+    {
+      "path": "fp32_resident/export_block.py",
+      "source_path": "fp32_resident/export_block.py",
+      "sha256": "106d83521db5d1d4f2f4c44f9e9b1c52ed89d85f6cd56f1e85cc063004a177e0",
+      "bytes": 4583
+    },
+    {
+      "path": "fp32_resident/pipeline.py",
+      "source_path": "fp32_resident/pipeline.py",
+      "sha256": "b23bc9a23cf56fa752f5c264e7543b3f244e0579b4d83eaaf459fc08a8168893",
+      "bytes": 5650
+    },
+    {
+      "path": "fp32_resident/provision.py",
+      "source_path": "fp32_resident/provision.py",
+      "sha256": "bf6300e566efedd73c3c8de5d84955cc897b949d5be85c53803b74d2456259dc",
+      "bytes": 5443
+    },
+    {
+      "path": "fp32_resident/stages.py",
+      "source_path": "fp32_resident/stages.py",
+      "sha256": "f08736ccf92c0461e0cd038634908ca4195357b0ec49b504961f23336cdf3d59",
+      "bytes": 16648
+    },
+    {
+      "path": "launch.py",
+      "source_path": "launch.py",
+      "sha256": "49b83c4e6fedd56e9fdd2e2a451992631eb4ee5265e1c3568d70b29bbf6b7a84",
+      "bytes": 1866
+    },
+    {
+      "path": "native_port/BOND_MASK_TRANSFER.md",
+      "source_path": "native_port/BOND_MASK_TRANSFER.md",
+      "sha256": "4b67399339dbb4e8e9f963dc6ee6423437c1ea497bdf9dcbd6415322c4485d25",
+      "bytes": 3692
+    },
+    {
+      "path": "native_port/CACHE_POLICY.md",
+      "source_path": "native_port/CACHE_POLICY.md",
+      "sha256": "f69e091108f4d1db0357fc63658450a499f5800e43b5f1a5855c56f5117dd5f8",
+      "bytes": 2752
+    },
+    {
+      "path": "native_port/COMPARE_DENOISER.md",
+      "source_path": "native_port/COMPARE_DENOISER.md",
+      "sha256": "289ab17067c1e7d057ba9096f052890c144e70ec1c1f565368867489c11f4b9a",
+      "bytes": 13946
+    },
+    {
+      "path": "native_port/DENOISER_ABI.md",
+      "source_path": "native_port/DENOISER_ABI.md",
+      "sha256": "4a08149f23c48f741be96635f6301e242b3afa59716b65b7e3c97617e2832674",
+      "bytes": 17418
+    },
+    {
+      "path": "native_port/DENOISER_BUILD.md",
+      "source_path": "native_port/DENOISER_BUILD.md",
+      "sha256": "9c3c8576cf5ae8563c8a20d52df2274636fcbec48a9a0585c7bad6bb36d6408e",
+      "bytes": 2115
+    },
+    {
+      "path": "native_port/EXECUTION.md",
+      "source_path": "native_port/EXECUTION.md",
+      "sha256": "1041415689570e273fdd48c3b46579ac3a7be9bb9f89c9dc3d09d4709c5764de",
+      "bytes": 19671
+    },
+    {
+      "path": "native_port/EXPORT_DIFFUSION.md",
+      "source_path": "native_port/EXPORT_DIFFUSION.md",
+      "sha256": "f0363004b82f0e98b0f6e279197b9756864faff3042cc5167cce36e0893ffc1c",
+      "bytes": 5244
+    },
+    {
+      "path": "native_port/FEATURE_BUNDLE.md",
+      "source_path": "native_port/FEATURE_BUNDLE.md",
+      "sha256": "0f574e532c1a97b9b5d32a20cd54609f7cad4066f79a9a479d0d1b990500af15",
+      "bytes": 8841
+    },
+    {
+      "path": "native_port/FLAT_LAYOUT.md",
+      "source_path": "native_port/FLAT_LAYOUT.md",
+      "sha256": "552b05bbd50c33265d0bf1993500fe0c32b21f839b9e0f0fb52d272033596da8",
+      "bytes": 2007
+    },
+    {
+      "path": "native_port/README.md",
+      "source_path": "native_port/README.md",
+      "sha256": "2f964841374bb7cd37308a580ab5819747e062b3a5bd7aed682d8bf363798141",
+      "bytes": 1935
+    },
+    {
+      "path": "native_port/WEIGHT_MAP.md",
+      "source_path": "native_port/WEIGHT_MAP.md",
+      "sha256": "21b3aef1bb7926789e4cfea0e7e0ca4e828feb3295eb88e648a3ee743317b866",
+      "bytes": 12495
+    },
+    {
+      "path": "native_port/bond_mask_transfer.py",
+      "source_path": "native_port/bond_mask_transfer.py",
+      "sha256": "fd43eace205a35f112ab42fe2f72de52ebc1906040dd3f926171ce060b1eb957",
+      "bytes": 9132
+    },
+    {
+      "path": "native_port/build_denoiser.py",
+      "source_path": "native_port/build_denoiser.py",
+      "sha256": "e0b7f553761c19eee2989749220f001a9a4202dfe4193c68a163b1678b7b934b",
+      "bytes": 18058
+    },
+    {
+      "path": "native_port/capture_env/ENVIRONMENT.md",
+      "source_path": "native_port/capture_env/ENVIRONMENT.md",
+      "sha256": "0f0c073e6c5c4bff3a875b184db0963f6d2f1dcd15497d27a4d8b685adcc38d8",
+      "bytes": 6691
+    },
+    {
+      "path": "native_port/capture_env/README.md",
+      "source_path": "native_port/capture_env/README.md",
+      "sha256": "2521e93fded4499cd0fb3c548fe73f6640cf16ce338649b238ab49408618d6c0",
+      "bytes": 3332
+    },
+    {
+      "path": "native_port/capture_env/capture_runner.py",
+      "source_path": "native_port/capture_env/capture_runner.py",
+      "sha256": "04112752e4bda79e19ee5ef7f790ee1dd6d1d554304b4b5fb0065c2d80b4dd3c",
+      "bytes": 10234
+    },
+    {
+      "path": "native_port/capture_env/capture_runner_v2.py",
+      "source_path": "native_port/capture_env/capture_runner_v2.py",
+      "sha256": "ac8280971fbb6df3128134b2132d47d430a12050bcbfb7f5bbc9e078c9f287b4",
+      "bytes": 12032
+    },
+    {
+      "path": "native_port/capture_env/check_environment.py",
+      "source_path": "native_port/capture_env/check_environment.py",
+      "sha256": "1adca7f4ad2e9b68198967b57ca139b5bb5760e4573b413e4c5e22da63ec26ef",
+      "bytes": 1701
+    },
+    {
+      "path": "native_port/capture_env/core.uv.lock",
+      "source_path": "native_port/capture_env/core.uv.lock",
+      "sha256": "b9a9fd16cfb74a19225b3b61b1dafd043cc33bc07af22a19b5d24831aaa2a550",
+      "bytes": 53256
+    },
+    {
+      "path": "native_port/capture_env/env.sh",
+      "source_path": "native_port/capture_env/env.sh",
+      "sha256": "0b0ffd764e33edc3fe7f119d98e2bc5c3df6f8575ce88aecccc445fede79aa72",
+      "bytes": 859
+    },
+    {
+      "path": "native_port/capture_env/pyproject.toml",
+      "source_path": "native_port/capture_env/pyproject.toml",
+      "sha256": "ceaadfa2d58ac8a3f76099035322d5d2e60a2a2b1719589c2438b3c045735d5c",
+      "bytes": 2067
+    },
+    {
+      "path": "native_port/capture_env/resume_ccd.py",
+      "source_path": "native_port/capture_env/resume_ccd.py",
+      "sha256": "d68a08092fdc73647eb04d521c8e00f6cc2d4d5b5c0a1b07071abfca2803d877",
+      "bytes": 6496
+    },
+    {
+      "path": "native_port/capture_env/run_preflight.py",
+      "source_path": "native_port/capture_env/run_preflight.py",
+      "sha256": "0766d40eaa23b295ca0837ae1e57106882210b41e05e253813726ee9694cf033",
+      "bytes": 8435
+    },
+    {
+      "path": "native_port/capture_env/run_resume.py",
+      "source_path": "native_port/capture_env/run_resume.py",
+      "sha256": "a58e684c2e8894dc783eaaab91b28367cf6d01d9572509f5759c70057abe9839",
+      "bytes": 6143
+    },
+    {
+      "path": "native_port/capture_env/run_setup.py",
+      "source_path": "native_port/capture_env/run_setup.py",
+      "sha256": "c056b388bafb2ad3d93b0993f34516c9b39d4e1466699c2fc2f4ec48a838985a",
+      "bytes": 13188
+    },
+    {
+      "path": "native_port/capture_env/test_capture_comparison.py",
+      "source_path": "native_port/capture_env/test_capture_comparison.py",
+      "sha256": "afeeb19ca6dd9d157e656b637e8aa554055bfca089efaa598fd8baedcbe2ab62",
+      "bytes": 1230
+    },
+    {
+      "path": "native_port/capture_env/test_capture_runner.py",
+      "source_path": "native_port/capture_env/test_capture_runner.py",
+      "sha256": "1306b062e8a00817797a3fce5b680258504a922ccc324ee950fd0535fcedf0c2",
+      "bytes": 1861
+    },
+    {
+      "path": "native_port/capture_env/uv.lock",
+      "source_path": "native_port/capture_env/uv.lock",
+      "sha256": "e4b83ea58914163158b0457e6bcb3ab24c8b40c3bec6aef2fd1c7dd6b224171f",
+      "bytes": 50803
+    },
+    {
+      "path": "native_port/checkpoint_config.json",
+      "source_path": "native_port/checkpoint_config.json",
+      "sha256": "16ee0f789d61dcdf355e8158bd3979d31280cc88bf387424ca296ae7ff6646b1",
+      "bytes": 6374
+    },
+    {
+      "path": "native_port/checkpoint_metadata.json",
+      "source_path": "native_port/checkpoint_metadata.json",
+      "sha256": "bd43fe0b46d6bee991e0a62735beae4b6b30d12edb7d25c055b2bb2130d48fb7",
+      "bytes": 1910589
+    },
+    {
+      "path": "native_port/compare_denoiser.py",
+      "source_path": "native_port/compare_denoiser.py",
+      "sha256": "7bde815002228b7bd693e546528b8a194cbb64ec7d829bbda5b168caae7783dd",
+      "bytes": 53947
+    },
+    {
+      "path": "native_port/compare_denoiser_v2.py",
+      "source_path": "native_port/compare_denoiser_v2.py",
+      "sha256": "cf442445dea8d26a6a07a19040ad4e64d1c3c8c0537453991a738b51624ae1bd",
+      "bytes": 55044
+    },
+    {
+      "path": "native_port/denoiser_adapter.py",
+      "source_path": "native_port/denoiser_adapter.py",
+      "sha256": "4655c2fd4f83ffb729168e9a8bc367dc1f62f61d4f7626fff52f7acfe86d8356",
+      "bytes": 15231
+    },
+    {
+      "path": "native_port/denoiser_api.cu",
+      "source_path": "native_port/denoiser_api.cu",
+      "sha256": "7e3df29fadcd72c8e66d850b331f4184834d89eb5a662429ae28b50d47a8381a",
+      "bytes": 23983
+    },
+    {
+      "path": "native_port/denoiser_bridge.cuh",
+      "source_path": "native_port/denoiser_bridge.cuh",
+      "sha256": "0551fe974dd8ea51c3e6a618c888f3ce777d8d7775e4f64fe1fbde5ef41aa3d9",
+      "bytes": 10427
+    },
+    {
+      "path": "native_port/export_diffusion.py",
+      "source_path": "native_port/export_diffusion.py",
+      "sha256": "53b61cd6440f31c5da11f7984eb24e1da8f1c3e52553e4931222a4ea825adad4",
+      "bytes": 24361
+    },
+    {
+      "path": "native_port/feature_bundle.py",
+      "source_path": "native_port/feature_bundle.py",
+      "sha256": "3489a0c9b787ab1049b1e783bf51b51571987e4c15394a7546fd31b87cd303c5",
+      "bytes": 20816
+    },
+    {
+      "path": "native_port/flat_layout.py",
+      "source_path": "native_port/flat_layout.py",
+      "sha256": "ae9103d376f138af1a0ea7a1901d7a1e2343ff9f4cb99e2029e09f917d11e4f3",
+      "bytes": 6059
+    },
+    {
+      "path": "native_port/module_map.json",
+      "source_path": "native_port/module_map.json",
+      "sha256": "6e3886f7085ae558ad27959aa0edf4c971a15c0f1f49e670fbf37b878e33606a",
+      "bytes": 399876
+    },
+    {
+      "path": "native_port/test_bond_mask_transfer.py",
+      "source_path": "native_port/test_bond_mask_transfer.py",
+      "sha256": "cc68e9ed2eb483d8189ef44dc1692d54f43d857b4420bad04db5f5f762354eec",
+      "bytes": 11807
+    },
+    {
+      "path": "native_port/test_export_diffusion.py",
+      "source_path": "native_port/test_export_diffusion.py",
+      "sha256": "ccc84f300ef3cc12aba7110040e7fe1d4738d8bccc179678205aed4449f3523f",
+      "bytes": 9588
+    },
+    {
+      "path": "native_port/test_feature_bundle.py",
+      "source_path": "native_port/test_feature_bundle.py",
+      "sha256": "5c9ff5daaae50d43699ed6fa6af5261da711ca04505476be10fdd8fd1f6ee02a",
+      "bytes": 11816
+    },
+    {
+      "path": "native_port/test_flat_layout.py",
+      "source_path": "native_port/test_flat_layout.py",
+      "sha256": "3500e86a66f85c37b81e0630f6383356713b61c2bbc5ca084d395bbefe73c1e3",
+      "bytes": 4362
+    },
+    {
+      "path": "native_stage.cu",
+      "source_path": "native_stage.cu",
+      "sha256": "194efa901fb226dd8794442a99978142e6395fea0e8adbe38fc02b334a05f80a",
+      "bytes": 1883
+    },
+    {
+      "path": "pipeline.py",
+      "source_path": "pipeline.py",
+      "sha256": "b23bc9a23cf56fa752f5c264e7543b3f244e0579b4d83eaaf459fc08a8168893",
+      "bytes": 5650
+    },
+    {
+      "path": "profiled_predict.py",
+      "source_path": "profiled_predict.py",
+      "sha256": "bc588b3488b1b6e7ab3b38fdc1439b5acd71bf628eca4bdb63e2b3507aa78fc6",
+      "bytes": 6037
+    },
+    {
+      "path": "provision.py",
+      "source_path": "provision.py",
+      "sha256": "019a952cc6e1125ffd589102d2462ec2f557117542e0e7e8036ebe9248cd8af2",
+      "bytes": 5420
+    },
+    {
+      "path": "repair_link.py",
+      "source_path": "repair_link.py",
+      "sha256": "9e949b5501f97c883634f1b275ee754dd19fbcfefdb1e052d8d1b14b31516988",
+      "bytes": 3667
+    },
+    {
+      "path": "repair_mapping.py",
+      "source_path": "repair_mapping.py",
+      "sha256": "e66be339c3a7fcf16e7ce1791e54b99f0648922fb9d6b095fd8fe5a4cd48c6c3",
+      "bytes": 2103
+    },
+    {
+      "path": "repairs/export_block.initial.py",
+      "source_path": "repairs/export_block.initial.py",
+      "sha256": "045814d19ae0b9d494bcf6a54e47a92e9f5c9fb4cd070aab068fd0f4ca6df1e3",
+      "bytes": 3992
+    },
+    {
+      "path": "repairs/native_fused_norm_replay.py",
+      "source_path": "repairs/native_fused_norm_replay.py",
+      "sha256": "f6110328821674aecddb679649bb56a92e6e869d554c42e6ce440fe22aaf6697",
+      "bytes": 1990
+    },
+    {
+      "path": "repairs/pipeline.initial.py",
+      "source_path": "repairs/pipeline.initial.py",
+      "sha256": "cba5d804440b19873e46e82008c62a11f1797744961c594800136264e306e5f7",
+      "bytes": 5534
+    },
+    {
+      "path": "repairs/recover_native_zero_gpu.py",
+      "source_path": "repairs/recover_native_zero_gpu.py",
+      "sha256": "449f37a8aa078e7abfd7bcc23688a5cf673431b83e9e3ee7912bba0b2bebbde5",
+      "bytes": 2705
+    },
+    {
+      "path": "repairs/register_native_recovery.py",
+      "source_path": "repairs/register_native_recovery.py",
+      "sha256": "d1a78ae05246f30713bf69fd4c7c0d58c9204b8e71fba98e981d848088312564",
+      "bytes": 1681
+    },
+    {
+      "path": "repairs/resume_fp32_pilot.py",
+      "source_path": "repairs/resume_fp32_pilot.py",
+      "sha256": "a8f8f93bcda22b6ca962c240892008912f4738a1a407fb28d186917f9a845a92",
+      "bytes": 2266
+    },
+    {
+      "path": "repairs/stages.before_prefix_limit.py",
+      "source_path": "repairs/stages.before_prefix_limit.py",
+      "sha256": "d2ec9fad569a2f34d733c3ca116b37eb2c7ef83349789587994d4ceb4b66d269",
+      "bytes": 16561
+    },
+    {
+      "path": "repairs/stages.initial.py",
+      "source_path": "repairs/stages.initial.py",
+      "sha256": "ba964d3ebbfba19352095c33cb92a32d8679fc2e8f40ca9246752fca4591631c",
+      "bytes": 16193
+    },
+    {
+      "path": "repairs/stages.nondefault_stream.py",
+      "source_path": "repairs/stages.nondefault_stream.py",
+      "sha256": "e002ecd11877db6e1ca1b900b401462c7f1cb4a11eb951c355beeb655b5d8d4f",
+      "bytes": 16663
+    },
+    {
+      "path": "resident_replay/bootstrap.sh",
+      "source_path": "resident_replay/bootstrap.sh",
+      "sha256": "547ae2ea80839ce2ea450e7036ec95f53f2aa41321ad2e51178ebb2bcbe71f1d",
+      "bytes": 1007
+    },
+    {
+      "path": "resident_replay/dispatch.py",
+      "source_path": "resident_replay/dispatch.py",
+      "sha256": "0d36389b35a69f9cd525696b9c719e311affef8f55763b965a10dcfaf586fa17",
+      "bytes": 1685
+    },
+    {
+      "path": "resident_replay/driver.py",
+      "source_path": "resident_replay/driver.py",
+      "sha256": "3c170c5176e6a3dc4497599c25d838831d3838ed1c798221d6d6045dd8e5e427",
+      "bytes": 2869
+    },
+    {
+      "path": "resident_replay/export_block.py",
+      "source_path": "resident_replay/export_block.py",
+      "sha256": "106d83521db5d1d4f2f4c44f9e9b1c52ed89d85f6cd56f1e85cc063004a177e0",
+      "bytes": 4583
+    },
+    {
+      "path": "resident_replay/pipeline.py",
+      "source_path": "resident_replay/pipeline.py",
+      "sha256": "b23bc9a23cf56fa752f5c264e7543b3f244e0579b4d83eaaf459fc08a8168893",
+      "bytes": 5650
+    },
+    {
+      "path": "resident_replay/provision.py",
+      "source_path": "resident_replay/provision.py",
+      "sha256": "c73f3fa049834f81b79c27db8b5ebecf439d3a27c086ab8fb9b06ed2c44ad5d9",
+      "bytes": 5441
+    },
+    {
+      "path": "resident_replay/stages.py",
+      "source_path": "resident_replay/stages.py",
+      "sha256": "60b251a5e5c5a550f63f56b4d5fe8678a9c5cf86932edea691d136166c275757",
+      "bytes": 16720
+    },
+    {
+      "path": "runtime_requirements.txt",
+      "source_path": "runtime_requirements.txt",
+      "sha256": "9a8fb6f7dc9a0e4aa7e86267e57a9d5cb5448151f9e7002bbe460eca23e9e966",
+      "bytes": 1875
+    },
+    {
+      "path": "stage.py",
+      "source_path": "stage.py",
+      "sha256": "be2876f0b25525b2b5e8b67edee5d8108e6b2433ea24633c0605d15d01704ce0",
+      "bytes": 2522
+    },
+    {
+      "path": "stages.py",
+      "source_path": "stages.py",
+      "sha256": "b5e5523f0c52b71024499a0cd824b73daed520d42b8b8bb520bfaec2ea01186f",
+      "bytes": 16697
+    }
+  ]
+}

@@ -1,3 +1,44 @@
+# Nucleo native optimization
+
+Experimental fork of [RNA-Structure-AI-HHMI/Nucleo](https://github.com/RNA-Structure-AI-HHMI/nucleo)
+to accelerate its Protenix-derived inference path. **Work is paused as of
+16 December 2026. No full-prediction speedup has been validated.**
+
+Objectives:
+
+- Progressively fuse the trunk and diffusion execution path while preserving
+  Nucleo's checkpoint, RNA conditioning and output behavior.
+- Establish numerical equivalence before timing each replacement and its
+  composition; retain the optimized production original as the baseline.
+- Measure GPU-resident speed independently of paging, setup and compilation.
+- Deliver a reproducible opt-in backend with a tested original fallback.
+
+Results so far: the trained 48-block FP32 cropped trunk is **1.44–1.62× faster**
+than its matched FP32 reference. A separate full-size 1,434-token trunk change
+saves **0.981 GiB peak allocated GPU memory** with effectively unchanged speed.
+Production-precision native equivalence and denoiser validation remain incomplete.
+These results are not complete-fold speed measurements.
+
+Start with **[progress, blockers and completion plan](optimization/PROGRESS.md)**,
+[similar projects](optimization/RELATED_WORK.md), and the
+[source/artifact handoff](optimization/ARTIFACTS.md).
+
+| Directory | Purpose |
+|---|---|
+| `optimization/cycles/` | Preserved CUDA candidates and equivalence/performance harnesses |
+| `optimization/native_port/` | Checkpoint mapping, denoiser export/ABI, capture and comparison |
+| `optimization/dell_xps/` | Development environment and frozen dependency files |
+| `nucleo/`, `runner/`, `configs/` | Upstream model, inference runners and configuration |
+| `docs/`, `tests/`, `tutorial/` | Upstream documentation, tests and examples |
+
+The source snapshot is on `native-optimization`; upstream `main` is retained.
+The optimized candidates are not selected by ordinary Nucleo installation.
+See [snapshot verification](optimization/RUNBOOK.md) and
+[source provenance](optimization/SOURCE_MANIFEST.json). Historical scripts still
+require their study fixtures and paths. The upstream README follows unchanged.
+
+---
+
 <h1 align="center">Nucleo</h1>
 
 <p align="center">

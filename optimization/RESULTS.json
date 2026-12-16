@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-16",
+  "status": "paused",
+  "validated_full_prediction_speedup": null,
+  "production_backend_promoted": false,
+  "interpretation": "See PROGRESS.md; evidence retained in original study.",
+  "evidence": [
+    {
+      "study_relative_path": "cycles/c03/STACK_ASSESSMENT.md",
+      "sha256": "423d9b96b5813bc3225c2572d79e5debb31f58bc93d884209e95f8a87418f43f",
+      "bytes": 848
+    },
+    {
+      "study_relative_path": "cycles/c09/ASSESSMENT.md",
+      "sha256": "95627e8651dc61a76bece08582c9724f9cf20f3aa15821347935ceab304101c1",
+      "bytes": 1014
+    },
+    {
+      "study_relative_path": "cycles/c13/ASSESSMENT.md",
+      "sha256": "484ae5da35588595ccf06e3b440ec648ab9295338e2da3bf6fba708b12eaa609",
+      "bytes": 790
+    },
+    {
+      "study_relative_path": "cycles/c14/ASSESSMENT.md",
+      "sha256": "b55976eb533b5aaa3abe29a0f0a9dcfe5fcb50e3d9d61a0443ddba97324877ba",
+      "bytes": 1069
+    },
+    {
+      "study_relative_path": "cycles/c15/ASSESSMENT.md",
+      "sha256": "c85dc9c21ff497e6c61761063bf4b19b6587cb149eb622b53bca931f6b60c006",
+      "bytes": 1036
+    },
+    {
+      "study_relative_path": "cycles/c18/ASSESSMENT.md",
+      "sha256": "f664281e07ff890b951286a25c2d11da1730f08d59ca95e4299a6b6c24c31e87",
+      "bytes": 1040
+    },
+    {
+      "study_relative_path": "cycles/c19/research_results.capture_20261216.json",
+      "sha256": "410b2849eae67f40415d34a2732be867e6db4f251120e178f0e19fa5e3f3f664",
+      "bytes": 5199
+    },
+    {
+      "study_relative_path": "cycles/c19/research_results.compare_attempt02_20261216.json",
+      "sha256": "7e44d6669107e932641968c35299953e87e5e25d408b1d6be538cc37ba1b2cc0",
+      "bytes": 2356
+    },
+    {
+      "study_relative_path": "cycles/c19/export_compare_attempt02/n128_denoiser/result.json",
+      "sha256": "178ddcd9be81d28bdcd14dc2097905fe107eb1bd1cd3a179f9a34b00fa924899",
+      "bytes": 472910
+    },
+    {
+      "study_relative_path": "cycles/c20/research_results.attempt01_20261216.json",
+      "sha256": "abef04e3bf6a45fdb60f83bfadd4c112643374d6ac247ce5ad1d555821b72ce5",
+      "bytes": 6601
+    },
+    {
+      "study_relative_path": "cycles/c21/manifest.v1.json",
+      "sha256": "c96ba465a3892296b6589da4c21fed2d318be6c4c53a291f49f713fae037ad2e",
+      "bytes": 82165
+    }
+  ]
+}

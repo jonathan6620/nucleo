@@ -1,0 +1,5 @@
+# C06 decision
+
+Rejected. Bothactual48-layercasesfailtheunchangedmixedlimits. OriginalinputpairRMSis1.772%atN128and1.856%atN256; N128scaledmax6.25%alsoexceeds5%. No timingswerecollected. All 12 recoveredfilesverified.
+
+The3rounding-boundary changesareinsufficient; otherFP16/BF16/LN/gate differencesremain. Retainoriginalproductionbackend. Next optimizationusesexactoriginalBF16operations andcachesinvariantweightpreparation. Matchtheoriginalcaller'souterautocastlifetime beforemakingsteady-state speedclaims. Fullsize memorychangesremainunvalidated.

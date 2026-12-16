@@ -1,0 +1,5 @@
+# Actual original denoiser-entry capture
+
+C19 captured the actual first FP32 denoiser invocation after all10 original recycling passes on the explicitly declared128-token CP11 RNA prefix, preserving original checkpoint, sharedcache, efficientfusion and sampler. All10 recovered files (128,107,679bytes) passed independent size/SHA256 verification; entrypayload127,618,578bytes SHA167be8de39e3b203209113d023f74c93db66c9c14cfb5165b7a4d7c2434d84fe. The capture ran69.48seconds including initialization/observation, not a performance benchmark. Minimum sampled GPUfree was1,168,441,344bytes, only94,699,520bytes above the1GiBfloor. No denoiser forward or native model operation ran, and no fullfold/speed claim follows.
+
+All52 named parent features were cropped explicitly on CPU; all MSA rows, template slots and category columns remain. This is a derivedRNAprefix with a declared seed101 reset, not a fullCP11 prediction or original parent RNG replay. The first dispatch failed source preflight; no GPU worker launched. Both run receipts and the exact missing-file repair are retained.

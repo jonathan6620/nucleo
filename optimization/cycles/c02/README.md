@@ -1,0 +1,11 @@
+# Cycle02 — attention and transition kernels
+
+Question: can strict-FP32 kernel changes improve the resident native block after Cycle01 found no consistent graph/batching benefit? The existing profile assigns48% of kernel time to FP32 attention and37.5% to SGEMMs at256 tokens/depth2.
+
+Compare original fused-LayerNorm Nucleo, unchanged native baseline, and each candidate in the same DLL/environment: four-lane attention, widening+SwiGLU fusion, then their combination only after both pass. All use the same captured CP11 first-block input and trained weights, FP32 with TF32off. No altered checkpoint, sampling or biological inputs. Changed dot-product summation order is explicit; all reference/candidate comparisons retain relativeRMS1e-4 and scaledmax1e-3.
+
+The attention probe covers1/33/129 tokens, padded bias strides, both directions, partial/all/no masks and row offsets against both the existing kernel and independent Torch softmax. Subsequent real-block cells use128/256 tokens and one block;18 interleaved technical timing rounds follow3warmups. Exclude setup and resets, profile separately, require1GiB headroom, stable native allocation counters/inactive VMM, no retries or observed host transfer/allocation. Numerical failure gates that candidate, while independent work continues.
+
+`build.py` creates an immutable overlay of pinned native source. Only the FP32 attention dispatch and pair-transition call are selectable; the original operators remain within the same binary. `candidate_api.cuh` owns selection/probe functions. `attention_candidate.cuh` and `transition_candidate.cuh` contain independent interventions. `cycle_driver.py` serializes tests under the existing Dell lock and follows manifest dependencies; every process has a240s timeout and the external dispatcher1800s. Source/input hashes are checked before execution. Raw outputs, failures and operation snapshots are retained in attempt directories and checksum-recovered.
+
+Read `manifest.json`, `research_plan.v1.json`, `review.v1.json` and `run.v1.json` for exact dispatch. Source `../c01/toolchain/env.sh` and `../c01/headers/env.sh`, reuse its frozen environment and original fused-LayerNorm cache. No cloud resources or background timers are created; `PAUSED` stops later cells. Full-stack/production work uses separate audited cycles and C03 environment.
