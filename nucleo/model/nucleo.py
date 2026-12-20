@@ -61,6 +61,7 @@ import torch
 import torch.nn as nn
 
 from nucleo.model import sample_confidence
+from nucleo.model.dell_cache import sampling_cache
 from nucleo.model.generator import (
     InferenceNoiseScheduler,
     TrainingNoiseSampler,
@@ -553,9 +554,9 @@ class Nucleo(nn.Module):
                 ),
             }
         )
-        return autocasting_disable_decorator(self.configs.skip_amp.sample_diffusion)(sample_diffusion)(
-            **_configs, **kwargs
-        )
+        skip_amp = self.configs.skip_amp.sample_diffusion
+        with sampling_cache(kwargs, enabled=not self.training and skip_amp):
+            return autocasting_disable_decorator(skip_amp)(sample_diffusion)(**_configs, **kwargs)
 
     def run_confidence_head(self, *args, **kwargs):
         """

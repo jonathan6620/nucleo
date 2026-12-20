@@ -1,0 +1,2836 @@
+{
+  "c21": {
+    "status": "completed",
+    "verified_files": 14,
+    "pins": {
+      "manifest.json": "c96ba465a3892296b6589da4c21fed2d318be6c4c53a291f49f713fae037ad2e",
+      "research_plan.v1.json": "1965d21eb1e67500a182d80f4559c4eeab8adda832d039bfcd70725418628b28",
+      "review.v1.json": "bed13c56dec0b6bd7cec75f13f832b4c4594bdf9365765fc77b108f2569ef0ac",
+      "run.v1.json": "7727ec5ae83c0586a8017b8c3a61d75f759241cbd68b53619159068267a2a849",
+      "closeout.v1.json": "f86295bcb637ff3a758178d2d720ba62ad6a6010b2171e0829b30dd33c2bab76",
+      "research_results_20261220.json": "c87e2831d8c6632621f9c0865ea19d762f5f4599e020fc9a2b88dbdda0fa5ab4",
+      "export_attempt01/terminal.json": "218c7b0dd53b96597e92ec14a209de51a40e3486e217ce94b1109129611c052e"
+    },
+    "conclusion": "C21 matched all 336 observed boundaries and 36 final endpoints on the N128 BF16 triangle panel. All 72 observation controls passed. Test the untapped binary across shapes before inferring a speed benefit.",
+    "cells": [
+      {
+        "id": "n128_sigmoid_repair",
+        "script": "compare_sigmoid.py",
+        "arguments": [
+          "--library",
+          "build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "4c17a66712ea7b19e093d4097e44ff6a10d8a755225a2a6e607b5c0ff6e5c3e7",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "128"
+        ]
+      }
+    ],
+    "panels": 36
+  },
+  "c22": {
+    "status": "completed",
+    "verified_files": 16,
+    "pins": {
+      "manifest.json": "4f7e0ffc06202690c1d04ce9ac8c6bbbd146f59bca594578c07c518332a02914",
+      "research_plan.v1.json": "2a341f5dabb717780ca9b33c0b4cd25c38be022d015707d9ffff42bc5c7371ac",
+      "review.v1.json": "faf642757f70052beddb048d7e71c4909b889f7cdb43290a8584d6a1ba560807",
+      "run.v1.json": "48e5700430cbb21ab157b1a0ca8a834128534b8d4367f14681aae523b16fff12",
+      "closeout.v1.json": "0b74fa30fd87941e10dbf42f28c28163c479e5a38e299bab802ca3753d4b0437",
+      "research_results_20261220.json": "98fece34dd9a7ecb252a3f51c24eff29ebdaffff874188b50c49b709668470c1",
+      "export_attempt01/terminal.json": "e842bf74cef7ee381c3bd785b0bb1e05a68d5c0de4865d1b488b5b6fdf2e5585"
+    },
+    "conclusion": "C21 was exact on all 108 C22 triangle panels, but slower than CuEq. Median paired original/candidate GPU ratios ranged from 0.435 to 0.548 for cumulative pairs. Keep CuEq. N257 exercises a tail with block 0 inputs and two weight sets. No full-stack inference.",
+    "cells": [
+      {
+        "id": "n128_triangles",
+        "script": "compare_repaired.py",
+        "arguments": [
+          "--library",
+          "../c21/build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "../c21/build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "4c17a66712ea7b19e093d4097e44ff6a10d8a755225a2a6e607b5c0ff6e5c3e7",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "128"
+        ],
+        "requires": []
+      },
+      {
+        "id": "n256_triangles",
+        "script": "compare_repaired.py",
+        "arguments": [
+          "--library",
+          "../c21/build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "../c21/build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "4c17a66712ea7b19e093d4097e44ff6a10d8a755225a2a6e607b5c0ff6e5c3e7",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "256"
+        ],
+        "requires": [
+          "n128_triangles"
+        ]
+      },
+      {
+        "id": "n257_triangles",
+        "script": "compare_repaired.py",
+        "arguments": [
+          "--library",
+          "../c21/build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "../c21/build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "4c17a66712ea7b19e093d4097e44ff6a10d8a755225a2a6e607b5c0ff6e5c3e7",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "257",
+          "--full-capture",
+          "../c01/capture.full.pt"
+        ],
+        "requires": [
+          "n256_triangles"
+        ]
+      }
+    ],
+    "pairs": {
+      "128": {
+        "block0_pair": {
+          "reference": {
+            "gpu_ms_median": 1.378656029701233,
+            "wall_ms_median": 1.397380547132343
+          },
+          "candidate": {
+            "gpu_ms_median": 2.515727996826172,
+            "wall_ms_median": 2.535438514314592
+          },
+          "paired_gpu_speedup_median": 0.5477283031923288
+        },
+        "block47_pair": {
+          "reference": {
+            "gpu_ms_median": 1.3629279732704163,
+            "wall_ms_median": 1.3812175020575523
+          },
+          "candidate": {
+            "gpu_ms_median": 2.5174400806427,
+            "wall_ms_median": 2.536668034736067
+          },
+          "paired_gpu_speedup_median": 0.5412211930571309
+        }
+      },
+      "256": {
+        "block0_pair": {
+          "reference": {
+            "gpu_ms_median": 3.8805919885635376,
+            "wall_ms_median": 3.900168987456709
+          },
+          "candidate": {
+            "gpu_ms_median": 9.177520275115967,
+            "wall_ms_median": 9.19717998476699
+          },
+          "paired_gpu_speedup_median": 0.43543374609171437
+        },
+        "block47_pair": {
+          "reference": {
+            "gpu_ms_median": 4.006879925727844,
+            "wall_ms_median": 4.028774506878108
+          },
+          "candidate": {
+            "gpu_ms_median": 8.890992164611816,
+            "wall_ms_median": 8.911483047995716
+          },
+          "paired_gpu_speedup_median": 0.43666001257863307
+        }
+      },
+      "257": {
+        "block0_pair": {
+          "reference": {
+            "gpu_ms_median": 5.240224123001099,
+            "wall_ms_median": 5.262624006718397
+          },
+          "candidate": {
+            "gpu_ms_median": 11.951072216033936,
+            "wall_ms_median": 11.972859501838684
+          },
+          "paired_gpu_speedup_median": 0.44002080248231823
+        },
+        "block47_pair": {
+          "reference": {
+            "gpu_ms_median": 5.059295892715454,
+            "wall_ms_median": 5.082192015834153
+          },
+          "candidate": {
+            "gpu_ms_median": 10.91593599319458,
+            "wall_ms_median": 10.934491467196494
+          },
+          "paired_gpu_speedup_median": 0.4544271821670557
+        }
+      }
+    },
+    "exact_endpoints": 108
+  },
+  "c23": {
+    "status": "partial",
+    "verified_files": 14,
+    "pins": {
+      "manifest.json": "45e054ff63009c33ebc4db2703d96dff5c63af1b2fbdf7ab42b2e5f9e5ed8159",
+      "research_plan.v1.json": "7b45a51fd40b8681b533a4615bb14e01d3864b1019b31a3f1c1ad8d4e7a55e3a",
+      "review.v1.json": "d9f4e7dce0b8362158ace85ed284026a5d515ffc58b7fce37b9db47ec051ed92",
+      "run.v1.json": "34852932eaf1744228bcf92699238348d379315c3d332bbca4385caecb00a2bb",
+      "closeout.v1.json": "906df6d01940ec49693f4e70e56cdb49e7696b2b9b92c43bb64e85456715acf2",
+      "research_results_20261220.json": "276f0f5b399581f62111ec62d018ccfc45a7cef5e5ef52dc33e37921fca2a044",
+      "export_attempt01/terminal.json": "b5c1f95ab41c70b2e71b9db5e60c807f383dfd00505b00dfb3aaf1bfce7b13db"
+    },
+    "conclusion": "Both cold and warm original-only N128 prediction repeats differed at the same 20 tensor paths as C20 despite identical RNG and mutation checks. No attribution to bond-mask residency is justified. Retain the original transfer.",
+    "cells": [
+      {
+        "id": "n128",
+        "script": "repeat.py",
+        "arguments": [
+          "--source",
+          "../../native_port/denoiser_sources/attempt01",
+          "--preflight",
+          "../../native_port/capture_env/attempts/preflight03/cpu_features/cpu_preflight.json",
+          "--preflight-sha256",
+          "d6c5da6d4afc6e465efe5bfc68a45e59ec084d4f7b3c61157ed9a2a6fd4e1b7e",
+          "--tokens",
+          "128",
+          "--max-seconds",
+          "900"
+        ]
+      }
+    ],
+    "panels": [
+      {
+        "pair": "O1/O2",
+        "gates": {
+          "output": false,
+          "inventory": false,
+          "inputs": true,
+          "rng": true
+        },
+        "passed": false
+      },
+      {
+        "pair": "O2/O3",
+        "gates": {
+          "output": false,
+          "inventory": false,
+          "inputs": true,
+          "rng": true
+        },
+        "passed": false
+      }
+    ]
+  },
+  "c24": {
+    "status": "partial",
+    "verified_files": 9,
+    "pins": {
+      "manifest.json": "215cacacad6e48481a2f129e2e14c7c094b114735659a3c03358e95a0692430a",
+      "research_plan.v1.json": "82f86b749d975d5e5b00055fd48b090748805836e0242e2c8d3b1ff2a98c5052",
+      "review.v1.json": "09b231f85d31c26dde7269dc0d2916f8962a18c0ad3dee121c456cbb098fb71a",
+      "run.v1.json": "0541fe6714a3ad6250f2cc6e1983700714303418e7afc6ad56986f2ce8711f4c",
+      "closeout.v1.json": "32e6ad53e4861e846a068486449135d90e542e184f53e49a30a19b70c46b1107",
+      "research_results_20261220.json": "d246f79a66de3226740c6d454067d38f22bf5ac1953acbf7c7f81ba210e81952",
+      "export_attempt01/terminal.json": "6c72fff27998685ce701e01d09addbedf839345fe4ba16d9383e9b5b139bc53d"
+    },
+    "conclusion": "Three plain original FP32 denoiser calls on the same N128 entry differed beyond both strict thresholds despite identical input inventories, model state and RNG. Hooks and native comparison were withheld. Isolate the source of original variation.",
+    "cells": [
+      {
+        "id": "n128",
+        "script": "repeat.py",
+        "arguments": [
+          "--source",
+          "../../native_port/denoiser_sources/attempt01",
+          "--tokens",
+          "128",
+          "--entry",
+          "../c19/export_capture_attempt01/n128_capture",
+          "--entry-sha256",
+          "98e61fa23a772c010e97db8bec9b0764fb41cd75d4ca2f9883fe244dadfa2f10"
+        ]
+      }
+    ],
+    "panels": [
+      {
+        "pair": [
+          "plain1",
+          "plain2"
+        ],
+        "passed": false,
+        "error": {
+          "finite": true,
+          "relative_rms": 0.0005728485891217472,
+          "scaled_max": 0.0010310142810451607,
+          "max_abs": 0.0458836555480957,
+          "passed": false,
+          "bitwise_equal": false
+        }
+      },
+      {
+        "pair": [
+          "plain2",
+          "plain3"
+        ],
+        "passed": false,
+        "error": {
+          "finite": true,
+          "relative_rms": 0.0006435070771494771,
+          "scaled_max": 0.001189247491174755,
+          "max_abs": 0.0529278963804245,
+          "passed": false,
+          "bitwise_equal": false
+        }
+      }
+    ]
+  },
+  "c25": {
+    "status": "completed",
+    "verified_files": 18,
+    "pins": {
+      "manifest.json": "4465cba1a900c0b44d8b9ebca84e9f5d56e450bb7c2d01ca5e3a2836210967c1",
+      "research_plan.v1.json": "7862232ac119df8b5798e1b891ec3dac1e25d248321519b260305a90f6c6100a",
+      "review.v1.json": "dfdbab6f2902604c596c4eddc30d1a4e443e105accf1eeb6797fcccd2a72ecf2",
+      "run.v1.json": "584227374f0cd6c95a103a0e6ee1946ea3f345f92abb6af099a2d65441ae8dfb",
+      "closeout.v1.json": "d81f2d2779ab7a1a8405bfdd7385ee7acf6de326d014290934fea97c9a48087f",
+      "research_results_20261220.json": "2627656cff53ca6da5941c10220773fe0a515bc1c17671168d2c00d86a68e2c1",
+      "export_attempt01/terminal.json": "7b2228dab0591b8b47340bd7231a4687492ae15397e67cb70d90a62a3f180b99"
+    },
+    "conclusion": "Tiled gate writes kept all 108 endpoints exact. Native pair time medians fell 26\u201341% versus the earlier C22 run across six cases. The paired CuEq control still wins at each size. Keep the optimized candidate experimental.",
+    "cells": [
+      {
+        "id": "n128_triangles",
+        "script": "tiled.py",
+        "arguments": [
+          "--library",
+          "build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "c473ae1b825bdbd6306ab3dd40fa82074f98d63cbd7ccba9f4112f19c36ded6a",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "128"
+        ],
+        "requires": []
+      },
+      {
+        "id": "n256_triangles",
+        "script": "tiled.py",
+        "arguments": [
+          "--library",
+          "build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "c473ae1b825bdbd6306ab3dd40fa82074f98d63cbd7ccba9f4112f19c36ded6a",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "256"
+        ],
+        "requires": [
+          "n128_triangles"
+        ]
+      },
+      {
+        "id": "n257_triangles",
+        "script": "tiled.py",
+        "arguments": [
+          "--library",
+          "build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "c473ae1b825bdbd6306ab3dd40fa82074f98d63cbd7ccba9f4112f19c36ded6a",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "257",
+          "--full-capture",
+          "../c01/capture.full.pt"
+        ],
+        "requires": [
+          "n256_triangles"
+        ]
+      }
+    ],
+    "pairs": {
+      "128": {
+        "block0_pair": {
+          "reference": {
+            "gpu_ms_median": 1.3422879576683044,
+            "wall_ms_median": 1.361517934128642
+          },
+          "candidate": {
+            "gpu_ms_median": 1.4993919730186462,
+            "wall_ms_median": 1.5193835133686662
+          },
+          "paired_gpu_speedup_median": 0.8938014042399214
+        },
+        "block47_pair": {
+          "reference": {
+            "gpu_ms_median": 1.354207992553711,
+            "wall_ms_median": 1.3736775144934654
+          },
+          "candidate": {
+            "gpu_ms_median": 1.5015680193901062,
+            "wall_ms_median": 1.5205815434455872
+          },
+          "paired_gpu_speedup_median": 0.8980664386841657
+        }
+      },
+      "256": {
+        "block0_pair": {
+          "reference": {
+            "gpu_ms_median": 4.234032154083252,
+            "wall_ms_median": 4.254909406881779
+          },
+          "candidate": {
+            "gpu_ms_median": 6.689840078353882,
+            "wall_ms_median": 6.71025097835809
+          },
+          "paired_gpu_speedup_median": 0.6330531938370898
+        },
+        "block47_pair": {
+          "reference": {
+            "gpu_ms_median": 4.097840070724487,
+            "wall_ms_median": 4.117464472074062
+          },
+          "candidate": {
+            "gpu_ms_median": 6.163615942001343,
+            "wall_ms_median": 6.182928977068514
+          },
+          "paired_gpu_speedup_median": 0.6678886646915936
+        }
+      },
+      "257": {
+        "block0_pair": {
+          "reference": {
+            "gpu_ms_median": 5.457615852355957,
+            "wall_ms_median": 5.480133928358555
+          },
+          "candidate": {
+            "gpu_ms_median": 8.538320064544678,
+            "wall_ms_median": 8.557462017051876
+          },
+          "paired_gpu_speedup_median": 0.643891145167079
+        },
+        "block47_pair": {
+          "reference": {
+            "gpu_ms_median": 5.107647895812988,
+            "wall_ms_median": 5.1280909683555365
+          },
+          "candidate": {
+            "gpu_ms_median": 8.02128005027771,
+            "wall_ms_median": 8.041170542128384
+          },
+          "paired_gpu_speedup_median": 0.6455848457760627
+        }
+      }
+    },
+    "exact_endpoints": 108
+  },
+  "c26": {
+    "status": "completed",
+    "verified_files": 10,
+    "pins": {
+      "manifest.json": "709f3a62bc9b597519f03c05403f6977549b2c241637073c3871ec611c9b1b0d",
+      "research_plan.v1.json": "db60eb74d1dda620519d298fb4760b89047b5c536e74c5dd4271cf09cc6e0ee5",
+      "review.v1.json": "fdbad33c5266313f5934ec6afdb122ebbf47b956cede9a2307edd21ab7466ae3",
+      "run.v1.json": "22b4c405bbd79117a81e2d4281111a0e35e2ec13fe1f6bd77034d83000e283a3",
+      "closeout.v1.json": "d2d99964ecf2d2f9fcd02ba8bcb3f2e72b02d7aa2bfb1453611d13ed8e130315",
+      "research_results_20261220.json": "4e408b9606c0a274e7624ae4b4675a3f4b13c50a3c44f98debb549fd4cda8339",
+      "export_attempt01/terminal.json": "7d8983611ca8e1a3dedc609835539ff89b93008865840cb9a533aded3705190d"
+    },
+    "conclusion": "Enabling deterministic algorithms only for the atom-to-token scatter restored exact N128 original FP32 denoiser repeats through all six calls, including 36 hooks and removal. This diagnostic changes reduction policy. It does not establish native equivalence.",
+    "cells": [
+      {
+        "id": "n128",
+        "script": "repeat.py",
+        "arguments": [
+          "--source",
+          "../../native_port/denoiser_sources/attempt01",
+          "--tokens",
+          "128",
+          "--entry",
+          "../c19/export_capture_attempt01/n128_capture",
+          "--entry-sha256",
+          "98e61fa23a772c010e97db8bec9b0764fb41cd75d4ca2f9883fe244dadfa2f10"
+        ]
+      }
+    ],
+    "panels": [
+      {
+        "pair": [
+          "plain1",
+          "plain2"
+        ],
+        "passed": true,
+        "error": {
+          "finite": true,
+          "relative_rms": 0.0,
+          "scaled_max": 0.0,
+          "max_abs": 0.0,
+          "passed": true,
+          "bitwise_equal": true
+        }
+      },
+      {
+        "pair": [
+          "plain2",
+          "plain3"
+        ],
+        "passed": true,
+        "error": {
+          "finite": true,
+          "relative_rms": 0.0,
+          "scaled_max": 0.0,
+          "max_abs": 0.0,
+          "passed": true,
+          "bitwise_equal": true
+        }
+      },
+      {
+        "pair": [
+          "plain3",
+          "plain4"
+        ],
+        "passed": true,
+        "error": {
+          "finite": true,
+          "relative_rms": 0.0,
+          "scaled_max": 0.0,
+          "max_abs": 0.0,
+          "passed": true,
+          "bitwise_equal": true
+        }
+      },
+      {
+        "pair": [
+          "plain4",
+          "observed"
+        ],
+        "passed": true,
+        "error": {
+          "finite": true,
+          "relative_rms": 0.0,
+          "scaled_max": 0.0,
+          "max_abs": 0.0,
+          "passed": true,
+          "bitwise_equal": true
+        }
+      },
+      {
+        "pair": [
+          "observed",
+          "after_removal"
+        ],
+        "passed": true,
+        "error": {
+          "finite": true,
+          "relative_rms": 0.0,
+          "scaled_max": 0.0,
+          "max_abs": 0.0,
+          "passed": true,
+          "bitwise_equal": true
+        }
+      }
+    ]
+  },
+  "c27": {
+    "status": "completed",
+    "verified_files": 14,
+    "pins": {
+      "manifest.json": "15c7102497334ae90d438d51cad692e7af1abcd6685481a67812ba8db7779b76",
+      "research_plan.v1.json": "99eae7fffa27c06ba3fba1163180a6dbd5335738434077a6e4fd901b93b6bf5c",
+      "review.v1.json": "20dce07c47aebc484c98a8be9c1fbcfd21697683182a121a21312c699562882f",
+      "run.v1.json": "86635fe7e1f1bd9832daeaa6d99f9e01dcb01b981c15e1fbb479935efe888705",
+      "closeout.v1.json": "991acea66b0cf7bfce4ee55c01f854858fff01471a6d883be31517d1e97163ed",
+      "research_results_20261220.json": "1a56dd71ab89fcb99176d696162a8bfb3c49ebaab4d8d1bf16d9f9975f00a95d",
+      "export_attempt01/terminal.json": "0bf9ecd4d9460e65cb21e7aec019d14018509d15311d4cee8b1681927da0d447"
+    },
+    "conclusion": "Under deterministic atom-to-token scatter only, three complete 10-recycle, 200-step N128 predictions reproduced exactly. Input mutations and RNG matched. This establishes diagnostic repeatability, not parity with default arithmetic.",
+    "cells": [
+      {
+        "id": "n128",
+        "script": "repeat.py",
+        "arguments": [
+          "--source",
+          "../../native_port/denoiser_sources/attempt01",
+          "--preflight",
+          "../../native_port/capture_env/attempts/preflight03/cpu_features/cpu_preflight.json",
+          "--preflight-sha256",
+          "d6c5da6d4afc6e465efe5bfc68a45e59ec084d4f7b3c61157ed9a2a6fd4e1b7e",
+          "--tokens",
+          "128",
+          "--max-seconds",
+          "900"
+        ]
+      }
+    ],
+    "panels": [
+      {
+        "pair": "O1/O2",
+        "gates": {
+          "output": true,
+          "inventory": true,
+          "inputs": true,
+          "rng": true
+        },
+        "passed": true
+      },
+      {
+        "pair": "O2/O3",
+        "gates": {
+          "output": true,
+          "inventory": true,
+          "inputs": true,
+          "rng": true
+        },
+        "passed": true
+      }
+    ]
+  },
+  "c28": {
+    "status": "completed",
+    "verified_files": 16,
+    "pins": {
+      "manifest.json": "4508b910b997bead324fbf4d8f3f05676da4e68e16a3ee0032c1121173089cf0",
+      "research_plan.v1.json": "8209a0dc4934ee736543c03eaa238141e6ab205131a9a96a258f8ae63a0c56bd",
+      "review.v1.json": "14361fc21c2081e23c71e9eb517f579e530106eb7a8fba6d08c4f40db7f79f9e",
+      "run.v1.json": "e0f10d1847743c1a44ceb961cb3857df295cc1ca198d2631092d737ce3450065",
+      "closeout.v1.json": "438a60a1c248e145d0a2c0216a759572d2ca09541da389b4f45b5f84f34a0ea6",
+      "research_results_20261220.json": "099ac5998a49a4cbc1ced3f2c78f196f870f3ef10df9d5969b54128e0e8d1d8c",
+      "export_attempt01/terminal.json": "1b862e08f9a9ee5cea689aeb3155bce52077f55b08bddf3107fc8f8fb24647fd"
+    },
+    "conclusion": "Under deterministic atom aggregation in both arms, the CPU bond mask passed all three N128 prediction panels. Peak allocated memory savings ranged from 56.97 to 58.00 MiB. No default-arithmetic, speed or full-size claim.",
+    "cells": [
+      {
+        "id": "n128",
+        "script": "repeat.py",
+        "arguments": [
+          "--source",
+          "../../native_port/denoiser_sources/attempt01",
+          "--preflight",
+          "../../native_port/capture_env/attempts/preflight03/cpu_features/cpu_preflight.json",
+          "--preflight-sha256",
+          "d6c5da6d4afc6e465efe5bfc68a45e59ec084d4f7b3c61157ed9a2a6fd4e1b7e",
+          "--tokens",
+          "128",
+          "--max-seconds",
+          "900"
+        ]
+      }
+    ],
+    "memory": [
+      {
+        "panel": "original",
+        "mask_bytes": 60280200,
+        "original_peak": 3038478336,
+        "cpu_mask_peak": 2978743296,
+        "saved_bytes": 59735040,
+        "original_reserved": 4750049280,
+        "cpu_mask_reserved": 3491758080
+      },
+      {
+        "panel": "changed",
+        "mask_bytes": 60280200,
+        "original_peak": 3039560704,
+        "cpu_mask_peak": 2978743296,
+        "saved_bytes": 60817408,
+        "original_reserved": 3552575488,
+        "cpu_mask_reserved": 3491758080
+      },
+      {
+        "panel": "reset",
+        "mask_bytes": 60280200,
+        "original_peak": 3039560704,
+        "cpu_mask_peak": 2978743296,
+        "saved_bytes": 60817408,
+        "original_reserved": 3552575488,
+        "cpu_mask_reserved": 3491758080
+      }
+    ]
+  },
+  "c29": {
+    "status": "completed",
+    "verified_files": 31,
+    "pins": {
+      "manifest.json": "fdd14eecc286db154dc45c1f238f6362f7d4019ec2c158bee1b239fc35584b08",
+      "research_plan.v1.json": "65e686504cea31f2a425d2f7f1744e16b928c2ef4a97a8e3236f0e681cbd3527",
+      "review.v1.json": "2b4c272f24995e3482c2f3d84ef7749187b838b47faaf4bd3e76a0b279d2793e",
+      "run.v1.json": "61db57c40662657eae600ccddc20a5cb45ce26fde2c569126d337785b8bbb63d",
+      "closeout.v1.json": "9b69f3f014e8e12e53109c9b96f8799377cdf9748a9a740088ecf76ba87e00e9",
+      "research_results_20261220.json": "544d75f5777678b6d5284cfb9b446033c431b9bf9bb84d780597392fe32fcdb9",
+      "export_attempt01/terminal.json": "e70deab8d3c532c4dab20cfabe6868f68a5ce12de68ca262d87bd4c9c8914062"
+    },
+    "conclusion": "Fusing the input projections and gate preserved all 336 N128 boundaries and 108 triangle endpoints. All six native pair medians improved over the fresh tiled replay. Relative to CuEq, paired ratios were 1.233\u20131.247 at N128 and 0.866\u20130.916 at N256/N257. No production switch.",
+    "cells": [
+      {
+        "id": "observe_128",
+        "script": "fused.py",
+        "arguments": [
+          "observe",
+          "--library",
+          "build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "397cc56a835c451c5d7eff7eaa7eb420034731f5872dcdc7158818e229434a75",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "128"
+        ]
+      },
+      {
+        "id": "fused_128",
+        "script": "fused.py",
+        "arguments": [
+          "--library",
+          "build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "397cc56a835c451c5d7eff7eaa7eb420034731f5872dcdc7158818e229434a75",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "128"
+        ],
+        "requires": [
+          "observe_128"
+        ]
+      },
+      {
+        "id": "tiled_128",
+        "script": "../c25/tiled.py",
+        "arguments": [
+          "--library",
+          "../c25/build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "../c25/build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "c473ae1b825bdbd6306ab3dd40fa82074f98d63cbd7ccba9f4112f19c36ded6a",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "128"
+        ],
+        "requires": [
+          "fused_128"
+        ]
+      },
+      {
+        "id": "tiled_256",
+        "script": "../c25/tiled.py",
+        "arguments": [
+          "--library",
+          "../c25/build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "../c25/build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "c473ae1b825bdbd6306ab3dd40fa82074f98d63cbd7ccba9f4112f19c36ded6a",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "256"
+        ],
+        "requires": [
+          "tiled_128"
+        ]
+      },
+      {
+        "id": "fused_256",
+        "script": "fused.py",
+        "arguments": [
+          "--library",
+          "build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "397cc56a835c451c5d7eff7eaa7eb420034731f5872dcdc7158818e229434a75",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "256"
+        ],
+        "requires": [
+          "tiled_256"
+        ]
+      },
+      {
+        "id": "fused_257",
+        "script": "fused.py",
+        "arguments": [
+          "--library",
+          "build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "397cc56a835c451c5d7eff7eaa7eb420034731f5872dcdc7158818e229434a75",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "257",
+          "--full-capture",
+          "../c01/capture.full.pt"
+        ],
+        "requires": [
+          "fused_256"
+        ]
+      },
+      {
+        "id": "tiled_257",
+        "script": "../c25/tiled.py",
+        "arguments": [
+          "--library",
+          "../c25/build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "../c25/build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "c473ae1b825bdbd6306ab3dd40fa82074f98d63cbd7ccba9f4112f19c36ded6a",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "257",
+          "--full-capture",
+          "../c01/capture.full.pt"
+        ],
+        "requires": [
+          "fused_257"
+        ]
+      }
+    ],
+    "pairs": {
+      "fused_128": {
+        "block0_pair": {
+          "reference": {
+            "gpu_ms_median": 1.3832159638404846,
+            "wall_ms_median": 1.4025344862602651
+          },
+          "candidate": {
+            "gpu_ms_median": 1.121887981891632,
+            "wall_ms_median": 1.1406975099816918
+          },
+          "paired_gpu_speedup_median": 1.2329470602342
+        },
+        "block47_pair": {
+          "reference": {
+            "gpu_ms_median": 1.4027199745178223,
+            "wall_ms_median": 1.4217335265129805
+          },
+          "candidate": {
+            "gpu_ms_median": 1.1275200247764587,
+            "wall_ms_median": 1.146683469414711
+          },
+          "paired_gpu_speedup_median": 1.2471282415043372
+        }
+      },
+      "fused_256": {
+        "block0_pair": {
+          "reference": {
+            "gpu_ms_median": 4.301023960113525,
+            "wall_ms_median": 4.3234084732830524
+          },
+          "candidate": {
+            "gpu_ms_median": 4.847408056259155,
+            "wall_ms_median": 4.86828398425132
+          },
+          "paired_gpu_speedup_median": 0.8866154605504051
+        },
+        "block47_pair": {
+          "reference": {
+            "gpu_ms_median": 3.952000141143799,
+            "wall_ms_median": 3.9732949808239937
+          },
+          "candidate": {
+            "gpu_ms_median": 4.299407958984375,
+            "wall_ms_median": 4.321448039263487
+          },
+          "paired_gpu_speedup_median": 0.916230458319053
+        }
+      },
+      "fused_257": {
+        "block0_pair": {
+          "reference": {
+            "gpu_ms_median": 5.280496120452881,
+            "wall_ms_median": 5.304390972014517
+          },
+          "candidate": {
+            "gpu_ms_median": 6.271807909011841,
+            "wall_ms_median": 6.293097510933876
+          },
+          "paired_gpu_speedup_median": 0.8663794272707976
+        },
+        "block47_pair": {
+          "reference": {
+            "gpu_ms_median": 4.740367889404297,
+            "wall_ms_median": 4.761385498568416
+          },
+          "candidate": {
+            "gpu_ms_median": 5.3992321491241455,
+            "wall_ms_median": 5.4206649656407535
+          },
+          "paired_gpu_speedup_median": 0.8749679731200966
+        }
+      },
+      "tiled_128": {
+        "block0_pair": {
+          "reference": {
+            "gpu_ms_median": 1.4142240285873413,
+            "wall_ms_median": 1.4342614449560642
+          },
+          "candidate": {
+            "gpu_ms_median": 1.4805920124053955,
+            "wall_ms_median": 1.5006274334155023
+          },
+          "paired_gpu_speedup_median": 0.9547800398901869
+        },
+        "block47_pair": {
+          "reference": {
+            "gpu_ms_median": 1.390015959739685,
+            "wall_ms_median": 1.4105660375207663
+          },
+          "candidate": {
+            "gpu_ms_median": 1.4881600141525269,
+            "wall_ms_median": 1.5075580449774861
+          },
+          "paired_gpu_speedup_median": 0.9371255730402968
+        }
+      },
+      "tiled_256": {
+        "block0_pair": {
+          "reference": {
+            "gpu_ms_median": 4.034896016120911,
+            "wall_ms_median": 4.055510449688882
+          },
+          "candidate": {
+            "gpu_ms_median": 6.351120233535767,
+            "wall_ms_median": 6.370497052557766
+          },
+          "paired_gpu_speedup_median": 0.6566141673188755
+        },
+        "block47_pair": {
+          "reference": {
+            "gpu_ms_median": 4.004176139831543,
+            "wall_ms_median": 4.024007997941226
+          },
+          "candidate": {
+            "gpu_ms_median": 6.275504112243652,
+            "wall_ms_median": 6.296596024185419
+          },
+          "paired_gpu_speedup_median": 0.6460273479185118
+        }
+      },
+      "tiled_257": {
+        "block0_pair": {
+          "reference": {
+            "gpu_ms_median": 5.32427191734314,
+            "wall_ms_median": 5.34932705340907
+          },
+          "candidate": {
+            "gpu_ms_median": 8.297199726104736,
+            "wall_ms_median": 8.318850072100759
+          },
+          "paired_gpu_speedup_median": 0.6400386308699734
+        },
+        "block47_pair": {
+          "reference": {
+            "gpu_ms_median": 5.415392160415649,
+            "wall_ms_median": 5.43841504259035
+          },
+          "candidate": {
+            "gpu_ms_median": 8.514031887054443,
+            "wall_ms_median": 8.534895430784672
+          },
+          "paired_gpu_speedup_median": 0.6438483690530851
+        }
+      }
+    },
+    "exact_endpoints": 216
+  },
+  "c30": {
+    "status": "completed",
+    "verified_files": 31,
+    "pins": {
+      "manifest.json": "441704e182be11fe1179ae7d91993caa8b068d08f9dfc848198462227c037bc5",
+      "research_plan.v1.json": "04cd9a0f24443236f512099a889c8d1f81b836a857d11cab01c352fd1df47dbd",
+      "review.v1.json": "0f90c9f07ae51ec966fcb1e255bb6b6b3ad3ff8a3a118671bf27f012a7343ef2",
+      "run.v1.json": "1adb0417208729cdf3a23fc01930e409f07994b6219558e83a5e61facd728585",
+      "closeout.v1.json": "c815e234db6156792bacaf67da4c5eb863a9b54a86640c5c70f380ff3ca1a4ff",
+      "research_results_20261220.json": "5ca9ab80d1f83fed0c27121e5cb97774c8b26b0c96050f634e6999b7bd24afcc",
+      "export_attempt01/terminal.json": "7cc2b99d5d6491b99d7a008f03db0690fbbb705757f50be0d61747ca7057e5dd"
+    },
+    "conclusion": "Fusing both projection/gate pairs preserved all 336 observed N128 boundaries and all 108 endpoints. Median paired CuEq/native GPU ratios for cumulative triangles were 1.753\u20131.779 at N128, 1.008\u20131.021 at N256 and 0.924\u20130.943 at N257. N256 rounds straddle parity and N257 favors CuEq. No production selection or whole-fold claim.",
+    "cells": [
+      {
+        "id": "observe_128",
+        "script": "fused.py",
+        "arguments": [
+          "observe",
+          "--library",
+          "build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "a1c4f6fab5fcadc000c5ac0fc4b92c91d5449810cb8283a03a3f334574f72e47",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "128"
+        ],
+        "requires": []
+      },
+      {
+        "id": "fused_128",
+        "script": "fused.py",
+        "arguments": [
+          "--library",
+          "build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "a1c4f6fab5fcadc000c5ac0fc4b92c91d5449810cb8283a03a3f334574f72e47",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "128"
+        ],
+        "requires": [
+          "observe_128"
+        ]
+      },
+      {
+        "id": "input_128",
+        "script": "../c29/fused.py",
+        "arguments": [
+          "--library",
+          "../c29/build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "../c29/build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "397cc56a835c451c5d7eff7eaa7eb420034731f5872dcdc7158818e229434a75",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "128"
+        ],
+        "requires": [
+          "fused_128"
+        ]
+      },
+      {
+        "id": "input_256",
+        "script": "../c29/fused.py",
+        "arguments": [
+          "--library",
+          "../c29/build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "../c29/build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "397cc56a835c451c5d7eff7eaa7eb420034731f5872dcdc7158818e229434a75",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "256"
+        ],
+        "requires": [
+          "input_128"
+        ]
+      },
+      {
+        "id": "fused_256",
+        "script": "fused.py",
+        "arguments": [
+          "--library",
+          "build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "a1c4f6fab5fcadc000c5ac0fc4b92c91d5449810cb8283a03a3f334574f72e47",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "256"
+        ],
+        "requires": [
+          "input_256"
+        ]
+      },
+      {
+        "id": "fused_257",
+        "script": "fused.py",
+        "arguments": [
+          "--library",
+          "build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "a1c4f6fab5fcadc000c5ac0fc4b92c91d5449810cb8283a03a3f334574f72e47",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "257",
+          "--full-capture",
+          "../c01/capture.full.pt"
+        ],
+        "requires": [
+          "fused_256"
+        ]
+      },
+      {
+        "id": "input_257",
+        "script": "../c29/fused.py",
+        "arguments": [
+          "--library",
+          "../c29/build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "../c29/build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "397cc56a835c451c5d7eff7eaa7eb420034731f5872dcdc7158818e229434a75",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "257",
+          "--full-capture",
+          "../c01/capture.full.pt"
+        ],
+        "requires": [
+          "fused_257"
+        ]
+      }
+    ],
+    "pairs": {
+      "fused_128": {
+        "block0_pair": {
+          "reference": {
+            "gpu_ms_median": 1.412272036075592,
+            "wall_ms_median": 1.4319124747999012
+          },
+          "candidate": {
+            "gpu_ms_median": 0.7959519922733307,
+            "wall_ms_median": 0.8159030112437904
+          },
+          "paired_gpu_speedup_median": 1.7789450082867169
+        },
+        "block47_pair": {
+          "reference": {
+            "gpu_ms_median": 1.3873440027236938,
+            "wall_ms_median": 1.4074609498493373
+          },
+          "candidate": {
+            "gpu_ms_median": 0.7938719987869263,
+            "wall_ms_median": 0.8137064869515598
+          },
+          "paired_gpu_speedup_median": 1.752684122333603
+        }
+      },
+      "fused_256": {
+        "block0_pair": {
+          "reference": {
+            "gpu_ms_median": 4.303920030593872,
+            "wall_ms_median": 4.323273489717394
+          },
+          "candidate": {
+            "gpu_ms_median": 4.132848024368286,
+            "wall_ms_median": 4.153498448431492
+          },
+          "paired_gpu_speedup_median": 1.0077750917676602
+        },
+        "block47_pair": {
+          "reference": {
+            "gpu_ms_median": 4.049200057983398,
+            "wall_ms_median": 4.069636517670006
+          },
+          "candidate": {
+            "gpu_ms_median": 3.8239200115203857,
+            "wall_ms_median": 3.8446045364253223
+          },
+          "paired_gpu_speedup_median": 1.0211636030693518
+        }
+      },
+      "fused_257": {
+        "block0_pair": {
+          "reference": {
+            "gpu_ms_median": 5.315280199050903,
+            "wall_ms_median": 5.335648485925049
+          },
+          "candidate": {
+            "gpu_ms_median": 5.722560167312622,
+            "wall_ms_median": 5.74405345832929
+          },
+          "paired_gpu_speedup_median": 0.9244150003474471
+        },
+        "block47_pair": {
+          "reference": {
+            "gpu_ms_median": 5.36241602897644,
+            "wall_ms_median": 5.383028066717088
+          },
+          "candidate": {
+            "gpu_ms_median": 5.60148811340332,
+            "wall_ms_median": 5.621817545033991
+          },
+          "paired_gpu_speedup_median": 0.9430269410701089
+        }
+      },
+      "input_128": {
+        "block0_pair": {
+          "reference": {
+            "gpu_ms_median": 1.4951520562171936,
+            "wall_ms_median": 1.5193379949778318
+          },
+          "candidate": {
+            "gpu_ms_median": 1.326095998287201,
+            "wall_ms_median": 1.344184041954577
+          },
+          "paired_gpu_speedup_median": 1.1319133739488487
+        },
+        "block47_pair": {
+          "reference": {
+            "gpu_ms_median": 1.4811999797821045,
+            "wall_ms_median": 1.5006970497779548
+          },
+          "candidate": {
+            "gpu_ms_median": 1.3310880064964294,
+            "wall_ms_median": 1.3515424798242748
+          },
+          "paired_gpu_speedup_median": 1.1167015950627797
+        }
+      },
+      "input_256": {
+        "block0_pair": {
+          "reference": {
+            "gpu_ms_median": 4.306544065475464,
+            "wall_ms_median": 4.327460483182222
+          },
+          "candidate": {
+            "gpu_ms_median": 4.844240188598633,
+            "wall_ms_median": 4.865666036494076
+          },
+          "paired_gpu_speedup_median": 0.8898756002409587
+        },
+        "block47_pair": {
+          "reference": {
+            "gpu_ms_median": 4.006367921829224,
+            "wall_ms_median": 4.027761984616518
+          },
+          "candidate": {
+            "gpu_ms_median": 4.41163182258606,
+            "wall_ms_median": 4.432237474247813
+          },
+          "paired_gpu_speedup_median": 0.9103953963212239
+        }
+      },
+      "input_257": {
+        "block0_pair": {
+          "reference": {
+            "gpu_ms_median": 5.341327905654907,
+            "wall_ms_median": 5.362027033697814
+          },
+          "candidate": {
+            "gpu_ms_median": 6.389440059661865,
+            "wall_ms_median": 6.410299043636769
+          },
+          "paired_gpu_speedup_median": 0.8291305355689712
+        },
+        "block47_pair": {
+          "reference": {
+            "gpu_ms_median": 5.284464120864868,
+            "wall_ms_median": 5.306200997438282
+          },
+          "candidate": {
+            "gpu_ms_median": 6.374639987945557,
+            "wall_ms_median": 6.396883516572416
+          },
+          "paired_gpu_speedup_median": 0.8424435073850517
+        }
+      }
+    },
+    "exact_endpoints": 216
+  },
+  "c31": {
+    "status": "completed",
+    "verified_files": 31,
+    "pins": {
+      "manifest.json": "1dddd2fbdd7d95f571710fdfc5a9641319ce5804a7fe3a138901d8b1f2bea94a",
+      "research_plan.v1.json": "18c16382c8e7ce930abceb82b51e4627dea232e7aff45464a6f736ddc67380de",
+      "review.v1.json": "1e2f0308acedeb8219e4d407c65ec28690b285b9fea64ce8d277fd1e02f9590b",
+      "run.v1.json": "ff0cd89ced1be58e4aa6b937992a3cc0aa9a8373ced8a613c36f8b67ef6e226b",
+      "closeout.v1.json": "0ffbe944cf6aefe88f56a5d455ce18a8eddee69044ea18981ced6064ec1738f7",
+      "research_results_20261220.json": "ebad33f8baa6e5d4900a3432dc173e76f8b9e80a7d48bd1f3455a603e86c065a",
+      "export_attempt01/terminal.json": "33c0d6fb582afea74b18507f8e9707479b789a541b8837b02f36680de3d24715"
+    },
+    "conclusion": "C31 matched all 336 boundaries and 108 endpoints exactly. Packed normalization achieved 1.08-1.09x at N256 and 1.06-1.08x at N257 versus CuEq for the triangle pair. At N128, C30 remained faster (1.76-1.77x versus C31 1.60-1.62x). Test C30 at N128 and C31 at N256 over all 48 blocks.",
+    "cells": [
+      {
+        "id": "observe_128",
+        "script": "fused.py",
+        "arguments": [
+          "observe",
+          "--library",
+          "build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "e561df44346fc86ea76d4c9ee39368b25db3c7b0fa54b3764c64791cb1178533",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "128"
+        ],
+        "requires": []
+      },
+      {
+        "id": "fused_128",
+        "script": "fused.py",
+        "arguments": [
+          "--library",
+          "build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "e561df44346fc86ea76d4c9ee39368b25db3c7b0fa54b3764c64791cb1178533",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "128"
+        ],
+        "requires": [
+          "observe_128"
+        ]
+      },
+      {
+        "id": "control_128",
+        "script": "../c30/fused.py",
+        "arguments": [
+          "--library",
+          "../c30/build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "../c30/build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "a1c4f6fab5fcadc000c5ac0fc4b92c91d5449810cb8283a03a3f334574f72e47",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "128"
+        ],
+        "requires": [
+          "fused_128"
+        ]
+      },
+      {
+        "id": "control_256",
+        "script": "../c30/fused.py",
+        "arguments": [
+          "--library",
+          "../c30/build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "../c30/build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "a1c4f6fab5fcadc000c5ac0fc4b92c91d5449810cb8283a03a3f334574f72e47",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "256"
+        ],
+        "requires": [
+          "control_128"
+        ]
+      },
+      {
+        "id": "fused_256",
+        "script": "fused.py",
+        "arguments": [
+          "--library",
+          "build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "e561df44346fc86ea76d4c9ee39368b25db3c7b0fa54b3764c64791cb1178533",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "256"
+        ],
+        "requires": [
+          "control_256"
+        ]
+      },
+      {
+        "id": "fused_257",
+        "script": "fused.py",
+        "arguments": [
+          "--library",
+          "build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "e561df44346fc86ea76d4c9ee39368b25db3c7b0fa54b3764c64791cb1178533",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "257",
+          "--full-capture",
+          "../c01/capture.full.pt"
+        ],
+        "requires": [
+          "fused_256"
+        ]
+      },
+      {
+        "id": "control_257",
+        "script": "../c30/fused.py",
+        "arguments": [
+          "--library",
+          "../c30/build_receipts/attempt01/stack_stage.so",
+          "--build-receipt",
+          "../c30/build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "a1c4f6fab5fcadc000c5ac0fc4b92c91d5449810cb8283a03a3f334574f72e47",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "257",
+          "--full-capture",
+          "../c01/capture.full.pt"
+        ],
+        "requires": [
+          "fused_257"
+        ]
+      }
+    ],
+    "pairs": {
+      "control_128": {
+        "block0_pair": {
+          "reference": {
+            "gpu_ms_median": 1.381600022315979,
+            "wall_ms_median": 1.4006384881213307
+          },
+          "candidate": {
+            "gpu_ms_median": 0.7843360006809235,
+            "wall_ms_median": 0.8035504724830389
+          },
+          "paired_gpu_speedup_median": 1.7589983411681798
+        },
+        "block47_pair": {
+          "reference": {
+            "gpu_ms_median": 1.3928000330924988,
+            "wall_ms_median": 1.4115259982645512
+          },
+          "candidate": {
+            "gpu_ms_median": 0.7845759987831116,
+            "wall_ms_median": 0.8034355123527348
+          },
+          "paired_gpu_speedup_median": 1.7746311420050964
+        }
+      },
+      "control_256": {
+        "block0_pair": {
+          "reference": {
+            "gpu_ms_median": 4.262784004211426,
+            "wall_ms_median": 4.283033951651305
+          },
+          "candidate": {
+            "gpu_ms_median": 4.310512065887451,
+            "wall_ms_median": 4.331448988523334
+          },
+          "paired_gpu_speedup_median": 0.9907721544993271
+        },
+        "block47_pair": {
+          "reference": {
+            "gpu_ms_median": 3.9044480323791504,
+            "wall_ms_median": 3.9246310479938984
+          },
+          "candidate": {
+            "gpu_ms_median": 3.8670880794525146,
+            "wall_ms_median": 3.887553059030324
+          },
+          "paired_gpu_speedup_median": 1.0346507290211355
+        }
+      },
+      "control_257": {
+        "block0_pair": {
+          "reference": {
+            "gpu_ms_median": 5.257967948913574,
+            "wall_ms_median": 5.2814315422438085
+          },
+          "candidate": {
+            "gpu_ms_median": 5.66921591758728,
+            "wall_ms_median": 5.6920470087789
+          },
+          "paired_gpu_speedup_median": 0.9272772160407736
+        },
+        "block47_pair": {
+          "reference": {
+            "gpu_ms_median": 5.308495998382568,
+            "wall_ms_median": 5.3298865095712245
+          },
+          "candidate": {
+            "gpu_ms_median": 5.812096118927002,
+            "wall_ms_median": 5.833247501868755
+          },
+          "paired_gpu_speedup_median": 0.9212608819770625
+        }
+      },
+      "fused_128": {
+        "block0_pair": {
+          "reference": {
+            "gpu_ms_median": 1.4576160311698914,
+            "wall_ms_median": 1.4760795165784657
+          },
+          "candidate": {
+            "gpu_ms_median": 0.9039359986782074,
+            "wall_ms_median": 0.9239360224455595
+          },
+          "paired_gpu_speedup_median": 1.6160221881047518
+        },
+        "block47_pair": {
+          "reference": {
+            "gpu_ms_median": 1.4299839735031128,
+            "wall_ms_median": 1.4491985202766955
+          },
+          "candidate": {
+            "gpu_ms_median": 0.9029599726200104,
+            "wall_ms_median": 0.9233089513145387
+          },
+          "paired_gpu_speedup_median": 1.5969847751274846
+        }
+      },
+      "fused_256": {
+        "block0_pair": {
+          "reference": {
+            "gpu_ms_median": 4.301664113998413,
+            "wall_ms_median": 4.322293971199542
+          },
+          "candidate": {
+            "gpu_ms_median": 3.982576012611389,
+            "wall_ms_median": 4.005966999102384
+          },
+          "paired_gpu_speedup_median": 1.081730463481247
+        },
+        "block47_pair": {
+          "reference": {
+            "gpu_ms_median": 3.6783039569854736,
+            "wall_ms_median": 3.698844462633133
+          },
+          "candidate": {
+            "gpu_ms_median": 3.3960959911346436,
+            "wall_ms_median": 3.4156804904341698
+          },
+          "paired_gpu_speedup_median": 1.0880247509955296
+        }
+      },
+      "fused_257": {
+        "block0_pair": {
+          "reference": {
+            "gpu_ms_median": 5.25761604309082,
+            "wall_ms_median": 5.27840998256579
+          },
+          "candidate": {
+            "gpu_ms_median": 4.937936067581177,
+            "wall_ms_median": 4.958123958203942
+          },
+          "paired_gpu_speedup_median": 1.062449982434071
+        },
+        "block47_pair": {
+          "reference": {
+            "gpu_ms_median": 5.064543962478638,
+            "wall_ms_median": 5.086756485980004
+          },
+          "candidate": {
+            "gpu_ms_median": 4.64251184463501,
+            "wall_ms_median": 4.662490566261113
+          },
+          "paired_gpu_speedup_median": 1.0773999825387395
+        }
+      }
+    },
+    "exact_endpoints": 216
+  },
+  "c32": {
+    "status": "prelaunch_failed",
+    "verified_files": 0,
+    "pins": {
+      "manifest.json": "89757e111c0b1350454f1253a84b5ce07f707618a43c59b59a0b66e567d82fcb",
+      "research_plan.v1.json": "30b1b27c75fe5e2e256d95e504f09805fa37e63dd5db99197952ddeed8d021c8",
+      "review.v1.json": "9e36f831cabde9b90c3cff9dd974a7915d4eae5684766553b9a07750d6162d55",
+      "run.v1.json": "56fd926dcdf761488ee0e5d1b8fe3992fc4bc4863c21449238ba2bc90aed8d4f",
+      "closeout.v1.json": "831b5262c3ce2c5af7b76b7e3332e5efddffa1be3354d63a45c6364773980def",
+      "research_results_20261220.json": "995f634d6801c6c8f645eabfaa3feb7cf41d05dcc82f1e5512f167f8af61b16a",
+      "export_attempt01/terminal.json": "4d4a168eed3f3438b05abc1b2403851061d33b52107b01d6390f3c3ea9a53961"
+    },
+    "conclusion": "C32 dispatched to the existing C15 directory in error. Exclusive creation stopped execution before any worker. Recovery copied the C15 terminal inventory and outputs. These are excluded. Use a fresh cycle with explicit remote directory validation.",
+    "cells": [
+      {
+        "id": "n128_copy",
+        "script": "compare_stack.py",
+        "arguments": [
+          "--library",
+          "../c30/build_receipts/attempt01/stack_stage.so",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "128",
+          "--variant",
+          "copy"
+        ],
+        "requires": []
+      },
+      {
+        "id": "n128_view",
+        "script": "compare_stack.py",
+        "arguments": [
+          "--library",
+          "../c30/build_receipts/attempt01/stack_stage.so",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "128",
+          "--variant",
+          "view"
+        ],
+        "requires": [
+          "n128_copy"
+        ]
+      },
+      {
+        "id": "n256_copy",
+        "script": "compare_stack.py",
+        "arguments": [
+          "--library",
+          "../c31/build_receipts/attempt01/stack_stage.so",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "256",
+          "--variant",
+          "copy"
+        ],
+        "requires": []
+      },
+      {
+        "id": "n256_view",
+        "script": "compare_stack.py",
+        "arguments": [
+          "--library",
+          "../c31/build_receipts/attempt01/stack_stage.so",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "256",
+          "--variant",
+          "view"
+        ],
+        "requires": [
+          "n256_copy"
+        ]
+      }
+    ]
+  },
+  "c33": {
+    "status": "completed",
+    "verified_files": 19,
+    "pins": {
+      "manifest.json": "11e7f97649cceadcd06b0d2e02de9fe87ca51a85ce34b7355a1e12d844ec2222",
+      "research_plan.v1.json": "4c34384fd9ea6edfc1d0b2d87a0aed944290bca6ff6a36d0806b52ebdfa6e683",
+      "review.v1.json": "658f327154b522090bdca5c71d9a18361dd98abb4ef6d13fb35c9372c869324d",
+      "run.v1.json": "17ac02ce91d5fe9f825d30a3bb0e23df89caea66db29981569aac69181ed5d86",
+      "closeout.v1.json": "d6b9814768cf05001049f0ea14a7c523ff91fbd2d6b0e525f525b631a941522e",
+      "research_results_20261220.json": "24ac57628c0ba9d70d0f53278f24c31718266c9123481e12a588b1d6bbed1bdf",
+      "export_attempt01/terminal.json": "ea3597f8b352312f498bce0e7b4c4e2f212c1d35e32af05b498e33fcd39fc328"
+    },
+    "conclusion": "C33 passed bitwise BF16 pair and single checks across 48 blocks on three inputs per variant and size, including saved replays and resident traces. At N128 the copy and view variants achieved 1.037x and 1.059x median paired speed versus the original with 6/6 faster rounds each. N256 straddled parity, 4/6 wins each. Original attention arithmetic retained. No fold speed or independent view benefit established.",
+    "cells": [
+      {
+        "id": "n128_copy",
+        "script": "../c32/compare_stack.py",
+        "arguments": [
+          "--library",
+          "../c30/build_receipts/attempt01/stack_stage.so",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "128",
+          "--variant",
+          "copy"
+        ],
+        "requires": []
+      },
+      {
+        "id": "n128_view",
+        "script": "../c32/compare_stack.py",
+        "arguments": [
+          "--library",
+          "../c30/build_receipts/attempt01/stack_stage.so",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "128",
+          "--variant",
+          "view"
+        ],
+        "requires": [
+          "n128_copy"
+        ]
+      },
+      {
+        "id": "n256_copy",
+        "script": "../c32/compare_stack.py",
+        "arguments": [
+          "--library",
+          "../c31/build_receipts/attempt01/stack_stage.so",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "256",
+          "--variant",
+          "copy"
+        ],
+        "requires": []
+      },
+      {
+        "id": "n256_view",
+        "script": "../c32/compare_stack.py",
+        "arguments": [
+          "--library",
+          "../c31/build_receipts/attempt01/stack_stage.so",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "256",
+          "--variant",
+          "view"
+        ],
+        "requires": [
+          "n256_copy"
+        ]
+      }
+    ],
+    "panels": {
+      "n128_copy": {
+        "exact_blocks": 144,
+        "wins": 6,
+        "summary": {
+          "reference": {
+            "gpu_ms_median": 195.80913543701172,
+            "wall_ms_median": 195.83973643602803
+          },
+          "hybrid": {
+            "gpu_ms_median": 189.78072357177734,
+            "wall_ms_median": 189.80655254563317
+          },
+          "paired_gpu_speedup_median": 1.0370808055018408
+        },
+        "free_bytes": 3716481024
+      },
+      "n128_view": {
+        "exact_blocks": 144,
+        "wins": 6,
+        "summary": {
+          "reference": {
+            "gpu_ms_median": 203.6959686279297,
+            "wall_ms_median": 203.72729550581425
+          },
+          "hybrid": {
+            "gpu_ms_median": 192.01844787597656,
+            "wall_ms_median": 192.0444269781001
+          },
+          "paired_gpu_speedup_median": 1.0585376977336187
+        },
+        "free_bytes": 3716481024
+      },
+      "n256_copy": {
+        "exact_blocks": 144,
+        "wins": 4,
+        "summary": {
+          "reference": {
+            "gpu_ms_median": 904.4895629882812,
+            "wall_ms_median": 904.5339665026404
+          },
+          "hybrid": {
+            "gpu_ms_median": 947.5289611816406,
+            "wall_ms_median": 947.5588584900834
+          },
+          "paired_gpu_speedup_median": 1.0087078233713558
+        },
+        "free_bytes": 3435462656
+      },
+      "n256_view": {
+        "exact_blocks": 144,
+        "wins": 4,
+        "summary": {
+          "reference": {
+            "gpu_ms_median": 911.469970703125,
+            "wall_ms_median": 911.5030405228026
+          },
+          "hybrid": {
+            "gpu_ms_median": 937.3881530761719,
+            "wall_ms_median": 937.4213719856925
+          },
+          "paired_gpu_speedup_median": 1.0129316291839907
+        },
+        "free_bytes": 3435462656
+      }
+    }
+  },
+  "c34": {
+    "status": "completed",
+    "verified_files": 12,
+    "pins": {
+      "manifest.json": "77ce6b2191ed43879668c3422be449c5946fb78a765e434dd0af447462110072",
+      "research_plan.v1.json": "d79727caa6c902636126a4a9d9554132293074f0599f1b550b178ec6c74254bc",
+      "review.v1.json": "220e99074b280c6e9089afd99aab7629b6b3cf422ca0caedaf0d0a8076a14493",
+      "run.v1.json": "35b4a716b5f428b6a083a02cb38253d948cafa8a9a76e3bd686c035f72bc5055",
+      "closeout.v1.json": "8adde0fc5327fbc1e66b9a58112fa5d734fab2aae060a6847fc3a3f1369a73a4",
+      "research_results_20261220.json": "bd2a374b4170ed46f3202f3f0bbfa8b67679ce260377608804148cafca4e254d",
+      "export_attempt01/terminal.json": "6bce82db3c30aef3d3f64e104ca8d1d4a4d3f78a6cec9b1db9273fd6174e7cc2"
+    },
+    "conclusion": "C34 verified original observation, 737 canonical weights and all four N128 denoiser comparisons under controlled original atom reduction. Cached and uncached originals matched bitwise. Native failed all four with relative RMS 0.001760-0.002147 and scaled maximum 0.002276-0.003241. No timing. Require internal activation checks before any native integration.",
+    "cells": [
+      {
+        "id": "n128_denoiser",
+        "script": "compare.py",
+        "arguments": [
+          "compare",
+          "--source",
+          "../../native_port/denoiser_sources/attempt01",
+          "--tokens",
+          "128",
+          "--entry",
+          "../c19/export_capture_attempt01/n128_capture",
+          "--entry-sha256",
+          "98e61fa23a772c010e97db8bec9b0764fb41cd75d4ca2f9883fe244dadfa2f10",
+          "--library",
+          "../../native_port/denoiser_builds/attempt01/denoiser.so",
+          "--build-receipt",
+          "../../native_port/denoiser_builds/attempt01/build.json",
+          "--build-sha256",
+          "667f304969d23b2211e62584543ea5188984056b5b9401f38dcb3549972fc635",
+          "--index",
+          "../../native_port/exports/diffusion_identity_20261216T181434Z/identity/weights.json",
+          "--weights",
+          "../../native_port/exports/diffusion_identity_20261216T181434Z/identity/weights.bin"
+        ]
+      }
+    ],
+    "panels": {
+      "original": {
+        "finite": true,
+        "relative_rms": 0.0021467824645263816,
+        "scaled_max": 0.0032409301100836214,
+        "max_abs": 0.14423370361328125,
+        "passed": false,
+        "bitwise_equal": false
+      },
+      "changed_coordinates": {
+        "finite": true,
+        "relative_rms": 0.001995425070874674,
+        "scaled_max": 0.002276444302010796,
+        "max_abs": 0.11722183227539062,
+        "passed": false,
+        "bitwise_equal": false
+      },
+      "changed_sigma": {
+        "finite": true,
+        "relative_rms": 0.0017598457733235104,
+        "scaled_max": 0.003214479964842203,
+        "max_abs": 0.14090633392333984,
+        "passed": false,
+        "bitwise_equal": false
+      },
+      "original_reset": {
+        "finite": true,
+        "relative_rms": 0.0021467824645263816,
+        "scaled_max": 0.0032409301100836214,
+        "max_abs": 0.14423370361328125,
+        "passed": false,
+        "bitwise_equal": false
+      }
+    }
+  },
+  "c35": {
+    "status": "completed",
+    "verified_files": 20,
+    "pins": {
+      "manifest.json": "ebe6736583bb83bf5d87b251308797faf1f56fd79cba333b77ee4ad4bf513251",
+      "research_plan.v1.json": "10e592fd7dfd1ee5cd5567c00cb10ef1428f490f321dff19617c5c23a4f19708",
+      "review.v1.json": "f06469c465cc667574cf3e07338010edec720eea7b308aa048e93713d579f6a0",
+      "run.v1.json": "d758d07558fadc8d0eb5be43e9321b7ff7bfa1eef2821f2d00027dff1b4a6dcf",
+      "closeout.v1.json": "a8672b387d5be65ba32582f61962466b007d7dd4e2161b36286e27607b2e8283",
+      "research_results_20261220.json": "9aa882da61920159812346c4240130f38aa4275c78a9ae9406c7fb3b32a4dcb6",
+      "export_attempt01/terminal.json": "9a9dfde75767448fcf1eb3d021a6d6c7554790f63fc2a95e5a336eee22c90734"
+    },
+    "conclusion": "C35 matched both BF16 tracks at all 48 blocks on original, changed and reset for both crops and both transition chunk counts. Direct residuals over eight chunks gave paired medians of 1.039x at N128 (6/6 wins) and 1.026x at N256 (5/6). One chunk lost all 12 rounds and increased the candidate temporary peak. Retain eight chunks for evaluation. No full prediction speed claim.",
+    "cells": [
+      {
+        "id": "n128_chunks8",
+        "script": "transition.py",
+        "arguments": [
+          "--library",
+          "../c30/build_receipts/attempt01/stack_stage.so",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "128",
+          "--variant",
+          "view",
+          "--chunks",
+          "8"
+        ]
+      },
+      {
+        "id": "n128_chunks1",
+        "script": "transition.py",
+        "arguments": [
+          "--library",
+          "../c30/build_receipts/attempt01/stack_stage.so",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "128",
+          "--variant",
+          "view",
+          "--chunks",
+          "1"
+        ]
+      },
+      {
+        "id": "n256_chunks8",
+        "script": "transition.py",
+        "arguments": [
+          "--library",
+          "../c31/build_receipts/attempt01/stack_stage.so",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "256",
+          "--variant",
+          "view",
+          "--chunks",
+          "8"
+        ]
+      },
+      {
+        "id": "n256_chunks1",
+        "script": "transition.py",
+        "arguments": [
+          "--library",
+          "../c31/build_receipts/attempt01/stack_stage.so",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "256",
+          "--variant",
+          "view",
+          "--chunks",
+          "1"
+        ]
+      }
+    ],
+    "memory": {
+      "n128_chunks1": {
+        "reference": 43204608,
+        "hybrid": 37748736
+      },
+      "n128_chunks8": {
+        "reference": 43204608,
+        "hybrid": 34816000
+      },
+      "n256_chunks1": {
+        "reference": 172818432,
+        "hybrid": 150994944
+      },
+      "n256_chunks8": {
+        "reference": 172818432,
+        "hybrid": 139264000
+      }
+    },
+    "panels": {
+      "n128_chunks1": {
+        "exact_blocks": 144,
+        "wins": 0,
+        "summary": {
+          "reference": {
+            "gpu_ms_median": 202.39417266845703,
+            "wall_ms_median": 202.42290204623714
+          },
+          "hybrid": {
+            "gpu_ms_median": 206.18059539794922,
+            "wall_ms_median": 206.20731852250174
+          },
+          "paired_gpu_speedup_median": 0.9806861111399534
+        },
+        "free_bytes": 3720675328
+      },
+      "n128_chunks8": {
+        "exact_blocks": 144,
+        "wins": 6,
+        "summary": {
+          "reference": {
+            "gpu_ms_median": 197.42205047607422,
+            "wall_ms_median": 197.45279446942732
+          },
+          "hybrid": {
+            "gpu_ms_median": 190.06615447998047,
+            "wall_ms_median": 190.09267794899642
+          },
+          "paired_gpu_speedup_median": 1.0391922061366152
+        },
+        "free_bytes": 3716481024
+      },
+      "n256_chunks1": {
+        "exact_blocks": 144,
+        "wins": 0,
+        "summary": {
+          "reference": {
+            "gpu_ms_median": 918.4609069824219,
+            "wall_ms_median": 918.4937144746073
+          },
+          "hybrid": {
+            "gpu_ms_median": 983.2720031738281,
+            "wall_ms_median": 983.306061476469
+          },
+          "paired_gpu_speedup_median": 0.9637439429250715
+        },
+        "free_bytes": 3401908224
+      },
+      "n256_chunks8": {
+        "exact_blocks": 144,
+        "wins": 5,
+        "summary": {
+          "reference": {
+            "gpu_ms_median": 910.9636840820312,
+            "wall_ms_median": 910.9938574838452
+          },
+          "hybrid": {
+            "gpu_ms_median": 917.4537963867188,
+            "wall_ms_median": 917.484218487516
+          },
+          "paired_gpu_speedup_median": 1.0262752973589793
+        },
+        "free_bytes": 3435462656
+      }
+    }
+  },
+  "c36": {
+    "status": "completed",
+    "verified_files": 14,
+    "pins": {
+      "manifest.json": "f3db9be0c6551adb6d3654ef64d6047e9f13fafef7b61cd33c2fa9320709e4cc",
+      "research_plan.v1.json": "cdceab30b5e9a65f177702334389050f684186c02dbf4358c6a39d872ca69924",
+      "review.v1.json": "74979ecdeda4b96dc9fd2dda38e3d0d32ab950ca00ca4fa21e6162592162a470",
+      "run.v1.json": "3378d8137f2b01284b69ad2ae23b1845656098fa34d32610933d9727a1d666ae",
+      "closeout.v1.json": "5a24f75b5953fd7d459e329b86108c532121a989faa331200f2d609aca813099",
+      "research_results_20261220.json": "a956294e0239543428551fc7248fd140f27e8d7ef58899d49bd0e933e996a95d",
+      "export_attempt01/terminal.json": "57466ccfe4b1af9488d51d44ef7b315af484b549d278358e973909fd8788cd1f"
+    },
+    "conclusion": "C36 used C33 views and returned CuEq attention outputs directly. All 288 block comparisons passed bitwise on both tracks. The candidate trace had 96 fewer aten::copy_ calls than C33 view. The paired medians were 1.070x (6/6 faster) at N128 and 1.030x (5/6) at N256 versus the original. N256 was near parity in separate medians. This is a hybrid crop test without full prediction timing.",
+    "cells": [
+      {
+        "id": "n128_direct",
+        "script": "attention.py",
+        "arguments": [
+          "--library",
+          "../c30/build_receipts/attempt01/stack_stage.so",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "128",
+          "--variant",
+          "view"
+        ]
+      },
+      {
+        "id": "n256_direct",
+        "script": "attention.py",
+        "arguments": [
+          "--library",
+          "../c31/build_receipts/attempt01/stack_stage.so",
+          "--weights",
+          "../c02/prepared/weights48",
+          "--states",
+          "../c02/prepared/stack_states.pt",
+          "--capture",
+          "../c01/prepared/capture.pt",
+          "--tokens",
+          "256",
+          "--variant",
+          "view"
+        ]
+      }
+    ],
+    "memory": {
+      "n128_direct": {
+        "reference": 43204608,
+        "hybrid": 34816000
+      },
+      "n256_direct": {
+        "reference": 172818432,
+        "hybrid": 139264000
+      }
+    },
+    "panels": {
+      "n128_direct": {
+        "exact_blocks": 144,
+        "wins": 6,
+        "summary": {
+          "reference": {
+            "gpu_ms_median": 210.3889617919922,
+            "wall_ms_median": 210.41978505672887
+          },
+          "hybrid": {
+            "gpu_ms_median": 194.2120819091797,
+            "wall_ms_median": 194.24761302070692
+          },
+          "paired_gpu_speedup_median": 1.0698086775348443
+        },
+        "free_bytes": 3716481024
+      },
+      "n256_direct": {
+        "exact_blocks": 144,
+        "wins": 5,
+        "summary": {
+          "reference": {
+            "gpu_ms_median": 927.1575317382812,
+            "wall_ms_median": 927.1898054867052
+          },
+          "hybrid": {
+            "gpu_ms_median": 924.5867919921875,
+            "wall_ms_median": 924.6168854879215
+          },
+          "paired_gpu_speedup_median": 1.029543179748723
+        },
+        "free_bytes": 3435462656
+      }
+    }
+  },
+  "c37": {
+    "status": "completed",
+    "verified_files": 15,
+    "pins": {
+      "manifest.json": "45167d1fce6db24ac53c553bdd5f87f0a7e21f7df0429cb0f8fc355c10b41710",
+      "research_plan.v1.json": "6b84f3dac2be195d1b4a2bb7974b8f26067df7d33531a3f0a29914f1e1fb5578",
+      "review.v1.json": "fd24771a4254fb2a83be3ae388ec8062776b15f22c3b550def33dfc092f83242",
+      "run.v1.json": "8aee155cd2bdb7c9fba8f9b04449bf79848a858971d44952c55e19914c480344",
+      "closeout.v1.json": "4a7bc1d834c94d7ab982fdde8228e80ceb2f778dfe602b200b9466a0b143b74c",
+      "research_results_20261220.json": "3fc3b50db541d7d8f13402cfeb942af689144c0f4aea72d2a30a8e69acb8ee5d",
+      "export_attempt01/terminal.json": "a6f3bba9cafc43083f49bc83b2d21fee58205a258d265bac14afe4e60795fdad"
+    },
+    "conclusion": "C37 reproduced C34 exactly with and without observations. Relative RMS went from 0.002147 to 0.00010256 with matrix TF32 disabled on both uncached paths. Only two of four passed then. Original cuDNN TF32 was still enabled. Replacing the normalized transformer output with the reference dropped original-policy error to 0.000388. No timing or production selection.",
+    "cells": [
+      {
+        "id": "n128_denoiser",
+        "script": "compare.py",
+        "arguments": [
+          "compare",
+          "--source",
+          "../../native_port/denoiser_sources/attempt01",
+          "--tokens",
+          "128",
+          "--entry",
+          "../c19/export_capture_attempt01/n128_capture",
+          "--entry-sha256",
+          "98e61fa23a772c010e97db8bec9b0764fb41cd75d4ca2f9883fe244dadfa2f10",
+          "--library",
+          "build_receipts/attempt01/denoiser.so",
+          "--build-receipt",
+          "build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "2f26dbe6eb31123a82f9bbf28e271db7b9afc558e97c27614da3d4ecdd0244ec",
+          "--index",
+          "../../native_port/exports/diffusion_identity_20261216T181434Z/identity/weights.json",
+          "--weights",
+          "../../native_port/exports/diffusion_identity_20261216T181434Z/identity/weights.bin"
+        ]
+      }
+    ],
+    "panels": {
+      "original": {
+        "finite": true,
+        "relative_rms": 0.0021467824645263816,
+        "scaled_max": 0.0032409301100836214,
+        "max_abs": 0.14423370361328125,
+        "passed": false,
+        "bitwise_equal": false
+      },
+      "matmul_tf32_disabled": {
+        "original": {
+          "finite": true,
+          "relative_rms": 0.00010255576196231357,
+          "scaled_max": 0.00015638635166174085,
+          "max_abs": 0.006956577301025391,
+          "passed": false,
+          "bitwise_equal": false
+        },
+        "changed_coordinates": {
+          "finite": true,
+          "relative_rms": 6.691479199871484e-05,
+          "scaled_max": 8.579227359191232e-05,
+          "max_abs": 0.004418373107910156,
+          "passed": true,
+          "bitwise_equal": false
+        },
+        "changed_sigma": {
+          "finite": true,
+          "relative_rms": 9.338701057830107e-05,
+          "scaled_max": 0.00016190266911502346,
+          "max_abs": 0.007096767425537109,
+          "passed": true,
+          "bitwise_equal": false
+        },
+        "original_reset": {
+          "finite": true,
+          "relative_rms": 0.00010255576196231357,
+          "scaled_max": 0.00015638635166174085,
+          "max_abs": 0.006956577301025391,
+          "passed": false,
+          "bitwise_equal": false
+        }
+      },
+      "restoring_tokens": {
+        "finite": true,
+        "relative_rms": 0.0003875936724286053,
+        "scaled_max": 0.0005539410430154827,
+        "max_abs": 0.024652481079101562,
+        "passed": false,
+        "bitwise_equal": false
+      }
+    }
+  },
+  "c38": {
+    "status": "partial",
+    "verified_files": 14,
+    "pins": {
+      "manifest.json": "2c39d468f7f33a7360ca1fa263b1669cc2836a737a09c60d729ba0df29b3d095",
+      "research_plan.v1.json": "1aa16fb41cafec16e074b62db62ca7c03e9819f33e59f9da25f8fb9cbfdc2bc8",
+      "review.v1.json": "2130a0b97a66b8d0c1240431296da379f8a13faaff1a59b6337b939011ed2457",
+      "run.v1.json": "4e5b238733764ed78f373d96759dad238a576962f29c1b11b2ec6dea08d03871",
+      "closeout.v1.json": "0149a0fda7ccf700e3d6516f2cff67c3716467644dafd659a0f89ee96a56902c",
+      "research_results_20261220.json": "7773502e845245814b82ec2dbca053106f30a44cf3405e3fe823d9f098f35f5c",
+      "export_attempt01/terminal.json": "bf58f0dfde3bf02f74ff4975435c64ae4557d3036086224eabf04b2a2b9f1a42"
+    },
+    "conclusion": "C38's uninstrumented C19 library passed all four N128 numerical comparisons at matched FP32 after rebuilding caches. With matrix TF32 off, disabling cuDNN TF32 only in 24 attention-bias convolutions matched the full FP32 reference bitwise. All original settings were restored. Timing blocked by one 24-byte pageable host-to-device transfer inside the original deterministic scatter_add_. No production selection.",
+    "cells": [
+      {
+        "id": "n128_denoiser",
+        "script": "compare.py",
+        "arguments": [
+          "compare",
+          "--source",
+          "../../native_port/denoiser_sources/attempt01",
+          "--tokens",
+          "128",
+          "--entry",
+          "../c19/export_capture_attempt01/n128_capture",
+          "--entry-sha256",
+          "98e61fa23a772c010e97db8bec9b0764fb41cd75d4ca2f9883fe244dadfa2f10",
+          "--library",
+          "../../native_port/denoiser_builds/attempt01/denoiser.so",
+          "--build-receipt",
+          "../../native_port/denoiser_builds/attempt01/build.json",
+          "--build-sha256",
+          "667f304969d23b2211e62584543ea5188984056b5b9401f38dcb3549972fc635",
+          "--index",
+          "../../native_port/exports/diffusion_identity_20261216T181434Z/identity/weights.json",
+          "--weights",
+          "../../native_port/exports/diffusion_identity_20261216T181434Z/identity/weights.bin"
+        ]
+      }
+    ],
+    "panels": {
+      "original": {
+        "finite": true,
+        "relative_rms": 1.3668205741363645e-06,
+        "scaled_max": 2.0258507994543196e-06,
+        "max_abs": 9.012222290039062e-05,
+        "passed": true,
+        "bitwise_equal": false
+      },
+      "changed_coordinates": {
+        "finite": true,
+        "relative_rms": 2.0763062513828282e-06,
+        "scaled_max": 5.1850469172673915e-06,
+        "max_abs": 0.00026702880859375,
+        "passed": true,
+        "bitwise_equal": false
+      },
+      "changed_sigma": {
+        "finite": true,
+        "relative_rms": 2.706974974354997e-06,
+        "scaled_max": 3.7860516981442776e-06,
+        "max_abs": 0.0001659393310546875,
+        "passed": true,
+        "bitwise_equal": false
+      },
+      "original_reset": {
+        "finite": true,
+        "relative_rms": 1.3668205741363645e-06,
+        "scaled_max": 2.0258507994543196e-06,
+        "max_abs": 9.012222290039062e-05,
+        "passed": true,
+        "bitwise_equal": false
+      }
+    }
+  },
+  "c39": {
+    "status": "completed",
+    "verified_files": 13,
+    "pins": {
+      "manifest.json": "cdf9a13b91c106fcaef92f365c105d3e8e4266128564b7e8dfd7adc5daf1157e",
+      "research_plan.v1.json": "beb855752c978748e5e8cc5e9fc62aca1969f25e0cb0c0c8234fbf785fd36cb8",
+      "review.v1.json": "0c1edc83d73abe0ec8b8cc736f874ae5af5ca069912b572e4bf34362155e1ec5",
+      "run.v1.json": "cef91804aa6c9104c262ea80b941c0b82f5b42a625c650fd2988cb70822296f9",
+      "closeout.v1.json": "0137f4b5a9db4f0aab4d64cb6ad0d164c492cd3a72168e5bd7c5da00c972357b",
+      "research_results_20261220.json": "6404c9053853675fa422ed1c96e6736c08d9d4b7517c41e9a0c36874b943ab0d",
+      "export_attempt01/terminal.json": "b07bed99acb1b0563a37d97c4b64ea76c45439ae82d525c10f8c4ee7019e5e26"
+    },
+    "conclusion": "C39 preserved C38 across all four N128 FP32 panels with the uninstrumented library, all 20 deterministic scatter checks exact and no forbidden trace events. Disabling TF32 in matrix products and cuDNN met both strict limits. The candidate won all six paired uncached calls at 1.542x median with preparation included, versus the modified deterministic FP32 reference. This does not establish default TF32 equivalence, cached speed or whole-model performance.",
+    "cells": [
+      {
+        "id": "n128_denoiser",
+        "script": "compare.py",
+        "arguments": [
+          "compare",
+          "--source",
+          "../../native_port/denoiser_sources/attempt01",
+          "--tokens",
+          "128",
+          "--entry",
+          "../c19/export_capture_attempt01/n128_capture",
+          "--entry-sha256",
+          "98e61fa23a772c010e97db8bec9b0764fb41cd75d4ca2f9883fe244dadfa2f10",
+          "--library",
+          "../../native_port/denoiser_builds/attempt01/denoiser.so",
+          "--build-receipt",
+          "../../native_port/denoiser_builds/attempt01/build.json",
+          "--build-sha256",
+          "667f304969d23b2211e62584543ea5188984056b5b9401f38dcb3549972fc635",
+          "--index",
+          "../../native_port/exports/diffusion_identity_20261216T181434Z/identity/weights.json",
+          "--weights",
+          "../../native_port/exports/diffusion_identity_20261216T181434Z/identity/weights.bin"
+        ]
+      }
+    ],
+    "panels": {
+      "original": {
+        "finite": true,
+        "relative_rms": 1.3668205741363645e-06,
+        "scaled_max": 2.0258507994543196e-06,
+        "max_abs": 9.012222290039062e-05,
+        "passed": true,
+        "bitwise_equal": false
+      },
+      "changed_coordinates": {
+        "finite": true,
+        "relative_rms": 2.0763062513828282e-06,
+        "scaled_max": 5.1850469172673915e-06,
+        "max_abs": 0.00026702880859375,
+        "passed": true,
+        "bitwise_equal": false
+      },
+      "changed_sigma": {
+        "finite": true,
+        "relative_rms": 2.706974974354997e-06,
+        "scaled_max": 3.7860516981442776e-06,
+        "max_abs": 0.0001659393310546875,
+        "passed": true,
+        "bitwise_equal": false
+      },
+      "original_reset": {
+        "finite": true,
+        "relative_rms": 1.3668205741363645e-06,
+        "scaled_max": 2.0258507994543196e-06,
+        "max_abs": 9.012222290039062e-05,
+        "passed": true,
+        "bitwise_equal": false
+      },
+      "timing": {
+        "paired_speed_ratio": 1.5420675595451752,
+        "median_gpu_ms": {
+          "original_uncached": 58.76815986633301,
+          "native_uncached": 37.316463470458984
+        },
+        "scope": "Both uncached; preparation inside each operation. Cached production denoiser and whole-fold performance are not measured."
+      }
+    }
+  },
+  "c40": {
+    "status": "completed",
+    "verified_files": 14,
+    "pins": {
+      "manifest.json": "d573b5a6e806555b76bae135a2c3befcd3c9bcabd87d82776b11f12524f4d280",
+      "research_plan.v1.json": "6df14572ed6ed7d64aa7d9600b75397f0646c4cda3e9f3a7bf033f5cd9e7a736",
+      "review.v1.json": "c9ad6f6a3968e5d76ae767bcbd464dfb953ccfa9b4971351c09d33492bf538b2",
+      "run.v1.json": "d69fd0942d5bb29a35cbf7a95f74f5c511f03b02e31307137e532c43a35fa9ad",
+      "closeout.v1.json": "ca63d78c283b54a6c130eb5f1501e3e2634abbd504888a7878d6c1693581d286",
+      "research_results_20261220.json": "1b59074e6bc28fe35a6569e41a9c3e70b812cf37d63879ea17f339da87beea11",
+      "export_attempt01/terminal.json": "18dbf47a52e4f696b9143a63062b32ff205ad9de1190032f458f6f85889fa4bc"
+    },
+    "conclusion": "At N128 shared native preparation reproduced C39 and passed changed/reset testing. Six warm pairs give 2.214x median speed ratio with both TF32 settings off. This is a step benchmark only. Production precision and the full sampler require separate validation.",
+    "cells": [
+      {
+        "id": "n128_denoiser",
+        "script": "compare.py",
+        "arguments": [
+          "compare",
+          "--source",
+          "../../native_port/denoiser_sources/attempt01",
+          "--tokens",
+          "128",
+          "--entry",
+          "../c19/export_capture_attempt01/n128_capture",
+          "--entry-sha256",
+          "98e61fa23a772c010e97db8bec9b0764fb41cd75d4ca2f9883fe244dadfa2f10",
+          "--library",
+          "build_receipts/attempt01/denoiser.so",
+          "--build-receipt",
+          "build_receipts/attempt01/build.json",
+          "--build-sha256",
+          "8112d2f55a7e49fea765eb3e828e47b88b12a80c066005a4a39227f7c3466d4f",
+          "--index",
+          "../../native_port/exports/diffusion_identity_20261216T181434Z/identity/weights.json",
+          "--weights",
+          "../../native_port/exports/diffusion_identity_20261216T181434Z/identity/weights.bin"
+        ]
+      }
+    ],
+    "timing": {
+      "paired_speed_ratio": 2.2142529197430605,
+      "median_gpu_ms": {
+        "original_captured_cache": 52.43267250061035,
+        "native_cached": 23.47531223297119
+      },
+      "scope": "Both caches warm in matched FP32. Setup and whole-fold performance are not measured."
+    },
+    "cache": {
+      "c39_match": true,
+      "changed": true,
+      "restored": true,
+      "scope": "The native_uncached control key refers to the cached library in C40."
+    },
+    "panels": {
+      "original": {
+        "finite": true,
+        "relative_rms": 1.3668205741363645e-06,
+        "scaled_max": 2.0258507994543196e-06,
+        "max_abs": 9.012222290039062e-05,
+        "passed": true,
+        "bitwise_equal": false
+      },
+      "changed_coordinates": {
+        "finite": true,
+        "relative_rms": 2.0763062513828282e-06,
+        "scaled_max": 5.1850469172673915e-06,
+        "max_abs": 0.00026702880859375,
+        "passed": true,
+        "bitwise_equal": false
+      },
+      "changed_sigma": {
+        "finite": true,
+        "relative_rms": 2.706974974354997e-06,
+        "scaled_max": 3.7860516981442776e-06,
+        "max_abs": 0.0001659393310546875,
+        "passed": true,
+        "bitwise_equal": false
+      },
+      "original_reset": {
+        "finite": true,
+        "relative_rms": 1.3668205741363645e-06,
+        "scaled_max": 2.0258507994543196e-06,
+        "max_abs": 9.012222290039062e-05,
+        "passed": true,
+        "bitwise_equal": false
+      }
+    }
+  },
+  "c41": {
+    "status": "harness_failed",
+    "verified_files": 13,
+    "pins": {
+      "manifest.json": "13e48764bd1b5a740fe893e7e7ec40e765881d5e42a1b9f8ae9dd8818bc763dd",
+      "research_plan.v1.json": "7572369fc5cda3cdfd24f8e17c9542a74d97cfc835ff06ac12a096b710b37292",
+      "review.v1.json": "d515127abcb4c813c9eab0d17097ef22e6cf2024ce2d468c1e73c1c254122c08",
+      "run.v1.json": "90a42e2deb2a0d288162bc6fc8a770f4922a6d40189bc92c09001c838b0faad1",
+      "closeout.v1.json": "30f7617b6a1ad0c75f432d99bebd49941a1e01a8c0c23949a43bb41acf1c99cf",
+      "research_results_20261220.json": "fdf45ea6eca8745dd79a6841dc8fad9f43aa9efaedc0e75a3c414a2ea00b5bfb",
+      "recovery_inventory.json": "35deee7cc53593367a16a5cd606e503910ada61e59748f742c90a896bd984f5b"
+    },
+    "conclusion": "C41 compared no completed candidate. The harness shadowed the sampler function with the method of the same name. The resulting missing-arm error also prevented a terminal receipt. All 13 recovered files independently checked against Dell. Exclude from timing and validation.",
+    "cells": [
+      {
+        "id": "n128",
+        "script": "repeat.py",
+        "arguments": [
+          "--source",
+          "../../native_port/denoiser_sources/attempt01",
+          "--preflight",
+          "../../native_port/capture_env/attempts/preflight03/cpu_features/cpu_preflight.json",
+          "--preflight-sha256",
+          "d6c5da6d4afc6e465efe5bfc68a45e59ec084d4f7b3c61157ed9a2a6fd4e1b7e",
+          "--tokens",
+          "128",
+          "--max-seconds",
+          "900"
+        ]
+      }
+    ],
+    "panels": {
+      "error": "sample_diffusion() missing 1 required positional argument: 'self'"
+    }
+  },
+  "c42": {
+    "status": "completed",
+    "verified_files": 21,
+    "pins": {
+      "manifest.json": "e8682e455fa32920cd9a6a68aec0214b4d5ebc7abab3663410e47f5a81ca52e3",
+      "research_plan.v1.json": "8e83a3c8737e0717467dc7e7175f5872b8c4faa1f313be4d88a69d7ffd624844",
+      "review.v1.json": "5b264442266c0cce26901f52154af081b425ab3b434906c010c5226dcdb3a6cb",
+      "run.v1.json": "48737839d60fd1a40022f95bdfb16989016b585ddbaf20f1b2fd6ce1aacb929a",
+      "closeout.v1.json": "41a9d0830d46a9b173395c8bb7b92a4a3d356ce81ed017c6d7b0e43d8bddd1be",
+      "research_results_20261220.json": "cfc7d3d07cd993ac69a47293f5d915c1eb7abb0ed16a5d5dc8501b723fcbccc2",
+      "export_attempt01/terminal.json": "77cfce8b8d2fdec7755e56a6b1d5adac0446c72119dccb7470c6e5aa7a31839d"
+    },
+    "conclusion": "Full N128 runner.predict under C28 deterministic atom reduction passed complete output, RNG, metadata and input checks. Two seeds and two input panels with reversed orders gave 1.159x median paired speed and 8/8 faster runs. One fixture, one sample, 10 recycles, 200 steps. Keep the cache opt-in and test normal package loading.",
+    "cells": [
+      {
+        "id": "n128",
+        "script": "repeat.py",
+        "arguments": [
+          "--source",
+          "../../native_port/denoiser_sources/attempt01",
+          "--preflight",
+          "../../native_port/capture_env/attempts/preflight03/cpu_features/cpu_preflight.json",
+          "--preflight-sha256",
+          "d6c5da6d4afc6e465efe5bfc68a45e59ec084d4f7b3c61157ed9a2a6fd4e1b7e",
+          "--tokens",
+          "128",
+          "--max-seconds",
+          "900"
+        ]
+      }
+    ],
+    "memory": {
+      "sample_interval_seconds": 0.05,
+      "samples": 7006,
+      "minimum_observed_free_bytes": 1168441344,
+      "required_free_bytes": 1073741824,
+      "other_compute_pids": [],
+      "failure": null,
+      "limit": "50 ms NVML samples plus synchronized boundary checks; not continuous proof"
+    },
+    "panels": {
+      "latency": {
+        "median_seconds": {
+          "original": 14.205564486968797,
+          "dell_cache": 12.270167710550595
+        },
+        "paired_ratio": 1.1587066798985237,
+        "scope": "Synchronized runner.predict with transfers, recycling, sampling, confidence and cache construction. Model load, feature preparation, harness method swap and file writes excluded."
+      },
+      "ratios": [
+        1.159295980627116,
+        1.1656240146430241,
+        1.1349179005390995,
+        1.1493292175294054,
+        1.1544990126239048,
+        1.1701698311675004,
+        1.1581173791699317,
+        1.160113116470895
+      ],
+      "fallback": {
+        "equal": true,
+        "entries": 0
+      },
+      "setup_seconds": 43.82809199404437
+    }
+  },
+  "c43": {
+    "status": "partial",
+    "verified_files": 10,
+    "pins": {
+      "manifest.json": "c791fb22e430842f9ae1d180195184ab731387762f014aa65574109689d2816f",
+      "research_plan.v1.json": "ac51528b89e83eebea0302e1098ee7e063cdb3b5020948c70d6b40444b7649fb",
+      "review.v1.json": "a41929cdc4b88f0132eb084603c0b9267405c092b697a9352d4eb201fbd2748c",
+      "run.v1.json": "72c75671483b5ad1bdfd378ae8880a76f801cc5da1cc50fd1288893ad8357cf2",
+      "closeout.v1.json": "c7e1c24369c589ce4bb7670504b4e8974b5a04ca6fc549d3b7b0ae0183f2d13a",
+      "research_results_20261220.json": "e067ff04ddd014619b8d8e4dd443232e8ed81ca40bc4276a3c694a3c1bc7940d",
+      "export_attempt01/terminal.json": "f08b2fa646bafe74337f874a6f10a86a9c40ad42c340310b557bac1f0bc52122"
+    },
+    "conclusion": "C43 copied an isolated Python package and correctly failed the original-only source identity gate before any prediction. Keep both source trees pinned and validate the installed model and unchanged runner against their respective manifests. No timing or prediction result.",
+    "cells": [
+      {
+        "id": "n128",
+        "script": "repeat.py",
+        "arguments": [
+          "--source",
+          "../../native_port/denoiser_sources/attempt01",
+          "--preflight",
+          "../../native_port/capture_env/attempts/preflight03/cpu_features/cpu_preflight.json",
+          "--preflight-sha256",
+          "d6c5da6d4afc6e465efe5bfc68a45e59ec084d4f7b3c61157ed9a2a6fd4e1b7e",
+          "--tokens",
+          "128",
+          "--max-seconds",
+          "900"
+        ]
+      }
+    ],
+    "panels": {
+      "error": "Original model source changed",
+      "files": 108
+    }
+  },
+  "c44": {
+    "status": "completed",
+    "verified_files": 17,
+    "pins": {
+      "manifest.json": "3b53d0afca21f548665d59a4c88f4e10f6e09d20658794f2a64e499c8270b370",
+      "research_plan.v1.json": "2945018da7af0df4e5cf5a17ce530eb53cad38be8792ac0744de7127c99d0d29",
+      "review.v1.json": "53b8148154c8a809d0ecc419cbf3e5d7f382dcf907b1bc3c80d3fa1b710665ab",
+      "run.v1.json": "e7f56d7165141a459333675da03e902c46b3498e02e48cebedda1f120a3484a7",
+      "closeout.v1.json": "374e9616a49fd7c306927048c555c8f304fd2a89b6eb110590e954c7a40163ca",
+      "research_results_20261220.json": "56f812133530602e7504dabd7946235d86f09e7b8a79697f56c6f21cc4f723f6",
+      "export_attempt01/terminal.json": "f9945f32860728cd7274e305743d8851e7b516afb461b4b2c8f1d2b69b28f439"
+    },
+    "conclusion": "Directly imported Dell package with the original runner reproduced the C42 baseline on all six predictions, including RNG. All 1200 step checks saw the expected cache activation or original fallback. Keep the N128 cache opt-in. No native production dispatch or new timing.",
+    "cells": [
+      {
+        "id": "n128",
+        "script": "repeat.py",
+        "arguments": [
+          "--source",
+          "../../native_port/denoiser_sources/attempt01",
+          "--preflight",
+          "../../native_port/capture_env/attempts/preflight03/cpu_features/cpu_preflight.json",
+          "--preflight-sha256",
+          "d6c5da6d4afc6e465efe5bfc68a45e59ec084d4f7b3c61157ed9a2a6fd4e1b7e",
+          "--tokens",
+          "128",
+          "--max-seconds",
+          "900"
+        ]
+      }
+    ],
+    "memory": {
+      "sample_interval_seconds": 0.05,
+      "samples": 2551,
+      "minimum_observed_free_bytes": 1168441344,
+      "required_free_bytes": 1073741824,
+      "other_compute_pids": [],
+      "failure": null,
+      "limit": "50 ms NVML samples plus synchronized boundary checks; not continuous proof"
+    },
+    "panels": {
+      "original": {
+        "dell_cache": [
+          4,
+          31
+        ],
+        "original": [
+          0,
+          0
+        ]
+      },
+      "changed": {
+        "dell_cache": [
+          4,
+          31
+        ],
+        "original": [
+          0,
+          0
+        ]
+      },
+      "reset": {
+        "dell_cache": [
+          4,
+          31
+        ],
+        "original": [
+          0,
+          0
+        ]
+      }
+    }
+  }
+}

@@ -1,8 +1,15 @@
 # Nucleo native optimization
 
 Experimental fork of [RNA-Structure-AI-HHMI/Nucleo](https://github.com/RNA-Structure-AI-HHMI/nucleo)
-to accelerate its Protenix-derived inference path. **Work is paused as of
-16 December 2026. No full-prediction speedup has been validated.**
+to accelerate its Protenix-derived inference path.
+
+**Dell XPS, 20 December 2026.** The [opt-in sampler cache](optimization/RUNBOOK.md#dell-sampler-cache)
+reduced median warm `runner.predict` time from **14.21 s to 12.27 s** on
+the RTX 4050 Laptop. All eight pairs ran faster. Complete predictions and
+random states matched byte for byte with deterministic atom aggregation
+in both arms. This test used two seeds and two versions of one 128-token
+crop, one sample, ten recycles and 200 denoising steps. It excludes model
+loading, feature preparation and file I/O. The default remains unchanged.
 
 Objectives:
 
@@ -16,8 +23,25 @@ Objectives:
 Results so far: the trained 48-block FP32 cropped trunk is **1.44–1.62× faster**
 than its matched FP32 reference. A separate full-size 1,434-token trunk change
 saves **0.981 GiB peak allocated GPU memory** with effectively unchanged speed.
-Production-precision native equivalence and denoiser validation remain incomplete.
-These results are not complete-fold speed measurements.
+The [December 20 experiments](optimization/DELL_20261220.md) matched all 108
+isolated BF16 triangle checks. Fusing both gates gave **1.75–1.78×** CuEq
+speed for paired triangle multiplication at 128 tokens on the Dell. Packed
+normalization gave 1.06–1.09× at 256 and 257 tokens.
+Across all 48 BF16 blocks, the [direct attention output experiment](optimization/DELL_20261220.md#direct-attention-output)
+matched both output tensors bitwise. Median paired speed was **1.070×**
+at 128 tokens and 1.030× at 256, where timings were less consistent.
+With deterministic atom aggregation, keeping the bond mask
+on CPU saved **56.97–58.00 MiB** of peak allocated GPU memory with exact
+128-token prediction outputs.
+
+The [denoiser precision tests](optimization/DELL_20261220.md#denoiser-precision)
+found that permitting TF32 caused the native and reference implementations
+to diverge. Disabling TF32 for both matrix products and cuDNN brought all
+four 128-token comparisons within tolerance. The native call achieved
+**1.54×** median paired speed against the deterministic GPU reference
+with both paths uncached and **2.21×** with both caches warm. The native
+step remains experimental. The full-prediction gain above comes from
+reusing PyTorch results under the original precision settings.
 
 Start with **[progress, blockers and completion plan](optimization/PROGRESS.md)**,
 [similar projects](optimization/RELATED_WORK.md), and the

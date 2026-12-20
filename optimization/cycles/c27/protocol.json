@@ -1,0 +1,6 @@
+[
+  "Does deterministic atom aggregation also restore the complete N128 prediction repeat?",
+  "Both C23 original comparisons failed. C26 recovered all six isolated denoiser outputs under deterministic aggregation.",
+  "Repeat C23 with deterministic algorithms only inside the atom-to-token scatter. Require two exact full-output, input and RNG comparisons, with all 200 denoiser calls per run covered. No adapter, speed claim, or parity claim against default arithmetic.",
+  ["../c23/research_results_20261220.json", "../c26/research_results_20261220.json", "../c23/repeat.py"]
+]

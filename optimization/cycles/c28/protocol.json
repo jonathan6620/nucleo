@@ -1,0 +1,6 @@
+[
+  "Does CPU bond-mask retention preserve full N128 predictions with deterministic atom aggregation in both arms?",
+  "C23 original repeats differed at 20 output paths while C27 deterministic atom aggregation restored complete original repeatability. C20 therefore needs a paired diagnostic with that same setting.",
+  "Use the C20 worker and controller with C27 deterministic scatter in both arms. Require all six predictions, exact outputs, RNG, other mutations, changed and reset controls, mask identity and the memory floor. Compare peak allocator bytes. No timing or equivalence claim against default arithmetic.",
+  ["../c27/research_results_20261220.json", "../c23/research_results_20261220.json", "../c20/COMPARE.md", "../c20/compare_transfer.py", "../c20/cycle_driver.py"]
+]

@@ -1,0 +1,6 @@
+[
+  "Does restricting deterministic execution to the atom-to-token scatter restore original N128 denoiser repeatability?",
+  "C24 showed that three plain FP32 calls differ with fixed inputs, RNG and weights. Atom-to-token averaging uses scatter_add_ with repeated indices.",
+  "Run the same C24 controls with deterministic PyTorch algorithms enabled only during the scatter in aggregate_atom_to_token. Require one such call per forward, exact plain repeats, C19 observation controls and exact post-hook repeat. This diagnostic changes arithmetic policy and cannot establish parity with the unmodified baseline.",
+  ["../c24/research_results_20261220.json", "../c24/repeat.py", "../../native_port/compare_denoiser_v2.py"]
+]

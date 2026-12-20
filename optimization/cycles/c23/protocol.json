@@ -1,0 +1,6 @@
+[
+  "Does the original runner reproduce three complete N128 predictions exactly?",
+  "The first C20 pair differed in 20 tensor hashes with matching RNG and input mutations. That comparison cannot separate baseline variability from transfer effects.",
+  "Use one original runner with no transfer adapter. Restore identical RNG and fresh CPU inputs before each of O1, O2, O3. Compare adjacent full output trees, aliases, mutations and RNG exactly. Preserve both results even if the cold comparison fails. No timing or candidate.",
+  ["../c20/ASSESSMENT.attempt01.md", "../c20/manifest.json", "../c20/compare_transfer.py"]
+]

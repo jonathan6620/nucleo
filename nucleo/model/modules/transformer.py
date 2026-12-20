@@ -34,6 +34,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from nucleo.model.dell_cache import active_cache
 from nucleo.model.modules.primitives import (
     AdaptiveLayerNorm,
     Attention,
@@ -151,8 +152,13 @@ class AttentionPairBias(nn.Module):
         assert len(z.shape) == len(q.shape) + 2
 
         # Multi-head attention bias
-        bias = self.linear_nobias_z(self.layernorm_z(z))  # [..., n_blocks, n_queries, n_keys, n_heads]
-        bias = permute_final_dims(bias, [3, 0, 1, 2])  # [..., n_heads, n_blocks, n_queries, n_keys]
+        cache = active_cache.get()
+        bias = cache.get(self) if cache is not None else None
+        if bias is None:
+            bias = self.linear_nobias_z(self.layernorm_z(z))
+            bias = permute_final_dims(bias, [3, 0, 1, 2])  # [..., n_heads, n_blocks, n_queries, n_keys]
+            if cache is not None:
+                cache[self] = bias
 
         # Line 11: Multi-head attention with attention bias & gating (and optionally local attention)
         q = self.attention(
@@ -192,8 +198,13 @@ class AttentionPairBias(nn.Module):
 
         # Multi-head attention bias
         if enable_efficient_fusion:
-            weight = (self.linear_nobias_z.weight * self.layernorm_z.weight[None, :])[:, :, None, None]
-            bias = F.conv2d(z, weight)
+            cache = active_cache.get()
+            bias = cache.get(self) if cache is not None else None
+            if bias is None:
+                weight = (self.linear_nobias_z.weight * self.layernorm_z.weight[None, :])[:, :, None, None]
+                bias = F.conv2d(z, weight)
+                if cache is not None:
+                    cache[self] = bias
         else:
             bias = self.linear_nobias_z(self.layernorm_z(z))
             bias = permute_final_dims(bias, [2, 0, 1])  # [..., n_heads, N_token, N_token]
@@ -877,10 +888,15 @@ class AtomAttentionEncoder(nn.Module):
 
         """
 
+        cache = active_cache.get()
         if self.has_coords:
             assert r_l is not None
             assert s is not None
             assert z is not None
+            if cache is not None and self in cache:
+                c_l, p_lm = cache[self]
+                q_l = c_l + self.linear_no_bias_r(r_l)
+                return self._aggregate(q_l, c_l, p_lm, atom_to_token_idx, s.size(-2), chunk_size)
 
         if p_lm is None or c_l is None:
             p_lm, c_l = self.prepare_cache(
@@ -950,6 +966,20 @@ class AtomAttentionEncoder(nn.Module):
             # Run a small MLP on the pair activations
             p_lm = p_lm + self.small_mlp(p_lm)
 
+        # The pair and single conditioning depend on s_trunk, never on r_l or sigma.
+        if cache is not None and self.has_coords:
+            cache[self] = (c_l, p_lm)
+        return self._aggregate(q_l, c_l, p_lm, atom_to_token_idx, n_token, chunk_size)
+
+    def _aggregate(
+        self,
+        q_l: torch.Tensor,
+        c_l: torch.Tensor,
+        p_lm: torch.Tensor,
+        atom_to_token_idx: torch.Tensor,
+        n_token: Optional[int],
+        chunk_size: Optional[int],
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         # Cross attention transformer
         q_l = self.atom_transformer(q_l, c_l, p_lm, chunk_size=chunk_size)  # [..., (N_sample), N_atom, c_atom]
 

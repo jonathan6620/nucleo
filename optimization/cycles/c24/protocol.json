@@ -1,0 +1,6 @@
+[
+  "Does an uncached FP32 denoiser reproduce plain calls, and what changes with C19 observation hooks?",
+  "C19 failed its observed versus plain comparison. Repeating uninstrumented calls first separates a baseline failure from a hook effect.",
+  "Use the verified first N128 entry and 769 weights. Compare plain calls exactly, then use the C19 hooks only if plain calls match. Check RNG, input inventories, model state, memory and the plain call after hook removal. No native execution or timing.",
+  ["../c19/research_results.compare_attempt02_20261216.json", "../../native_port/compare_denoiser_v2.py", "../c19/compare_manifest.v2.json"]
+]
