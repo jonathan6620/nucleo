@@ -1,0 +1,184 @@
+diff --git a/featurise/af3_export.h b/featurise/af3_export.h
+index 156a3c82b5ffc40f9ca7912286cf769c2f6f71af..d990c9209f3acf9b414590c783fee5056ee59587 100644
+--- a/featurise/af3_export.h
++++ b/featurise/af3_export.h
+@@ -1205,7 +1205,7 @@ inline Af3Export exportAf3(const Args& args) {
+   o.atomizedUnknownMsa = D.atomizedUnknownMsa; o.atomizedBackboneBonds = D.atomizedBackboneBonds;
+   o.modifiedAsOneToken = D.modifiedAsOneToken; o.entityKey = D.entityKey;
+   o.nucleicUnknownRepC1 = D.nucleicUnknownRepC1;
+-  o.terminalAtoms = D.dropTerminalAtoms == 1 ? 1 : D.dropTerminalAtoms == 2 ? 2 : 0;
++  o.terminalAtoms = D.dropTerminalAtoms;
+   // AlphaFold 3's query-only alignment (alphafold3/model/features.py:510-572): every chain's unpaired MSA is its query,
+   // and so is its "paired" one; a monomer or homomer keeps both (no deduplication without pairing), a heteromer pairs
+   // and deduplicate_unpaired_sequences drops the unpaired copy - one row - and a ligand-only job has its gap row alone
+diff --git a/featurise/dialect.h b/featurise/dialect.h
+index d3c984c28b006fcc4b31a79c693b3d7766402ee1..42268e05cce70a49f6434bf60e2b00493dee5732 100644
+--- a/featurise/dialect.h
++++ b/featurise/dialect.h
+@@ -122,7 +122,7 @@ inline FamilyFlags familyFlagsOf(const DialectRow& r) {
+   f.atomizedUnknownMsa = flag(r, "atomizedUnknownMsa");
+   f.atomizedBackboneBonds = code(r, "atomizedBackboneBonds", {{"false", 0}, {"true", 1}, {"s:both", 2}});
+   f.modifiedAsOneToken = flag(r, "modifiedAsOneToken");
+-  f.entityKey = code(r, "entityKey", {{"s:letters", 0}, {"s:kind", 1}, {"s:residues", 2}, {"s:chain", 3}});
++  f.entityKey = code(r, "entityKey", {{"s:letters", 0}, {"s:kind", 1}, {"s:residues", 2}, {"s:helico", 3}, {"s:chain", 4}});
+   f.chaiMsaFeatures = flag(r, "chaiMsaFeatures");
+   const bool fused = cell(r, "fusedTemplateLayout") != "null";
+   f.fusedDistogramBins = fused ? number(r, "fusedTemplateLayout.distogramBins", 0) : 0;
+@@ -227,7 +227,7 @@ inline const FamilyFlags& familyFor(const std::string& model) {
+ inline bool featuriserOnlyKey(const std::string& key) {
+   static const char* const only[] = {"protenixConformers", "boltz2ConformerSets", "intellifold2Conformers",
+                                      "canonicalSmilesNames", "emptyTemplateGapAll", "unknownMasked", "ccdIdealConformers",
+-                                     "nucleicUnknownRepC1"};
++                                     "protenixDnClass", "ligandResidueRestype", "templateBoltzOffsets", "nucleicUnknownRepC1"};
+   for (const char* k : only) if (key == k) return true;
+   return false;
+ }
+diff --git a/featurise/featurise.h b/featurise/featurise.h
+index 41a6317ee6cae4411a4f83cd908e21c0076c2fc4..1dd52a8905dde594ca8aabe1be2e8f9df1782671 100644
+--- a/featurise/featurise.h
++++ b/featurise/featurise.h
+@@ -89,7 +89,7 @@ struct FeaturiseOptions {
+   bool declaredBondLeavingAtoms = false;          // opendde, protenix: the leaving group at each declared bond dropped   // opendde, protenix: each conformer moved by U(-1, 1)
+   bool keepLigandLeavingAtoms = false;            // boltz2, intellifold2, chai1: a glycan ligand keeps its O1 (glycanO1Leaving)
+   int entityKey = 2;                              // what one entity's chains share: 0 their letters, 1 their kind too, 2 their modifications too,
+-                                                  // 3 nothing (nucleo1: a chain an entity)
++                                                  // 3 Helico, 4 a separate entity per polymer chain (nucleo1)
+   bool nucleicUnknownRepC1 = false;               // nucleo1: an unknown nucleotide's representative atom its C1'
+   bool dnaGapMsa = false;                         // openbind0: a DNA chain gap in every MSA row, DNA and ligand profiles zero
+   bool modifiedLeavingAtEnds = false;             // openbind0: a modified residue's CCD leaving atoms at the chain ends too
+@@ -779,7 +779,7 @@ inline Batch featuriseProtein(const std::string& sequence, const FeaturiseOption
+           nearMatch = false;   // Helico's sequence API cannot represent modifications. Keep their exact identity.
+         } else key += chains[c][w];
+       }
+-      if (o.entityKey == 3) key = "#" + std::to_string(c);   // (nucleo1: every polymer chain its own entity)
++      if (o.entityKey == 4) key = "#" + std::to_string(c);   // (nucleo1: every polymer chain its own entity)
+       int entity = -1;
+       for (size_t k = 0; k < entityKeys.size(); ++k) {
+         if (entityKeys[k] == key || (nearMatch && !proteinReps[k].empty() && helicoSameEntity(proteinReps[k], chains[c]))) {
+diff --git a/featurise/job.h b/featurise/job.h
+index 79625f27868a035ecef93f331759c23248b15f9f..75366552ac3247f1b039c49906e7b2604306fc61 100644
+--- a/featurise/job.h
++++ b/featurise/job.h
+@@ -4,6 +4,7 @@
+ #include <algorithm>
+ #include <cctype>
+ #include <cmath>
++#include <cstring>
+ #include <filesystem>
+ #include <functional>
+ #include <map>
+diff --git a/featurise/nucleo1_msa_test.cpp b/featurise/nucleo1_msa_test.cpp
+index 5b014894e7fd060f45b0568b1c609c0355ac8653..805c69aab59b2b508f47ad0122637d43da41272b 100644
+--- a/featurise/nucleo1_msa_test.cpp
++++ b/featurise/nucleo1_msa_test.cpp
+@@ -1,6 +1,7 @@
+ // c++ -std=c++17 featurise/nucleo1_msa_test.cpp -o /tmp/nucleo1_msa_test && /tmp/nucleo1_msa_test
+ // Unit tests for Nucleo MSA fixes: F5 (jobFromJson msaBaseDir), F7a/F7b (pxSpeciesId + paired dedup + species
+ // intersection), F8 (Stockholm '.' in parseA3m / trimTrailingInsertions), F10 (a3mQueryMatches + pxPairedFits).
++#include "af3_weights.h"
+ #include "job.h"
+ #include "msa.h"
+ #include "protenix_pool.h"
+@@ -12,6 +13,16 @@
+ using namespace lf;
+
+ int main() {
++  // The converted Nucleo bundle has no protenix_dn rows. Keep its 447-column target and shared N/DN MSA code.
++  {
++    weights::Shapes blob;
++    blob.shape[weights::EVO + "/single_activations/weights"] = {447, 384};
++    const auto loaded = weights::withDnRows(blob, weights::dialectNamed("nucleo1"), "nucleo1");
++    assert(loaded.shape == blob.shape);
++    assert(!familyFor("nucleo1").protenixDnClass);
++    assert(familyFor("protenix2").targetDnClass && familyFor("protenix2").protenixDnClass);
++  }
++
+   // F8: '.' accepted as Stockholm/Infernal insertion gap marker in parseA3m and trimmed at chain boundaries.
+   {
+     const std::string rna = "GGCGUACU";
+diff --git a/featurise/nucleo1_test.py b/featurise/nucleo1_test.py
+index 1eb38e619efff5b9ac8e3bc4a29ae8a4a6ae1b3c..3eff3cd908b8d160812d69fdd0680e8be15bdf80 100644
+--- a/featurise/nucleo1_test.py
++++ b/featurise/nucleo1_test.py
+@@ -473,11 +473,11 @@ class Nucleo1Test(unittest.TestCase):
+         self.assertEqual(int(lig_only["batch.sequences"]), 1)
+
+         # 8. Non-Nucleo families keep exact existing single-seq row counts (zero regression).
+-        for fam in ("protenix2", "mol1", "opendde"):
++        for fam, expected in (("protenix2", 2), ("mol1", 2), ("opendde", 1)):
+             px_no_msa = self.export([dict(rna=dict(id="A", sequence=HAIRPIN))], family=fam)
+             px_q_only = self.export([dict(rna=dict(id="A", sequence=HAIRPIN, unpairedMsa=query_only_rna))], family=fam)
+-            self.assertEqual(int(px_no_msa["batch.sequences"]), 1, fam)
+-            self.assertEqual(int(px_q_only["batch.sequences"]), 1, fam)
++            self.assertEqual(int(px_no_msa["batch.sequences"]), expected, fam)
++            self.assertEqual(int(px_q_only["batch.sequences"]), expected, fam)
+         af3_no_msa = self.export([dict(rna=dict(id="A", sequence=HAIRPIN))], family="alphafold3")
+         self.assertEqual(int(af3_no_msa["batch.sequences"]), 2)
+
+diff --git a/featurise/protenix_pool.h b/featurise/protenix_pool.h
+index 238b12c02c219e4f4d0e89a7b03fd8a60c8dfc52..6f17a6a5630484880fb1ce86f616ebe0d43b5b7b 100644
+--- a/featurise/protenix_pool.h
++++ b/featurise/protenix_pool.h
+@@ -11,7 +11,8 @@
+ //     dropped, and paired rows all gap over the chains dropped
+ //   crop: paired to 8,192, unpaired to 16,384 less the paired; stacked side by side, row k beside row k; the paired rows
+ //     first. A non-protein chain's rows that are all gap in its columns read its query
+-// Its codes are mapped to AlphaFold 3's (gap 21; RNA 22-25; both nucleic unknowns 30); the profile likewise.
++// Build the alignment and profile in the shared alphabet (gap 21, RNA 22-25, both nucleic unknowns 30).
++// Export restores the distinct DNA unknown in the MSA after computing the 31-class profile.
+ //
+ // Nucleo's (`nucleo`: nucleo/data/msa/msa_featurizer.py, Protenix's with RNA and query-only differences) reads an
+ // alignment when an RNA chain alone has one, runs FeatureAssemblyLine even with no alignment or a query-only one
+diff --git a/featurise/tables.h b/featurise/tables.h
+index 93def0422a19bb4b92290ead2e98c6a694feda5e..a1521f3f8bbafbd8fa571aed8ccf64ec3a79cdb5 100644
+--- a/featurise/tables.h
++++ b/featurise/tables.h
+@@ -27,7 +27,7 @@ struct FamilyFlags {             // (dialect.h familyFlagsOf: each field from it
+   bool atomizedUnknownMsa;
+   int atomizedBackboneBonds;        // 0 none, 1 to every neighbour (rf3), 2 "both": between two atomised residues alone (openbind0)
+   bool modifiedAsOneToken, chaiMsaFeatures;
+-  int entityKey;                    // what one entity's chains share: 0 "letters", 1 their "kind" too, 2 "residues" (modifications too), 3 "chain" (none)
++  int entityKey;                    // what one entity's chains share: 0 "letters", 1 their "kind" too, 2 "residues" (modifications too), 3 "helico", 4 "chain" (none)
+   int fusedDistogramBins, fusedRestypes;   // fusedTemplateLayout, 0 when absent
+   bool boltz2TemplateFeatures, rosettafold3TemplateFeatures, templateFeatureMeanOnePass;
+   int emptyTemplateAatype;          // -1 when absent
+@@ -83,6 +83,9 @@ struct FamilyFlags {             // (dialect.h familyFlagsOf: each field from it
+   bool protenixTemplateSlots;       // protenix2, mol1, opendde: each chain's templates padded to the slot count before chains join
+   bool rdkitCcdBonds;               // boltz2: the dictionary's bonds typed by RDKit's aromaticity
+   bool ccdRestype;                  // protenix2, mol1, opendde: a component's restype from its own CCD type and letter
++  bool targetDnClass;               // protenix2, mol1, opendde: target_feat 449 wide - a DNA token's unknown (class 30)
++                                    // restype and profile moved to columns 447 and 448 (the weight walk, af3/atom.cuh)
++  bool protenixDnClass;             // protenix2, mol1, opendde: a DNA column's unknown (30) is MSA slot 31 (protenix_pool.h)
+   std::string familyMsa;            // the family's own MSA rows: "boltz2", "intellifold2", "rosettafold3", "protenix", "nucleo", or ""
+ };
+ // shared/af3/featurise/boltz2-conformers.js: a residue's stored atoms in Boltz-2's raw frame
+diff --git a/featurise/variants.h b/featurise/variants.h
+index 9a29691078bd8a9b72e48a1633802a2bc48fef6b..51c00aeaeba20e2c6977da436fcaaa09994eb8ff 100644
+--- a/featurise/variants.h
++++ b/featurise/variants.h
+@@ -27,6 +27,7 @@
+ //               retrained for RNA. z_init is read off s_init (pairInitFromSingle: linear_no_bias_zinit1/2 take
+ //               s_init, as OpenDDE's do), no MC dropout on the recycled pair, and every polymer chain is its own
+ //               entity (entityKey chain: two copies of one RNA are entities 0 and 1; ligands group as before).
++//               convert_nucleo_blob.py exports 447 target columns (S_INPUTS_PERM_447), without protenix_dn rows.
+ //               Its MSA is Protenix's with RNA and query-only differences (familyMsa nucleo, protenix_pool.h):
+ //               FeatureAssemblyLine runs even without an alignment (two query rows when <= 1 distinct protein chain,
+ //               one when >= 2 trigger pairing deduplication), an RNA chain's alignment alone is read, and paired rows
+@@ -47,10 +48,14 @@ struct FamilyVariant {
+ inline const std::vector<FamilyVariant>& familyVariants() {
+   static const std::vector<FamilyVariant> v = {
+       {"opendde_v2", "opendde", {{"emptyTemplateGapAll", "true"}, {"unknownMasked", "true"}, {"ccdUnknownResidue", "false"}}},
+-      {"helico", "protenix2", {{"msaFree", "true"}, {"protenixConformers", "false"}, {"translateConformers", "false"}, {"ccdIdealConformers", "true"},
+-                              {"ccdRestype", "false"}, {"atomizedUnknownRestype", "s:nucleic"},
+-                              {"recycleMcDropout", "null"}, {"recycleMcDropoutOdds", "null"}}},
++      {"helico", "protenix2", {{"msaFree", "true"}, {"dedupeSelfMsa", "true"}, {"protenixConformers", "false"}, {"translateConformers", "false"}, {"ccdIdealConformers", "true"},
++                              {"ccdRestype", "false"}, {"targetDnClass", "false"}, {"protenixDnClass", "false"},
++                              {"atomizedUnknownRestype", "s:nucleic"}, {"entityKey", "s:helico"},
++                              {"dropTerminalAtoms", "s:protein"},
++                              {"recycleMcDropout", "null"}, {"recycleMcDropoutOdds", "null"},
++                              {"mseResidue", "null"}}},   // (Helico's MSE is not read against its featuriser: refused, as before)
+       {"nucleo1", "protenix2", {{"pairInitFromSingle", "true"}, {"recycleMcDropout", "null"}, {"recycleMcDropoutOdds", "null"},
++                                {"dedupeSelfMsa", "true"}, {"targetDnClass", "false"}, {"protenixDnClass", "false"},
+                                 {"entityKey", "s:chain"}, {"familyMsa", "s:nucleo"}, {"protenixUnpairedMsa", "false"},
+                                 {"nucleicUnknownRepC1", "true"}, {"rnaPtm", "true"}, {"noTemplateEmbedder", "true"}}},
+   };

@@ -1,0 +1,80 @@
+diff --git a/featurise/af3_export.h b/featurise/af3_export.h
+index 079d8876427e97ff89f53302b0ef5bcb84895a38..f6502a7ec0a2f884b1e490c76dfa712a9ef44417 100644
+--- a/featurise/af3_export.h
++++ b/featurise/af3_export.h
+@@ -752,6 +752,13 @@ inline Af3Export exportAf3(const Args& args) {
+   if (sequence.empty() && !(annotated && !request.ligands.empty()))
+     throw std::runtime_error("the native featuriser needs --job or --sequence (a batch dump is the JavaScript exporter's)");
+
++  // Refuse unsupported templates before --search-templates can submit the sequence to MMseqs2.
++  if (D.noTemplateEmbedder) {
++    bool any = !args.option("template").empty() || args.has("search-templates") || !args.option("template-search-chains").empty();
++    for (const auto& list : jobTemplates) any = any || !list.empty();
++    if (any) throw std::runtime_error(familyName + " takes no template (its bundle carries no template embedder)");
++  }
++
+   const std::vector<std::string> allChains = splitNonEmpty(sequence, ':');
+   std::vector<std::string> allKinds = haveJob ? request.chainKinds : splitNonEmpty(args.option("kinds"), ',');
+   allKinds.resize(allChains.size(), "protein");
+@@ -1431,14 +1438,8 @@ inline Af3Export exportAf3(const Args& args) {
+     for (auto& list : jobTemplates) any = any || !list.empty();
+     if (any) throw std::runtime_error("helico takes no template (its weights only ever saw empty slots); give it --contacts=");
+   }
+-  // nucleo1: the bundle has no template embedder (its RnaTemplateEmbedder, zero with no template, is not carried), so a
+-  // template would be read by nothing: refused, and no slot built (the trunk skips a stack of zero passes)
+-  if (D.noTemplateEmbedder) {
+-    bool any = !args.option("template").empty() || args.has("search-templates") || !args.option("template-search-chains").empty();
+-    for (auto& list : jobTemplates) any = any || !list.empty();
+-    if (any) throw std::runtime_error(familyName + " takes no template (its bundle carries no template embedder)");
+-    E.m("template.passes", 0);
+-  } else addTemplates(out, args, batch, D, chains, jobTemplates, haveJob ? &request : nullptr, found);
++  if (D.noTemplateEmbedder) E.m("template.passes", 0);
++  else addTemplates(out, args, batch, D, chains, jobTemplates, haveJob ? &request : nullptr, found);
+   // (the job's declared bonds as LINK records, as export-model.mjs passes them to toPdb)
+   batch.asymId = batch.outputAsymId;
+   applyOutputResidueNumbering(batch, request, numbering.output);
+diff --git a/featurise/nucleo1_test.py b/featurise/nucleo1_test.py
+index 834082642cdda8a94f3d1b16557d4577ef17bc19..1eb38e619efff5b9ac8e3bc4a29ae8a4a6ae1b3c 100644
+--- a/featurise/nucleo1_test.py
++++ b/featurise/nucleo1_test.py
+@@ -1,10 +1,12 @@
+ """Real CPU feature checks for the nucleo1 dialect (Nucleo, nucleo_post_casp); no weights/GPU."""
+ import json
++import os
+ from pathlib import Path
+ import struct
+ import subprocess
+ import tempfile
+ import unittest
++from unittest.mock import patch
+
+ from folding_input_test import BINARY
+
+@@ -32,6 +34,8 @@ class Nucleo1Test(unittest.TestCase):
+         self.serial += 1
+         out = self.root / f"features{self.serial}"
+         command = [str(BINARY), "af3-featurise", str(out), "--no-weights", f"--family={family}", "--seed=7", *flags]
++        if ccd := os.environ.get("LOCALFOLD_TEST_CCD"):
++            command.append(f"--ccd={ccd}")
+         if sequences is not None:
+             job = self.root / f"job{self.serial}.json"
+             job.write_text(json.dumps(dict(name="job", modelSeeds=[7], sequences=sequences, dialect="alphafold3", version=2)))
+@@ -128,7 +132,17 @@ class Nucleo1Test(unittest.TestCase):
+     def test_no_template_slot_and_a_template_is_refused(self):
+         self.assertEqual(self.export([dict(rna=dict(id="A", sequence=HAIRPIN, unpairedMsa=""))])["template.passes"], 0.0)
+         self.export(flags=[f"--sequence={PROTEIN}", "--template=missing.pdb:A"], error="nucleo1 takes no template")
+-        self.export(flags=[f"--sequence={PROTEIN}", "--search-templates"], error="nucleo1 takes no template")
++        # Intercept curl even if the refusal moves back below the search.
++        curl = self.root / "curl"
++        curl.write_text('#!/bin/sh\n: > "$0.called"\nprintf 400\n')
++        curl.chmod(0o755)
++        with patch.dict(os.environ, PATH=str(self.root) + os.pathsep + os.environ["PATH"]):
++            for flags in (["--search-templates"], ["--search", "--template-search-chains=A"]):
++                self.export(flags=[f"--sequence={PROTEIN}", *flags], error="nucleo1 takes no template")
++            template = dict(mmcif="data_test", queryIndices=[0], templateIndices=[0])
++            self.export([dict(protein=dict(id="A", sequence=PROTEIN, templates=[template]))],
++                        flags=["--search"], error="nucleo1 takes no template")
++        self.assertFalse((self.root / "curl.called").exists())
+
+     def export_raw_job(self, payload, family="nucleo1", subdir=None, cwd=None, error=None):
+         self.serial += 1

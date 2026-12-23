@@ -1,0 +1,2 @@
+# Keep the recorded patch bytes intact. A blank context line is a single space.
+*.patch -text whitespace=-blank-at-eol

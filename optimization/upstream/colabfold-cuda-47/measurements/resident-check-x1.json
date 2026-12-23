@@ -1,0 +1,37 @@
+{
+  "aggregate": {
+    "candidate_ms": 9445.17,
+    "median_paired_reduction_pct": 11.772,
+    "pairs": 6,
+    "reference_ms": 10669.12,
+    "wins": 6
+  },
+  "binary_sha256": "2082238f7c6e45d9c4709e2a81b7f74b14f39723f678ee5ea52ff6d19f7d151d",
+  "build": "grid01",
+  "inputs_sha256": {
+    "9CFN": "087d92bf72e0f29792f0272a316287814c03544ec49fbde6e5bca8e8f1f7ad9f",
+    "9E75": "cb34a9c618b03f75e586deab50e3a0ecec41e1673964aedbad008d480b775aa9",
+    "9NAM": "72d5ef5fa2dd2650f49758ac8f691f7ae946f769e158b12e2f535f6783e27c7b"
+  },
+  "matched_files": 54,
+  "minimum_free_mib": 2022,
+  "modes": [
+    "separate",
+    "batch"
+  ],
+  "output_list_sha256": {
+    "9CFN": "9bff7af3c937668d366e701fc0d8b9f6cf0706f591b217953f04c4383b456abe",
+    "9E75": "e0fe8e76e726375bb544bf95e88c68d3b2f93fa7522c33ed3647dab22907add7",
+    "9NAM": "b5ef1150f287a512ef5292e0ae11c98e731332d3f77880d3aab420f19924e18d"
+  },
+  "pairs": [
+    {"first":"separate","jobs":["9CFN","9NAM","9E75"],"wall_ms":[10671.09,9415.3]},
+    {"first":"batch","jobs":["9CFN","9NAM","9E75"],"wall_ms":[10792.69,9490.23]},
+    {"first":"separate","jobs":["9NAM","9E75","9CFN"],"wall_ms":[10632.2,9350.13]},
+    {"first":"batch","jobs":["9NAM","9E75","9CFN"],"wall_ms":[10713.15,9475.05]},
+    {"first":"separate","jobs":["9E75","9CFN","9NAM"],"wall_ms":[10626.73,9375.41]},
+    {"first":"batch","jobs":["9E75","9CFN","9NAM"],"wall_ms":[10667.16,9486.66]}
+  ],
+  "prefix": "resident-check-x1",
+  "samples": 1
+}

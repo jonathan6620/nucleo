@@ -1,0 +1,23 @@
+{
+  "prefix": "pr-span01",
+  "binary_sha256": {
+    "baseline": "472e6bc08b15f192843557c8bab31c3130953512ef58af4990dc1a57017525a5",
+    "patched": "fb13c0c48c0088c72bc463de33df6d8459c2772198e416b3bf62e20776dab2f0"
+  },
+  "first_length": 16,
+  "last_length": 193,
+  "samples": [
+    1,
+    5
+  ],
+  "passes": 1,
+  "steps": 8,
+  "seed": 404,
+  "pairs": 356,
+  "matched_files": 3916,
+  "minimum_free_mib": 2278,
+  "inventory_sha256": {
+    "1": "14f2463a8204a9cca91d6174bcd84568fc2417bebc355fc77c219d584fd4c331",
+    "5": "048564602aa31beaeac14c36fb339333c302e40e7b1bc0fad98b6b9620a6c9bf"
+  }
+}

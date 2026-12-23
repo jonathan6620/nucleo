@@ -1,0 +1,167 @@
+diff --git a/af3/src/flash.cuh b/af3/src/flash.cuh
+index 5dc1402653582dd3d31436651a71613c5ff4fb37..268aa758ef49c9f2823e9310736772e97a203d4d 100644
+--- a/af3/src/flash.cuh
++++ b/af3/src/flash.cuh
+@@ -234,6 +234,9 @@ inline bool flashAda20() {
+ }
+ 
+ constexpr int FA_BK = 64;
++// On this card an unmasked 48-wide head fits three blocks per SM by omitting
++// the unused mask and the padding in K and V. Keep the bias stride unchanged.
++constexpr size_t COMPACT48_STAGE = 2 * 48 * 48 * sizeof(half) + 64 * (48 + 8) * sizeof(half);
+ template <int D> __host__ __device__ constexpr int fa2Ldk() { return D == 32 || D == 8 ? D : D + 8; }
+ template <int D> __device__ __forceinline__ int fa2Kv(int r, int c) {
+   if constexpr (D == 32) return r * D + (c ^ (((r >> 1) & 3) << 3));
+@@ -268,16 +271,17 @@ constexpr uint32_t ONES_H2 = 0x3C003C00u;      // half2(1, 1)
+ // copy; af2 runs it. Without it the addressing is the dense [rows][positions][4W] layout's, in the
+ // same 32-bit arithmetic as always (the strides would cost registers the dense form has none to spare).
+ template <int D, int WARPS, bool MASKED = true, int BK = FA_BK, bool REG = false,
+-          int MINB = (D == 48 && WARPS == 4 && BK == 48 && !REG) ? 4 : 1, bool STRIDED = false>
++          int MINB = (D == 48 && WARPS == 4 && BK == 48 && !REG) ? 4 : 1, bool STRIDED = false, bool COMPACT = false>
+ __global__ void __launch_bounds__(WARPS * 32, MINB) flashGridHalf(const half* __restrict__ qkvg, const half* __restrict__ bias,
+     int biasStride, const float* __restrict__ mask, half* __restrict__ out, int n, int heads, size_t r0, bool tr, float scale,
+     const float* qBias, size_t rowStride = 0, size_t posStride = 0, size_t outRowStride = 0, size_t outPosStride = 0,
+     int qlo = 0, int qhi = 0, int biasRows = 0) {
+   // [qlo, qhi): the queries this launch computes (qhi 0: all n) - several GPUs, each its own query rows; biasRows: the
+   // rows a head's bias plane holds (0: n), its first being query qlo's
+-  constexpr int BQ = 16 * WARPS, LDK = fa2Ldk<D>(), LDB = BK + 8, NT = WARPS * 32;
++  static_assert(!COMPACT || (D == 48 && BK == 48 && WARPS == 4 && !MASKED && !REG && !STRIDED));
++  constexpr int BQ = 16 * WARPS, LDK = COMPACT ? D : fa2Ldk<D>(), LDB = BK + 8, NT = WARPS * 32;
+   static_assert(BK % 16 == 0, "a key tile is whole k16 steps of the PV product");
+-  constexpr size_t STAGE = faStage<D, WARPS, BK>();
++  constexpr size_t STAGE = COMPACT ? COMPACT48_STAGE : faStage<D, WARPS, BK>();
+   extern __shared__ __align__(16) unsigned char smem[];
+   auto Kst = [&](int s) { return (half*)(smem + s * STAGE); };
+   auto Vst = [&](int s) { return Kst(s) + BK * LDK; };
+@@ -309,12 +313,16 @@ __global__ void __launch_bounds__(WARPS * 32, MINB) flashGridHalf(const half* __
+   // per-thread running pointers, advanced by a constant each tile (the bounds matter only on the
+   // last tile, which the `last` flag takes through the checked path)
+   constexpr int KV_PER = (KV_CHUNKS + NT - 1) / NT, B_PER = B_CHUNKS / NT;
++  auto kvAt = [](int r, int c) {
++    if constexpr (COMPACT) return r * D + c;
++    else return fa2Kv<D>(r, c);
++  };
+   const half* kvCur[KV_PER]; int kvMeta[KV_PER];
+ #pragma unroll
+   for (int k = 0; k < KV_PER; ++k) {
+     int u = k * NT + threadIdx.x, jj = u / (D / 8), c = (u % (D / 8)) * 8;
+     int kj = (KV_CHUNKS % NT == 0 || u < KV_CHUNKS) ? jj : 0x7FFF;
+-    kvMeta[k] = fa2Kv<D>(jj, c) | (kj << 16);
++    kvMeta[k] = kvAt(jj, c) | (kj << 16);
+     kvCur[k] = base + pos(jj) + Wd + c;
+   }
+   const half* bCur[B_PER]; int bMeta[B_PER];
+@@ -510,13 +518,13 @@ __global__ void __launch_bounds__(WARPS * 32, MINB) flashGridHalf(const half* __
+               if constexpr (D % 32 != 0) {
+                 if (k2 * 2 + 1 >= D / 16) {
+                   uint32_t kb[2];
+-                  ldsm2(kb, K + fa2Kv<D>((nt + s) * 8 + (lane & 7), k2 * 32 + ((lane >> 3) & 1) * 8));
++                  ldsm2(kb, K + kvAt((nt + s) * 8 + (lane & 7), k2 * 32 + ((lane >> 3) & 1) * 8));
+                   mma16816(sv[nt + s], qa[k2 * 2], kb[0], kb[1]);
+                   continue;
+                 }
+               }
+               uint32_t kb[4];
+-              ldsm4(kb, K + fa2Kv<D>((nt + s) * 8 + (lane & 7), k2 * 32 + (lane >> 3) * 8));
++              ldsm4(kb, K + kvAt((nt + s) * 8 + (lane & 7), k2 * 32 + (lane >> 3) * 8));
+               mma16816(sv[nt + s], qa[k2 * 2], kb[0], kb[1]);
+               if (k2 * 2 + 1 < D / 16) mma16816(sv[nt + s], qa[k2 * 2 + 1], kb[2], kb[3]);
+             }
+@@ -537,7 +545,7 @@ __global__ void __launch_bounds__(WARPS * 32, MINB) flashGridHalf(const half* __
+       t0 = fmaxf(t0, __shfl_xor_sync(~0u, t0, 1)); t0 = fmaxf(t0, __shfl_xor_sync(~0u, t0, 2));
+       t1 = fmaxf(t1, __shfl_xor_sync(~0u, t1, 1)); t1 = fmaxf(t1, __shfl_xor_sync(~0u, t1, 2));
+       uint32_t vb[2][4];
+-      ldsm4t(vb[0], V + fa2Kv<D>(((lane >> 3) & 1) * 8 + (lane & 7), (lane >> 4) * 8));
++      ldsm4t(vb[0], V + kvAt(((lane >> 3) & 1) * 8 + (lane & 7), (lane >> 4) * 8));
+       float n0, n1;
+       if (tile == 0) {
+         n0 = t0; n1 = t1;
+@@ -564,8 +572,8 @@ __global__ void __launch_bounds__(WARPS * 32, MINB) flashGridHalf(const half* __
+ #pragma unroll
+         for (int et = 0; et < D / 8; et += 2) {
+           const int cur = (t * (D / 16) + (et >> 1)) & 1;
+-          if (et + 2 < D / 8) ldsm4t(vb[cur ^ 1], V + fa2Kv<D>(t * 16 + ((lane >> 3) & 1) * 8 + (lane & 7), (et + 2 + (lane >> 4)) * 8));
+-          else if (t + 1 < BK / 16) ldsm4t(vb[cur ^ 1], V + fa2Kv<D>((t + 1) * 16 + ((lane >> 3) & 1) * 8 + (lane & 7), (lane >> 4) * 8));
++          if (et + 2 < D / 8) ldsm4t(vb[cur ^ 1], V + kvAt(t * 16 + ((lane >> 3) & 1) * 8 + (lane & 7), (et + 2 + (lane >> 4)) * 8));
++          else if (t + 1 < BK / 16) ldsm4t(vb[cur ^ 1], V + kvAt((t + 1) * 16 + ((lane >> 3) & 1) * 8 + (lane & 7), (lane >> 4) * 8));
+           mma16816(o[et], pa, vb[cur][0], vb[cur][1]);
+           mma16816(o[et + 1], pa, vb[cur][2], vb[cur][3]);
+         }
+@@ -1993,6 +2001,15 @@ void flashGridHalfLaunch(const half* qkvg, const half* bias, int stride, const f
+     flashSplitHalfAt<D, 4>(qkvg, bias, stride, mask, out, n, heads, r0, rows, tr, scale, qBias);
+     return;
+   }
++  if constexpr (D == 48) {
++    if (!mask && !FLASH_QHI && !tr && !r0 && heads == 16 && (rows == 1 || rows == 5) &&
++        n >= 32 && n <= 384 && flashAda20()) {
++      dim3 grid((n + 63) / 64, (unsigned)(rows * heads));
++      flashGridHalf<48, 4, false, 48, false, 3, false, true><<<grid, 128, 2 * COMPACT48_STAGE, STREAM>>>(
++        qkvg, bias, stride, nullptr, out, n, heads, 0, false, scale, qBias);
++      return;
++    }
++  }
+   // the denoiser's 48-wide heads in 48-key tiles: with 64 a 4-warp block takes 47.6 KB of shared
+   // memory and three fit an SM where the registers allow four - 23.1 against 32.8 us at 261 tokens
+   // and five samples, 44.0 against 45.9 at 400, level at 150 and one sample
+diff --git a/af3/test_compact_attention.cu b/af3/test_compact_attention.cu
+new file mode 100644
+index 0000000000000000000000000000000000000000..e8fa871764e390bdca8d648f5d86c0e03664d98b
+--- /dev/null
++++ b/af3/test_compact_attention.cu
+@@ -0,0 +1,56 @@
++// Byte-compare the packed and original 48-wide grid attention, including
++// padding, last tiles, large single inputs and layouts for five samples.
++// Compile as for test_split_attention.cu.
++#include "src/flash.cuh"
++#include <random>
++
++int main() {
++  if (!flashAda20()) { fprintf(stderr, "test-compact needs 20-SM Ada\n"); return 77; }
++  constexpr int N = 384, H = 16, W = 48 * H;
++  std::mt19937 gen(2951);
++  auto allocate = [&](size_t count) {
++    std::vector<half> values(count);
++    for (auto& v : values) v = __float2half(std::uniform_real_distribution<float>(-2, 2)(gen));
++    half* p;
++    CK(cudaMalloc(&p, count * sizeof(half)));
++    CK(cudaMemcpy(p, values.data(), count * sizeof(half), cudaMemcpyHostToDevice));
++    return p;
++  };
++  half *q = allocate(5 * N * 4 * W), *b = allocate(N * N * H), *out = allocate(5 * N * W);
++  std::vector<float> bias(W);
++  for (auto& v : bias) v = std::uniform_real_distribution<float>(-1, 1)(gen);
++  float* qb;
++  CK(cudaMalloc(&qb, W * sizeof(float)));
++  CK(cudaMemcpy(qb, bias.data(), W * sizeof(float), cudaMemcpyHostToDevice));
++  int tests = 0;
++  const float scale = 1.f / sqrtf(48.f);
++  for (int samples : {1, 5}) for (int n = samples == 1 ? 193 : 32; n <= N; ++n) {
++    size_t count = (size_t)n * samples * W, bytes = count * sizeof(half);
++    int stride = (n + 7) / 8 * 8;
++    std::vector<half> ref(count), got(count);
++    for (int mode = 0; mode < 2; ++mode) {
++      const float* add = mode ? qb : nullptr;
++      CK(cudaMemsetAsync(out, 0, bytes, STREAM));
++      flashGridHalfRun<48, 4, 48>(q, b, stride, nullptr, out, n, H, 0, samples, false, scale, add);
++      CK(cudaStreamSynchronize(STREAM));
++      CK(cudaMemcpy(ref.data(), out, bytes, cudaMemcpyDeviceToHost));
++      CK(cudaMemsetAsync(out, 0xff, bytes, STREAM));
++      flashGridHalfLaunch<48>(q, b, stride, nullptr, out, n, H, 0, samples, false, scale, add);
++      CK(cudaStreamSynchronize(STREAM));
++      CK(cudaMemcpy(got.data(), out, bytes, cudaMemcpyDeviceToHost));
++      if (memcmp(ref.data(), got.data(), bytes)) {
++        fprintf(stderr, "compact attention differs at n=%d, samples=%d, bias=%d\n", n, samples, mode);
++        return 1;
++      }
++      ++tests;
++    }
++  }
++  int oldBlocks, newBlocks;
++  CK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&oldBlocks,
++      flashGridHalf<48, 4, false, 48>, 128, 2 * faStage<48, 4, 48>()));
++  CK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&newBlocks,
++      flashGridHalf<48, 4, false, 48, false, 3, false, true>, 128, 2 * COMPACT48_STAGE));
++  printf("%d exact comparisons, %d -> %d resident blocks per SM\n", tests, oldBlocks, newBlocks);
++  CK(cudaFree(q)); CK(cudaFree(b)); CK(cudaFree(out)); CK(cudaFree(qb));
++  return 0;
++}

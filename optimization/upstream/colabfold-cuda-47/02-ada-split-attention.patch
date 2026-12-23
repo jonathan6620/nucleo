@@ -1,0 +1,207 @@
+diff --git a/af3/src/flash.cuh b/af3/src/flash.cuh
+index e30a2c21e0261d875aa49202e46155250362fc2a..5dc1402653582dd3d31436651a71613c5ff4fb37 100644
+--- a/af3/src/flash.cuh
++++ b/af3/src/flash.cuh
+@@ -223,6 +223,16 @@ __device__ __forceinline__ void ldsm4t(uint32_t* r, const void* p) {
+ #endif
+ }
+ 
++inline bool flashAda20() {
++  static LF_TLS const bool enabled = [] {
++    if (ccOf() != 89) return false;
++    int dev, sms; CK(cudaGetDevice(&dev));
++    CK(cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, dev));
++    return sms == 20;
++  }();
++  return enabled;
++}
++
+ constexpr int FA_BK = 64;
+ template <int D> __host__ __device__ constexpr int fa2Ldk() { return D == 32 || D == 8 ? D : D + 8; }
+ template <int D> __device__ __forceinline__ int fa2Kv(int r, int c) {
+@@ -617,18 +627,22 @@ __global__ void __launch_bounds__(WARPS * 32, MINB) flashGridHalf(const half* __
+ // streaming every KS-th key tile through its own double buffer, merged at the end
+ // (flash-decoding's split over keys, inside a block).
+ constexpr int FS_BK = 32;
+-template <int D> __host__ __device__ constexpr size_t fsStage() {
+-  return (size_t)2 * FS_BK * (D + 8) * 2 + (size_t)16 * (FS_BK + 8) * 2 + FS_BK * 4;
++// On the 20-SM Ada, four 48-wide warps with two stages occupy 68,608 bytes:
++// only one block fits on an SM. With one stage and unpadded K/V rows, three
++// fit in shared memory. Each warp reuses its own tile after the last V read.
++template <int D, bool ONE = false> __host__ __device__ constexpr size_t fsStage() {
++  return (size_t)2 * FS_BK * (ONE ? D : D + 8) * 2 + (size_t)16 * (FS_BK + 8) * 2 + FS_BK * 4;
+ }
+-template <int D, int KS, bool MASKED = true>
++template <int D, int KS, bool MASKED = true, bool ONE = false>
+ __global__ void __launch_bounds__(KS * 32, (D == 48 && KS == 4) ? 2 : 1) flashSplitHalf(const half* __restrict__ qkvg, const half* __restrict__ bias,
+     int biasStride, const float* __restrict__ mask, half* __restrict__ out, int n, int heads, size_t r0, bool tr, float scale,
+     const float* qBias) {
+-  constexpr int BK = FS_BK, LDK = D + 8, LDB = BK + 8, LDO = D + 4;
+-  constexpr size_t STAGE = fsStage<D>();
++  static_assert(!ONE || (D == 48 && KS == 4));
++  constexpr int BK = FS_BK, LDK = ONE ? D : D + 8, LDB = BK + 8, LDO = D + 4;
++  constexpr size_t STAGE = fsStage<D, ONE>(), PER_WARP = (ONE ? 1 : 2) * STAGE;
+   extern __shared__ __align__(16) unsigned char smem[];
+   int warp = threadIdx.x >> 5, lane = threadIdx.x & 31, g = lane >> 2, tig = lane & 3;
+-  unsigned char* mine = smem + (size_t)warp * 2 * STAGE;
++  unsigned char* mine = smem + (size_t)warp * PER_WARP;
+   auto Kst = [&](int s) { return (half*)(mine + s * STAGE); };
+   auto Vst = [&](int s) { return Kst(s) + BK * LDK; };
+   auto Bst = [&](int s) { return Vst(s) + BK * LDK; };
+@@ -718,10 +732,10 @@ __global__ void __launch_bounds__(KS * 32, (D == 48 && KS == 4) ? 2 : 1) flashSp
+   float o[D / 8][4] = {};
+   float m0 = -INFINITY, m1 = -INFINITY, l0 = 0.f, l1 = 0.f;
+   for (int tile = warp, it = 0; tile < tiles; tile += KS, ++it) {
+-    int st = it & 1;
++    int st = ONE ? 0 : (it & 1);
+     cpWait<0>();
+     __syncwarp();
+-    if (tile + KS < tiles) issue((tile + KS) * BK, st ^ 1);
++    if (!ONE && tile + KS < tiles) issue((tile + KS) * BK, st ^ 1);
+     const half *K = Kst(st), *V = Vst(st), *B = Bst(st); const float* Ms = Mst(st);
+     const half* rowp = B + ((lane & 7) + ((lane >> 3) & 1) * 8) * LDB + (lane >> 4) * 8;
+     float sv[BK / 8][4];
+@@ -821,6 +835,10 @@ __global__ void __launch_bounds__(KS * 32, (D == 48 && KS == 4) ? 2 : 1) flashSp
+         mma16816(o[et + 1], pa, vb[cur][2], vb[cur][3]);
+       }
+     }
++    if (ONE && tile + KS < tiles) {
++      __syncwarp();
++      issue((tile + KS) * BK, 0);
++    }
+   }
+   __shared__ float Mx[KS * 16], Ls[KS * 16];
+   if (tig == 0) { Mx[warp * 16 + g] = m0; Mx[warp * 16 + g + 8] = m1; Ls[warp * 16 + g] = l0; Ls[warp * 16 + g + 8] = l1; }
+@@ -862,7 +880,7 @@ __global__ void __launch_bounds__(KS * 32, (D == 48 && KS == 4) ? 2 : 1) flashSp
+       float O0 = 0.f, O1 = 0.f;
+ #pragma unroll
+       for (int ks = 0; ks < KS; ++ks) {
+-        const float* ksOs = (const float*)(smem + (size_t)ks * 2 * STAGE);
++        const float* ksOs = (const float*)(smem + (size_t)ks * PER_WARP);
+         float2 ov = *reinterpret_cast<const float2*>(ksOs + row * LDO + e);
+         O0 += ov.x * c[ks]; O1 += ov.y * c[ks];
+       }
+@@ -920,19 +938,19 @@ __global__ void __launch_bounds__(KS * 32, (D == 48 && KS == 4) ? 2 : 1) flashSp
+         __floats2half2_rn(O0 * invL * sigm(gv.x), O1 * invL * sigm(gv.y));
+   }
+ }
+-template <int D, int KS>
++template <int D, int KS, bool ONE = false>
+ void flashSplitHalfAt(const half* qkvg, const half* bias, int stride, const float* mask, half* out,
+                       int n, int heads, size_t r0, size_t rows, bool tr, float scale, const float* qBias) {
+-  size_t smem = std::max((size_t)KS * 2 * fsStage<D>(), (size_t)KS * 16 * (D + 6) * 4);
++  size_t smem = std::max((size_t)KS * (ONE ? 1 : 2) * fsStage<D, ONE>(), (size_t)KS * 16 * (D + 6) * 4);
+   if (mask) {
+     static LF_TLS bool done = false;
+-    if (!done) { smemAttr((flashSplitHalf<D, KS, true>), (int)smem); done = true; }
+-    flashSplitHalf<D, KS, true><<<dim3((n + 15) / 16, (unsigned)(rows * heads)), 32 * KS, smem, STREAM>>>(
++    if (!done) { smemAttr((flashSplitHalf<D, KS, true, ONE>), (int)smem); done = true; }
++    flashSplitHalf<D, KS, true, ONE><<<dim3((n + 15) / 16, (unsigned)(rows * heads)), 32 * KS, smem, STREAM>>>(
+       qkvg, bias, stride, mask, out, n, heads, r0, tr, scale, qBias);
+   } else {
+     static LF_TLS bool done = false;
+-    if (!done) { smemAttr((flashSplitHalf<D, KS, false>), (int)smem); done = true; }
+-    flashSplitHalf<D, KS, false><<<dim3((n + 15) / 16, (unsigned)(rows * heads)), 32 * KS, smem, STREAM>>>(
++    if (!done) { smemAttr((flashSplitHalf<D, KS, false, ONE>), (int)smem); done = true; }
++    flashSplitHalf<D, KS, false, ONE><<<dim3((n + 15) / 16, (unsigned)(rows * heads)), 32 * KS, smem, STREAM>>>(
+       qkvg, bias, stride, mask, out, n, heads, r0, tr, scale, qBias);
+   }
+ }
+@@ -1969,6 +1987,9 @@ void flashGridHalfLaunch(const half* qkvg, const half* bias, int stride, const f
+   }
+   if (!FLASH_QHI && rows == 1 && n <= 192 && heads * ((n + 63) / 64) < 4 * 108 &&
+       fitsSmem(4 * 2 * fsStage<D>() + 4 * 16 * 8)) {        // (the split's four warps' own buffers: 67 KB at D 48, past a T4's 64)
++    if constexpr (D == 48) {
++      if (flashAda20()) return flashSplitHalfAt<D, 4, true>(qkvg, bias, stride, mask, out, n, heads, r0, rows, tr, scale, qBias);
++    }
+     flashSplitHalfAt<D, 4>(qkvg, bias, stride, mask, out, n, heads, r0, rows, tr, scale, qBias);
+     return;
+   }
+diff --git a/af3/test_split_attention.cu b/af3/test_split_attention.cu
+new file mode 100644
+index 0000000000000000000000000000000000000000..d32b15421003b7a8feda0a29f60302e6df9aaa4a
+--- /dev/null
++++ b/af3/test_split_attention.cu
+@@ -0,0 +1,82 @@
++// The 48-wide, single-row diffusion attention on 20-SM Ada.
++// nvcc -O2 -std=c++17 -arch=sm_89 --default-stream per-thread --use_fast_math
++//   af3/test_split_attention.cu -lcublas -lcublasLt -ldl -o test-split
++#include "src/flash.cuh"
++#include <algorithm>
++#include <random>
++
++template<class T> static T* upload(const std::vector<T>& host) {
++  T* p;
++  CK(cudaMalloc(&p, host.size() * sizeof(T)));
++  CK(cudaMemcpy(p, host.data(), host.size() * sizeof(T), cudaMemcpyHostToDevice));
++  return p;
++}
++
++int main() {
++  constexpr int N = 192, H = 16, D = 48, W = D * H, sets = 8;
++  if (ccOf() != 89) { fprintf(stderr, "test-split needs Ada\n"); return 77; }
++  std::mt19937 gen(7471);
++  auto randomHalf = [&](size_t count) {
++    std::vector<half> x(count);
++    for (auto& i : x) i = __float2half(std::uniform_real_distribution<float>(-2, 2)(gen));
++    return upload(x);
++  };
++  half* q = randomHalf(sets * N * 4 * W);
++  half* b = randomHalf(sets * N * N * H);
++  std::vector<float> mask(N * N, 1.f), bias(W);
++  for (int i = 5; i < N * N; i += 11) mask[i] = 0;
++  for (auto& i : bias) i = std::uniform_real_distribution<float>(-1, 1)(gen);
++  float *m = upload(mask), *qb = upload(bias);
++  half* out;
++  CK(cudaMalloc(&out, N * W * sizeof(half)));
++  cudaEvent_t start, stop;
++  CK(cudaEventCreate(&start)); CK(cudaEventCreate(&stop));
++  const float scale = 1.f / sqrtf(float(D));
++  // Exercise both launchers directly. A different kernel for another head width,
++  // or another number of samples, does not use this split.
++  for (int n = 1; n <= N; ++n) {
++    const int stride = (n + 7) / 8 * 8;
++    for (int mode = 0; mode < 8; ++mode) {
++      auto call = [&](bool one, int j) {
++        const half *qkvg = q + j * N * 4 * W, *pair = b + j * N * N * H;
++        const float *mk = mode & 2 ? m : nullptr, *add = mode & 1 ? qb : nullptr;
++        const bool tr = (mode & 4) != 0;
++        if (one) flashSplitHalfAt<D, 4, true>(qkvg, pair, stride, mk, out, n, H, n / 2, 1, tr, scale, add);
++        else flashSplitHalfAt<D, 4>(qkvg, pair, stride, mk, out, n, H, n / 2, 1, tr, scale, add);
++      };
++      std::vector<half> ref(n * W), got(n * W);
++      for (int arm = 0; arm < 2; ++arm) {
++        CK(cudaMemsetAsync(out, arm ? 0xff : 0, n * W * sizeof(half), STREAM));
++        call(arm != 0, (n + mode) % sets);
++        CK(cudaStreamSynchronize(STREAM));
++        CK(cudaMemcpy(arm ? got.data() : ref.data(), out, n * W * sizeof(half), cudaMemcpyDeviceToHost));
++      }
++      if (memcmp(ref.data(), got.data(), n * W * sizeof(half))) {
++        fprintf(stderr, "split attention differs at n=%d mode=%d\n", n, mode);
++        return 1;
++      }
++      if (mode != 1 || (n % 32 && n != 59 && n != 129 && n != 165)) continue;
++      std::vector<float> us[2];
++      for (int r = 0; r < 10; ++r) for (int k = 0; k < 2; ++k) {
++        int arm = (k + r) % 2;
++        call(arm, 0);
++        CK(cudaEventRecord(start, STREAM));
++        for (int j = 0; j < 128; ++j) call(arm, j % sets);
++        CK(cudaEventRecord(stop, STREAM));
++        CK(cudaEventSynchronize(stop));
++        float ms;
++        CK(cudaEventElapsedTime(&ms, start, stop));
++        us[arm].push_back(ms * 1000 / 128);
++      }
++      for (auto& a : us) std::sort(a.begin(), a.end());
++      printf("%d tokens, two stages %.2f us, one %.2f us\n", n, (us[0][4] + us[0][5]) * .5, (us[1][4] + us[1][5]) * .5);
++    }
++  }
++  int oldBlocks, newBlocks;
++  CK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&oldBlocks, flashSplitHalf<D, 4, false>, 128, 8 * fsStage<D>()));
++  CK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&newBlocks, flashSplitHalf<D, 4, false, true>, 128, 4 * fsStage<D, true>()));
++  printf("%d exact comparisons, %d -> %d resident blocks per SM\n", N * 8, oldBlocks, newBlocks);
++  CK(cudaEventDestroy(start)); CK(cudaEventDestroy(stop));
++  CK(cudaFree(out)); CK(cudaFree(q)); CK(cudaFree(b)); CK(cudaFree(qb)); CK(cudaFree(m));
++  return 0;
++}
