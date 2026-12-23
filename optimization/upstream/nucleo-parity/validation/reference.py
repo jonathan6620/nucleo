@@ -1,0 +1,244 @@
+"""Capture the pinned release on the Dell. Validation only.
+
+Use fp32 for strict FP32 and bf16 for the normal production precision.
+By default the release runs as supplied, with no changes inside prediction.
+Append --ordered to reproduce the existing Dell deterministic scatter control.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+import time
+from contextlib import ExitStack
+from pathlib import Path
+from typing import Any
+from unittest.mock import patch
+
+import numpy as np
+import torch
+from optimization.cycles.c03 import production_probe as gate
+from runner import predict_rna as release
+
+
+def trace_release(stack: ExitStack, trace: list[str]) -> None:
+    """Observe an unmodified v1.0.2 checkout under the original reduction control."""
+    from nucleo.model import nucleo, utils
+    from optimization.cycles.c20.compare_transfer import tensor_hash
+
+    # Capture the exact module bindings replaced by patch.object below.
+    scatter = vars(utils)["scatter"]
+    sampler = vars(nucleo)["sample_diffusion"]
+
+    def ordered(**kwargs: Any) -> Any:
+        if sys._getframe(1).f_code is not utils.aggregate_atom_to_token.__code__:
+            return scatter(**kwargs)
+        prior = torch.are_deterministic_algorithms_enabled()
+        warn = torch.is_deterministic_algorithms_warn_only_enabled()
+        try:
+            torch.use_deterministic_algorithms(True)
+            return scatter(**kwargs)
+        finally:
+            torch.use_deterministic_algorithms(prior, warn_only=warn)
+
+    def sample(**inputs: Any) -> Any:
+        denoise = inputs["denoise_net"]
+
+        def record(**kwargs: Any) -> Any:
+            result = denoise(**kwargs)
+            for tensor in (kwargs["x_noisy"], kwargs["t_hat_noise_level"], result):
+                trace.append(tensor_hash(tensor, torch))
+            return result
+
+        inputs["denoise_net"] = record
+        return sampler(**inputs)
+
+    stack.enter_context(patch.object(utils, "scatter", ordered))
+    stack.enter_context(patch.object(nucleo, "sample_diffusion", sample))
+
+
+if not __debug__:
+    raise RuntimeError("Use Python assertions for validation")
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("dest", type=Path)
+parser.add_argument("seeds")
+parser.add_argument("targets")
+parser.add_argument("samples", type=int)
+parser.add_argument("precision", choices=("fp32", "bf16"))
+parser.add_argument("--ordered", action="store_true")
+parser.add_argument(
+    "--source-v104",
+    type=Path,
+    help="Verified Nucleo v1.0.4 source for the CASP17 panel",
+)
+parser.add_argument(
+    "--inputs", type=Path, default=Path("agentic/benchmark/inputs_public")
+)
+opt = parser.parse_args()
+ordered = opt.ordered
+out = opt.dest.resolve()
+seeds = [int(i) for i in opt.seeds.split(",")]
+targets = opt.targets.split(",")
+samples = opt.samples
+precision = opt.precision
+assert seeds and len(set(seeds)) == len(seeds) and all(0 <= s < 2**32 for s in seeds)
+assert (
+    samples > 0
+    and len(set(targets)) == len(targets)
+    and all(name.isalnum() for name in targets)
+)
+base = Path.cwd()
+source = opt.source_v104.resolve() if opt.source_v104 else base / "pristine"
+assert Path(release.__file__).resolve() == source / "runner/predict_rna.py"
+source_digest = (
+    "b1da2799f9307488a7f88108f465a770497411aa0c3c1264a5e17ccaad2ed3c6"
+    if opt.source_v104
+    else "c00821bdc05f1589e320ee2214abaa9c54c270617890b7ceef5ab745a67663b0"
+)
+assert gate.digest(source / "sources.sha256") == source_digest
+for line in (source / "sources.sha256").read_text().splitlines():
+    digest, filename = line.split()
+    assert gate.digest(source / filename) == digest, filename
+checkpoint = base / "release_data/checkpoints/nucleo_post_casp.pt"
+assert gate.digest(checkpoint) == gate.CHECKPOINT_SHA
+out.mkdir()
+inputs = out / "inputs.json"
+paths = {name: opt.inputs / name / "input.json" for name in targets}
+data = []
+lengths: dict[str, int] = {}
+for name, p in paths.items():
+    (job,) = json.loads(p.read_bytes())
+    assert job["name"] == name and set(job) == {"sequences", "name"}
+    assert len(job["sequences"]) in (1, 2)
+    lengths[name] = 0
+    for chain in job["sequences"]:
+        assert set(chain) == {"rnaSequence"}
+        rna = chain["rnaSequence"]
+        assert rna["count"] == 1 and set(rna) == {"sequence", "count"}
+        assert rna["sequence"] and not set(rna["sequence"]) - set("ACGU")
+        lengths[name] += len(rna["sequence"])
+    data.append(job)
+gate.save(inputs, data)
+argv = [
+    "predict_rna.py",
+    "--model_name",
+    "nucleo_post_casp",
+    "--load_checkpoint_dir",
+    str(checkpoint.parent),
+    "--input_json_path",
+    str(inputs),
+    "--dump_dir",
+    str(out / "output"),
+    "--use_wandb",
+    "False",
+    "--load_strict",
+    "True",
+    "--seeds",
+    ",".join(map(str, seeds)),
+    "--sample_diffusion.N_sample",
+    str(samples),
+]
+if precision == "fp32":
+    torch.backends.cudnn.allow_tf32 = False
+    argv += [
+        "--dtype",
+        "fp32",
+        "--enable_tf32",
+        "False",
+        "--triangle_attention",
+        "torch",
+        "--triangle_multiplicative",
+        "torch",
+    ]
+common = dict(
+    source_digest=source_digest,
+    ordered=ordered,
+    runner=gate.digest(Path(release.__file__)),
+    probe=gate.digest(Path(__file__)),
+    checkpoint_sha256=gate.CHECKPOINT_SHA,
+    sources={name: gate.digest(p) for name, p in paths.items()},
+    cudnn_tf32=torch.backends.cudnn.allow_tf32,
+    samples=samples,
+    dtype=precision,
+    cmd=argv,
+    torch=str(torch.__version__),
+)
+seen: dict[tuple[int, str], dict[str, Any]] = {}
+guard = gate.DeviceGuard()
+predict = release.NucleoInferenceRunner.predict
+
+
+def observed(runner: Any, data: Any) -> Any:
+    guard.check()
+    seed, idx = divmod(len(seen), len(targets))
+    seed = seeds[seed]
+    name = targets[idx]
+    assert name == data["sample_name"] and lengths[name] == int(data["N_token"])
+    assert runner.configs.dtype == precision and not runner.configs.inference_dropout
+    assert torch.initial_seed() == seed and torch.cuda.initial_seed() == seed
+    if precision == "fp32":
+        assert not torch.backends.cudnn.allow_tf32
+        assert not torch.backends.cuda.matmul.allow_tf32
+    trace: list[str] = []
+    with ExitStack() as stack:
+        if ordered:
+            trace_release(stack, trace)
+        torch.cuda.synchronize()
+        t0 = time.perf_counter()
+        result = predict(runner, data)
+        torch.cuda.synchronize()
+        elapsed = time.perf_counter() - t0
+    guard.check()
+    if ordered:
+        assert len(trace) == 600 * ((samples + 4) // 5)
+    assert result["coordinate"].shape == (samples, int(data["N_atom"]), 3)
+    path = out / str(seed) / "trace" / name
+    path.mkdir(parents=True)
+    coords = result["coordinate"].detach().cpu().float().numpy()
+    assert np.isfinite(coords).all()
+    with (path / "coords.bin").open("xb") as f:
+        coords.tofile(f)
+    seen[seed, name] = dict(
+        trajectory_sha256=hashlib.sha256("".join(trace).encode()).hexdigest()
+        if ordered
+        else "",
+        coordinates=gate.digest(path / "coords.bin"),
+        prediction_s=elapsed,
+    )
+    print("checked", seed, name, samples, precision, flush=True)
+    return result
+
+
+try:
+    with (
+        patch.object(sys, "argv", argv),
+        patch.object(release.NucleoInferenceRunner, "predict", observed),
+    ):
+        release.run()
+    assert len(seen) == len(seeds) * len(targets)
+    guard.check()
+finally:
+    guard.close()
+    gate.save(out / "guard.json", guard.receipt())
+guard.check()
+for seed in seeds:
+    directory = out / str(seed)
+    results = out / "output"
+    (directory / "output").symlink_to(results, target_is_directory=True)
+    cases = {}
+    for name in targets:
+        pred = results / name / f"seed_{seed}/predictions"
+        names = [
+            f"{kind}sample_{i}.{ext}"
+            for i in range(samples)
+            for kind, ext in [("", "cif"), ("summary_confidence_", "json")]
+        ]
+        files = {k: gate.digest(pred / f"{name}_seed_{seed}_{k}") for k in names}
+        cases[name] = dict(**seen[seed, name], files=files)
+    gate.save(
+        directory / "result.json",
+        dict(**common, status="passed", seed=seed, cases=cases, guard=guard.receipt()),
+    )
+print("Release verification passed", seeds, targets, flush=True)

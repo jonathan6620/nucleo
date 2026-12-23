@@ -1,0 +1,83 @@
+{
+  "seed": 404,
+  "jobs": [
+    "9CFN",
+    "9NAM",
+    "9E75"
+  ],
+  "samples": 5,
+  "controls": {
+    "mixed-trunk": {
+      "native_seconds": 44.6357,
+      "native_binary": "0c42634b8d8bb0eb460de55b1fbda2008c08809f68d212275078cc233d5adc78",
+      "release_default": {
+        "TM": 0.881538667,
+        "mean_rmsd": 2.156541933,
+        "max_rmsd": 10.95377,
+        "matching_ranks": 10,
+        "result_sha256": "eb105e3e26ceb94ee584e50ad974f9ae04b0ad914a186288352d0f51636947ed"
+      },
+      "strict_fp32_reference": {
+        "TM": 0.900690667,
+        "mean_rmsd": 1.839781867,
+        "max_rmsd": 10.838408,
+        "matching_ranks": 10,
+        "result_sha256": "b2c8ff984d704c4f1d351b93d8722c79dbb06bebaea2fbafad53751852aff6cf"
+      }
+    },
+    "mixed-trunk-f32": {
+      "native_seconds": 65.4629,
+      "native_binary": "0c42634b8d8bb0eb460de55b1fbda2008c08809f68d212275078cc233d5adc78",
+      "release_default": {
+        "TM": 0.903259333,
+        "mean_rmsd": 1.845343467,
+        "max_rmsd": 13.698436,
+        "matching_ranks": 9,
+        "result_sha256": "d4fc5c1aff18bb4af8234695db1588b337f8f75e43ebb1fc397b1c239a40f088"
+      },
+      "strict_fp32_reference": {
+        "TM": 0.918252667,
+        "mean_rmsd": 1.667280533,
+        "max_rmsd": 13.616103,
+        "matching_ranks": 9,
+        "result_sha256": "8a7d33372cc336b02a8f2f517bf25134602606522d28a4710146a52f31435f61"
+      }
+    },
+    "tf32": {
+      "native_seconds": 58.9628,
+      "native_binary": "0c42634b8d8bb0eb460de55b1fbda2008c08809f68d212275078cc233d5adc78",
+      "release_default": {
+        "TM": 0.936160667,
+        "mean_rmsd": 1.208323267,
+        "max_rmsd": 6.764497,
+        "matching_ranks": 15,
+        "result_sha256": "0463b171ed6912f6eecb7f39ac37a6ef281bb586a6886ecd087bdde1d99938f9"
+      },
+      "strict_fp32_reference": {
+        "TM": 0.99986,
+        "mean_rmsd": 0.037599,
+        "max_rmsd": 0.18137,
+        "matching_ranks": 15,
+        "result_sha256": "b72368f52cc9328dce72b39964a3bc1d1aeeffacc06960005509d2ab6c0305f9"
+      }
+    },
+    "mixed-diff": {
+      "native_seconds": 37.9546,
+      "native_binary": "0c42634b8d8bb0eb460de55b1fbda2008c08809f68d212275078cc233d5adc78",
+      "release_default": {
+        "TM": 0.937388667,
+        "mean_rmsd": 1.1890534,
+        "max_rmsd": 6.762138,
+        "matching_ranks": 15,
+        "result_sha256": "1fe9c0a97151c17b92098ce1731671dce125978c1f5102404b82b525f075c224"
+      },
+      "strict_fp32_reference": {
+        "TM": 0.998728,
+        "mean_rmsd": 0.0945144,
+        "max_rmsd": 0.960402,
+        "matching_ranks": 15,
+        "result_sha256": "6037706e6ba2bf30d909e29593567fb69bfee6157bbc6e806ad2f91735363037"
+      }
+    }
+  }
+}

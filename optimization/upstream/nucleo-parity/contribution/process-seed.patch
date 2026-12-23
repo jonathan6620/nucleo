@@ -1,0 +1,43 @@
+diff --git a/af3/src/af3.cu b/af3/src/af3.cu
+index a6c0466..cc2bef9 100644
+--- a/af3/src/af3.cu
++++ b/af3/src/af3.cu
+@@ -1445,6 +1445,7 @@ static int foldMain(int argc, char** argv) {
+     const double sigmaMax0 = SAMPLER_SIGMA_MAX, tolerance0 = recycleTolerance; const DiffusionOptions diffusion0 = diffusion;
+     const bool embeddings0 = saveEmbeddings, distogram0 = saveDistogram, secondOrder0 = CHAI_SECOND_ORDER;
+     const std::string msaDraw0 = MSA_DRAW;
++    const bool processSeed = seedGiven;    // an omitted line seed inherits the process --seed ahead of modelSeeds
+     serveJobs(serveDir, "af3", [&](const std::string& input, const std::vector<std::string>& flags) {
+       steps = steps0; recycles = recycles0; samples = samples0; out = "fold.pdb"; SAMPLER_SIGMA_MAX = sigmaMax0;
+       MSA_DRAW = msaDraw0;
+@@ -1484,7 +1485,7 @@ static int foldMain(int argc, char** argv) {
+       if (jobModelDefaults && !applyRunDefaults(family, setR, setS, setSteps, recycles, samples, steps)) return 1;
+       if (!framesDir.empty() && !framesDirReady(framesDir)) return 1;
+       if (jobSeed && !jobSeeds) seedsArg.clear();      // (a job's --seed over the server's --seeds; both on the job: --seeds, as a cold fold has it)
+-      seedGiven = jobSeed; seedNow = jobSeed ? seed : seedArg;
++      seedGiven = processSeed || jobSeed; seedNow = jobSeed ? seed : seedArg;
+       if (!affinityChain.empty() && family != "boltz2") { fprintf(stderr, "--affinity: only boltz2 predicts affinity\n"); return 1; }
+       inputs = {input}; outs = {out};
+       int seg = (int)M.segs.size();
+diff --git a/af3/test_sample_args.py b/af3/test_sample_args.py
+index d4188f8..20c4005 100644
+--- a/af3/test_sample_args.py
++++ b/af3/test_sample_args.py
+@@ -48,6 +48,17 @@ def main():
+         with (work / "good_ranking_scores.csv").open() as f:
+             assert [row["seed"] for row in csv.DictReader(f)] == ["0", "7"]
+ 
++        # The fixture supplies modelSeeds=[1]. A job can override the process
++        # seed but must leave it intact for the next unflagged job.
++        (work / "seeds").write_text(
++            f"first.cif {job}\noverride.cif {job} --seed=7\nagain.cif {job}\n"
++        )
++        subprocess.run([*cmd, "--seed=0", "--samples=2", "--batch=seeds"], cwd=work, check=True, timeout=240)
++        for name, seed in (("first", "0"), ("override", "7"), ("again", "0")):
++            with (work / f"{name}_ranking_scores.csv").open() as f:
++                assert [row["seed"] for row in csv.DictReader(f)] == [seed, seed], name
++        assert (work / "first.cif").read_bytes() == (work / "again.cif").read_bytes()
++
+ 
+ if __name__ == "__main__":
+     main()

@@ -1,0 +1,331 @@
+{
+  "settings": {
+    "native_binary": "3bfda178b82d2010e8a54989997446dc26e3c4cb244b5b2750075c468feee89b",
+    "torch_version": "2.8.0+cu128",
+    "runner": "e4596f5379535c3ad12e7e700cfafbe3442b11baafab5b8bc64cc00c295894c8",
+    "checkpoint": "88a1d8ff7ba7e40632434067745e6cd0446fb154c6deaeb09895a99870d57d51",
+    "samples": 5,
+    "ordered": false,
+    "flags": [
+      "--model=nucleo1",
+      "--defaults",
+      "--steps=200",
+      "--recycles=9",
+      "--samples=5",
+      "--f32"
+    ]
+  },
+  "reference_precision": "fp32",
+  "summary": {
+    "pairs": 10,
+    "jobs": 2,
+    "min_tm": 1.0,
+    "mean_tm": 1.0,
+    "mean_c1p_rmsd": 0.0004951,
+    "max_c1p_rmsd": 0.000508,
+    "worst_rmsd": {
+      "target": "MOL11BAMHIDIMER",
+      "seed": 919,
+      "draw": 4
+    },
+    "matched_ranks": 10,
+    "matched_first": 2,
+    "max_abs_confidence_delta": {
+      "ptm": 2.04e-07,
+      "ptm_rna": 1.7e-07,
+      "iptm": 2.71e-07,
+      "plddt": 9.8192e-05,
+      "has_clash": 0.0,
+      "ranking_score": 1.98e-07
+    },
+    "torch": {
+      "all_tm": 0.519016,
+      "selected_tm": 0.515435,
+      "best_tm": 0.532695,
+      "c1p_rmsd_at_best_tm": 19.99771
+    },
+    "cuda": {
+      "all_tm": 0.519016,
+      "selected_tm": 0.515435,
+      "best_tm": 0.532695,
+      "c1p_rmsd_at_best_tm": 19.9977075
+    }
+  },
+  "agreement": {
+    "tm": true,
+    "c1p": true,
+    "ranks": true,
+    "clash": true,
+    "rank_score": true,
+    "plddt": true,
+    "ptm": true
+  },
+  "receipts": [
+    {
+      "name": "check-dual5-vs-dualRef5-919.json",
+      "sha256": "0c10b1158546d0000d39c44f4ee3e0447fbead93280d8ab6474178f6a3a69443",
+      "original_probe": "5a3e1a626d46be2ab29880a019d1cc50d1a4548ffc2c96e7bd134619753a5f56",
+      "native_s": 109.4517,
+      "min_free_mib": 1878,
+      "maps_checked": 212,
+      "observed_streams": [
+        919,
+        919
+      ]
+    }
+  ],
+  "by_seed": {
+    "919": {
+      "pairs": 10,
+      "jobs": 2,
+      "min_tm": 1.0,
+      "mean_tm": 1.0,
+      "mean_c1p_rmsd": 0.0004951,
+      "max_c1p_rmsd": 0.000508,
+      "worst_rmsd": {
+        "target": "MOL11BAMHIDIMER",
+        "seed": 919,
+        "draw": 4
+      },
+      "matched_ranks": 10,
+      "matched_first": 2,
+      "max_abs_confidence_delta": {
+        "ptm": 2.04e-07,
+        "ptm_rna": 1.7e-07,
+        "iptm": 2.71e-07,
+        "plddt": 9.8192e-05,
+        "has_clash": 0.0,
+        "ranking_score": 1.98e-07
+      },
+      "torch": {
+        "all_tm": 0.519016,
+        "selected_tm": 0.515435,
+        "best_tm": 0.532695,
+        "c1p_rmsd_at_best_tm": 19.99771
+      },
+      "cuda": {
+        "all_tm": 0.519016,
+        "selected_tm": 0.515435,
+        "best_tm": 0.532695,
+        "c1p_rmsd_at_best_tm": 19.9977075
+      }
+    }
+  },
+  "by_target": {
+    "9NA1": {
+      "pairs": 5,
+      "jobs": 1,
+      "min_tm": 1.0,
+      "mean_tm": 1.0,
+      "mean_c1p_rmsd": 0.0004902,
+      "max_c1p_rmsd": 0.000501,
+      "worst_rmsd": {
+        "target": "9NA1",
+        "seed": 919,
+        "draw": 0
+      },
+      "matched_ranks": 5,
+      "matched_first": 1,
+      "max_abs_confidence_delta": {
+        "ptm": 5.8e-08,
+        "ptm_rna": 7.1e-08,
+        "iptm": 1.23e-07,
+        "plddt": 8.431e-06,
+        "has_clash": 0.0,
+        "ranking_score": 8.5e-08
+      },
+      "torch": {
+        "all_tm": 0.772168,
+        "selected_tm": 0.76725,
+        "best_tm": 0.79439,
+        "c1p_rmsd_at_best_tm": 3.128689
+      },
+      "cuda": {
+        "all_tm": 0.772168,
+        "selected_tm": 0.76725,
+        "best_tm": 0.79439,
+        "c1p_rmsd_at_best_tm": 3.128684
+      }
+    },
+    "MOL11BAMHIDIMER": {
+      "pairs": 5,
+      "jobs": 1,
+      "min_tm": 1.0,
+      "mean_tm": 1.0,
+      "mean_c1p_rmsd": 0.0005,
+      "max_c1p_rmsd": 0.000508,
+      "worst_rmsd": {
+        "target": "MOL11BAMHIDIMER",
+        "seed": 919,
+        "draw": 4
+      },
+      "matched_ranks": 5,
+      "matched_first": 1,
+      "max_abs_confidence_delta": {
+        "ptm": 2.04e-07,
+        "ptm_rna": 1.7e-07,
+        "iptm": 2.71e-07,
+        "plddt": 9.8192e-05,
+        "has_clash": 0.0,
+        "ranking_score": 1.98e-07
+      },
+      "torch": {
+        "all_tm": 0.265864,
+        "selected_tm": 0.26362,
+        "best_tm": 0.271,
+        "c1p_rmsd_at_best_tm": 36.866731
+      },
+      "cuda": {
+        "all_tm": 0.265864,
+        "selected_tm": 0.26362,
+        "best_tm": 0.271,
+        "c1p_rmsd_at_best_tm": 36.866731
+      }
+    }
+  },
+  "columns": [
+    "target",
+    "seed",
+    "draw",
+    "rank",
+    "candidate_rank",
+    "tm_to_original",
+    "c1p_rmsd_to_original",
+    "original_tm_to_reference",
+    "native_tm_to_reference",
+    "original_rank_score",
+    "native_rank_score"
+  ],
+  "draws": [
+    [
+      "9NA1",
+      919,
+      0,
+      4,
+      4,
+      1.0,
+      0.000501,
+      0.79439,
+      0.79439,
+      0.7613424062728882,
+      0.761342350521473
+    ],
+    [
+      "9NA1",
+      919,
+      1,
+      3,
+      3,
+      1.0,
+      0.000491,
+      0.76299,
+      0.76299,
+      0.7623609304428101,
+      0.7623610150332404
+    ],
+    [
+      "9NA1",
+      919,
+      2,
+      0,
+      0,
+      1.0,
+      0.000488,
+      0.76725,
+      0.76725,
+      0.7630979418754578,
+      0.7630978778155164
+    ],
+    [
+      "9NA1",
+      919,
+      3,
+      1,
+      1,
+      1.0,
+      0.000473,
+      0.77832,
+      0.77832,
+      0.7630859613418579,
+      0.7630860043294502
+    ],
+    [
+      "9NA1",
+      919,
+      4,
+      2,
+      2,
+      1.0,
+      0.000498,
+      0.75789,
+      0.75789,
+      0.7626346349716187,
+      0.7626346414739436
+    ],
+    [
+      "MOL11BAMHIDIMER",
+      919,
+      0,
+      3,
+      3,
+      1.0,
+      0.000503,
+      0.271,
+      0.271,
+      0.45857930183410645,
+      0.45857910410279323
+    ],
+    [
+      "MOL11BAMHIDIMER",
+      919,
+      1,
+      1,
+      1,
+      1.0,
+      0.000497,
+      0.26811,
+      0.26811,
+      0.4615461230278015,
+      0.4615462746648562
+    ],
+    [
+      "MOL11BAMHIDIMER",
+      919,
+      2,
+      4,
+      4,
+      1.0,
+      0.00049,
+      0.25863,
+      0.25863,
+      0.44927117228507996,
+      0.4492710431842577
+    ],
+    [
+      "MOL11BAMHIDIMER",
+      919,
+      3,
+      2,
+      2,
+      1.0,
+      0.000502,
+      0.26796,
+      0.26796,
+      0.4610453248023987,
+      0.46104527797017786
+    ],
+    [
+      "MOL11BAMHIDIMER",
+      919,
+      4,
+      0,
+      0,
+      1.0,
+      0.000508,
+      0.26362,
+      0.26362,
+      0.4629143476486206,
+      0.4629142779395694
+    ]
+  ]
+}

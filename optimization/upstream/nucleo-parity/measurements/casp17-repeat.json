@@ -1,0 +1,136 @@
+{
+  "dtype": "fp32",
+  "runner": "e4596f5379535c3ad12e7e700cfafbe3442b11baafab5b8bc64cc00c295894c8",
+  "probe": "04a62c3377439e805fa221b55ec8b2dc90c4a7e99fd9c5098cf9fa0774193758",
+  "summary": {
+    "pairs": 10,
+    "identical": 0,
+    "mean_tm": 1.0,
+    "minimum_tm": 1.0,
+    "mean_c1p_rmsd": 9.299999999999999e-06,
+    "max_c1p_rmsd": 1.9e-05,
+    "same_rank": 10
+  },
+  "rows": [
+    {
+      "target": "R2454",
+      "seed": 101,
+      "draw": 0,
+      "rank": [
+        2,
+        2
+      ],
+      "same": false,
+      "tm": 1.0,
+      "rmsd": 1.4e-05
+    },
+    {
+      "target": "R2454",
+      "seed": 101,
+      "draw": 1,
+      "rank": [
+        4,
+        4
+      ],
+      "same": false,
+      "tm": 1.0,
+      "rmsd": 7e-06
+    },
+    {
+      "target": "R2454",
+      "seed": 101,
+      "draw": 2,
+      "rank": [
+        1,
+        1
+      ],
+      "same": false,
+      "tm": 1.0,
+      "rmsd": 5e-06
+    },
+    {
+      "target": "R2454",
+      "seed": 101,
+      "draw": 3,
+      "rank": [
+        0,
+        0
+      ],
+      "same": false,
+      "tm": 1.0,
+      "rmsd": 5e-06
+    },
+    {
+      "target": "R2454",
+      "seed": 101,
+      "draw": 4,
+      "rank": [
+        3,
+        3
+      ],
+      "same": false,
+      "tm": 1.0,
+      "rmsd": 5e-06
+    },
+    {
+      "target": "R2452",
+      "seed": 101,
+      "draw": 0,
+      "rank": [
+        4,
+        4
+      ],
+      "same": false,
+      "tm": 1.0,
+      "rmsd": 1.4e-05
+    },
+    {
+      "target": "R2452",
+      "seed": 101,
+      "draw": 1,
+      "rank": [
+        0,
+        0
+      ],
+      "same": false,
+      "tm": 1.0,
+      "rmsd": 1.9e-05
+    },
+    {
+      "target": "R2452",
+      "seed": 101,
+      "draw": 2,
+      "rank": [
+        3,
+        3
+      ],
+      "same": false,
+      "tm": 1.0,
+      "rmsd": 1e-05
+    },
+    {
+      "target": "R2452",
+      "seed": 101,
+      "draw": 3,
+      "rank": [
+        2,
+        2
+      ],
+      "same": false,
+      "tm": 1.0,
+      "rmsd": 5e-06
+    },
+    {
+      "target": "R2452",
+      "seed": 101,
+      "draw": 4,
+      "rank": [
+        1,
+        1
+      ],
+      "same": false,
+      "tm": 1.0,
+      "rmsd": 9e-06
+    }
+  ]
+}

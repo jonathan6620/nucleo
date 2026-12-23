@@ -1,0 +1,32 @@
+{
+  "binary": "3bfda178b82d2010e8a54989997446dc26e3c4cb244b5b2750075c468feee89b",
+  "settings": [
+    "--model=nucleo1",
+    "--defaults",
+    "--steps=200",
+    "--recycles=9",
+    "--samples=5",
+    "--seed=404",
+    "--f32"
+  ],
+  "orders": [
+    [
+      "9CFN",
+      "9NAM",
+      "9E75"
+    ],
+    [
+      "9E75",
+      "9NAM",
+      "9CFN"
+    ]
+  ],
+  "files": 57,
+  "structures": 15,
+  "changed": [],
+  "minimum_free_mib": 2366,
+  "samples_of_loaded_libraries": [
+    157,
+    158
+  ]
+}

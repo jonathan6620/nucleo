@@ -1,0 +1,22 @@
+--- a/af3/src/af3.cu
++++ b/af3/src/af3.cu
+@@ -161,8 +161,19 @@
+   { bool f32 = false;
+     for (int i = 2; i < argc; ++i) f32 |= !strcmp(argv[i], "--f32");
+     if (!f32) fast = DIFF_HALF = ATOM_HALF = CONF_HALF = F32_TF32 = true; }
++  std::string mode;
++  for (int i=2; i<argc; ++i) if (!strncmp(argv[i], "--probe-precision=",18)) mode=argv[i]+18;
++  if (!mode.empty()) {
++    if (mode=="tf32") { fast = DIFF_HALF = ATOM_HALF = CONF_HALF = false; F32_TF32 = true; }
++    else if (mode=="mixed-trunk") {fast = F32_TF32 = true; DIFF_HALF = ATOM_HALF = CONF_HALF = false; }
++    else if (mode=="mixed-trunk-f32") {fast = true; F32_TF32 = DIFF_HALF = ATOM_HALF = CONF_HALF = false; }
++    else if (mode=="mixed-diff") {fast = F32_TF32 = CONF_HALF = false; DIFF_HALF = ATOM_HALF = true; }
++    else return 1;
++    printf("Precision diagnostic %s\n", mode.c_str());
++  }
+   for (int i = 2; i < argc; ++i) {
+     if (!strcmp(argv[i], "--f32")) {}   // (above)
++    else if (!strncmp(argv[i], "--probe-precision=",18)) {}
+     else if (!strcmp(argv[i], "--stages")) STAGES = true;
+     else if (!strcmp(argv[i], "--fold")) {}    // (accepted: every fold folds - the worker, the gates and the standalone pass it)
+     else if (!strcmp(argv[i], "--profile")) profile = true;

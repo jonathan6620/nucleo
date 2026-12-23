@@ -1,0 +1,196 @@
+{
+  "dtype": "bf16",
+  "runner": "e4596f5379535c3ad12e7e700cfafbe3442b11baafab5b8bc64cc00c295894c8",
+  "probe": "ca6a4c714ff03e8ae0bafb384704671b921782353c6b38a857b64212ca806a10",
+  "summary": {
+    "pairs": 15,
+    "identical": 0,
+    "mean_tm": 0.9709713333333333,
+    "minimum_tm": 0.65014,
+    "mean_c1p_rmsd": 0.8358970666666666,
+    "max_c1p_rmsd": 8.974419,
+    "same_rank": 13
+  },
+  "rows": [
+    {
+      "target": "9CFN",
+      "seed": 404,
+      "draw": 0,
+      "rank": [
+        1,
+        1
+      ],
+      "same": false,
+      "tm": 0.9983,
+      "rmsd": 0.086479
+    },
+    {
+      "target": "9CFN",
+      "seed": 404,
+      "draw": 1,
+      "rank": [
+        2,
+        2
+      ],
+      "same": false,
+      "tm": 0.99947,
+      "rmsd": 0.048036
+    },
+    {
+      "target": "9CFN",
+      "seed": 404,
+      "draw": 2,
+      "rank": [
+        4,
+        4
+      ],
+      "same": false,
+      "tm": 0.99921,
+      "rmsd": 0.058735
+    },
+    {
+      "target": "9CFN",
+      "seed": 404,
+      "draw": 3,
+      "rank": [
+        0,
+        0
+      ],
+      "same": false,
+      "tm": 0.99729,
+      "rmsd": 0.110755
+    },
+    {
+      "target": "9CFN",
+      "seed": 404,
+      "draw": 4,
+      "rank": [
+        3,
+        3
+      ],
+      "same": false,
+      "tm": 0.99993,
+      "rmsd": 0.016866
+    },
+    {
+      "target": "9NAM",
+      "seed": 404,
+      "draw": 0,
+      "rank": [
+        3,
+        3
+      ],
+      "same": false,
+      "tm": 0.99487,
+      "rmsd": 0.31163
+    },
+    {
+      "target": "9NAM",
+      "seed": 404,
+      "draw": 1,
+      "rank": [
+        0,
+        0
+      ],
+      "same": false,
+      "tm": 0.99997,
+      "rmsd": 0.02189
+    },
+    {
+      "target": "9NAM",
+      "seed": 404,
+      "draw": 2,
+      "rank": [
+        4,
+        4
+      ],
+      "same": false,
+      "tm": 0.99997,
+      "rmsd": 0.024737
+    },
+    {
+      "target": "9NAM",
+      "seed": 404,
+      "draw": 3,
+      "rank": [
+        2,
+        2
+      ],
+      "same": false,
+      "tm": 0.99991,
+      "rmsd": 0.041021
+    },
+    {
+      "target": "9NAM",
+      "seed": 404,
+      "draw": 4,
+      "rank": [
+        1,
+        1
+      ],
+      "same": false,
+      "tm": 0.99995,
+      "rmsd": 0.029484
+    },
+    {
+      "target": "9E75",
+      "seed": 404,
+      "draw": 0,
+      "rank": [
+        0,
+        0
+      ],
+      "same": false,
+      "tm": 0.99004,
+      "rmsd": 0.591531
+    },
+    {
+      "target": "9E75",
+      "seed": 404,
+      "draw": 1,
+      "rank": [
+        1,
+        1
+      ],
+      "same": false,
+      "tm": 0.95208,
+      "rmsd": 1.26804
+    },
+    {
+      "target": "9E75",
+      "seed": 404,
+      "draw": 2,
+      "rank": [
+        3,
+        2
+      ],
+      "same": false,
+      "tm": 0.99259,
+      "rmsd": 0.450693
+    },
+    {
+      "target": "9E75",
+      "seed": 404,
+      "draw": 3,
+      "rank": [
+        2,
+        3
+      ],
+      "same": false,
+      "tm": 0.65014,
+      "rmsd": 8.974419
+    },
+    {
+      "target": "9E75",
+      "seed": 404,
+      "draw": 4,
+      "rank": [
+        4,
+        4
+      ],
+      "same": false,
+      "tm": 0.99085,
+      "rmsd": 0.50414
+    }
+  ]
+}

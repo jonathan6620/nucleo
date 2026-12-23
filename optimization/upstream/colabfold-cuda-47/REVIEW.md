@@ -1,6 +1,6 @@
 # Review notes for the CUDA Nucleo port
 
-The [four commits](https://github.com/jonathan6620/colabfold-cuda/tree/nucleo1-dell-optimizations)
+The [four commits](https://github.com/jonathan6620/colabfold-cuda/compare/c1ee8959655e0fb8b62eeb3c187b1f1b6ef8f85e...a7f89bba789f2253fe94c6c62d4ea469a11970a7)
 apply to `c1ee895` with its own `4f98b39` C++ pin. I repeated the
 kernel and output checks on this rebase. The timings below identify
 the original revisions used for each comparison.

@@ -1,0 +1,1005 @@
+{
+  "summary": {
+    "pairs": 120,
+    "atoms": 351470,
+    "max_rmsd": 0.010235,
+    "max_abs_b_delta": 0.03001
+  },
+  "runs": [
+    {
+      "pairs_sha256": "67714cc22f4a6ade0147708c427d4e4a62154a3888b97887b57c88c20b2474a7",
+      "rows": [
+        {
+          "target": "9CFN",
+          "seed": 404,
+          "draw": 0,
+          "atoms": 1262,
+          "rmsd": 0.000496,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9CFN",
+          "seed": 404,
+          "draw": 1,
+          "atoms": 1262,
+          "rmsd": 0.0005,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9CFN",
+          "seed": 404,
+          "draw": 2,
+          "atoms": 1262,
+          "rmsd": 0.000498,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9CFN",
+          "seed": 404,
+          "draw": 3,
+          "atoms": 1262,
+          "rmsd": 0.000501,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9CFN",
+          "seed": 404,
+          "draw": 4,
+          "atoms": 1262,
+          "rmsd": 0.000522,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NAM",
+          "seed": 404,
+          "draw": 0,
+          "atoms": 2756,
+          "rmsd": 0.000499,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NAM",
+          "seed": 404,
+          "draw": 1,
+          "atoms": 2756,
+          "rmsd": 0.000501,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NAM",
+          "seed": 404,
+          "draw": 2,
+          "atoms": 2756,
+          "rmsd": 0.000497,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NAM",
+          "seed": 404,
+          "draw": 3,
+          "atoms": 2756,
+          "rmsd": 0.000497,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NAM",
+          "seed": 404,
+          "draw": 4,
+          "atoms": 2756,
+          "rmsd": 0.0005,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E75",
+          "seed": 404,
+          "draw": 0,
+          "atoms": 3556,
+          "rmsd": 0.000506,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E75",
+          "seed": 404,
+          "draw": 1,
+          "atoms": 3556,
+          "rmsd": 0.000515,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E75",
+          "seed": 404,
+          "draw": 2,
+          "atoms": 3556,
+          "rmsd": 0.000552,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E75",
+          "seed": 404,
+          "draw": 3,
+          "atoms": 3556,
+          "rmsd": 0.000508,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E75",
+          "seed": 404,
+          "draw": 4,
+          "atoms": 3556,
+          "rmsd": 0.000498,
+          "max_abs_b_delta": 0.01
+        }
+      ]
+    },
+    {
+      "pairs_sha256": "d7378532089b7642ee351aa8e00cae8ade2dcc8027fc2b42706b345508d838d6",
+      "rows": [
+        {
+          "target": "9CFN",
+          "seed": 405,
+          "draw": 0,
+          "atoms": 1262,
+          "rmsd": 0.000502,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9CFN",
+          "seed": 405,
+          "draw": 1,
+          "atoms": 1262,
+          "rmsd": 0.000502,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9CFN",
+          "seed": 405,
+          "draw": 2,
+          "atoms": 1262,
+          "rmsd": 0.000504,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9CFN",
+          "seed": 405,
+          "draw": 3,
+          "atoms": 1262,
+          "rmsd": 0.000503,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9CFN",
+          "seed": 405,
+          "draw": 4,
+          "atoms": 1262,
+          "rmsd": 0.000501,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NAM",
+          "seed": 405,
+          "draw": 0,
+          "atoms": 2756,
+          "rmsd": 0.000506,
+          "max_abs_b_delta": 0.00999
+        },
+        {
+          "target": "9NAM",
+          "seed": 405,
+          "draw": 1,
+          "atoms": 2756,
+          "rmsd": 0.0005,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NAM",
+          "seed": 405,
+          "draw": 2,
+          "atoms": 2756,
+          "rmsd": 0.000495,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NAM",
+          "seed": 405,
+          "draw": 3,
+          "atoms": 2756,
+          "rmsd": 0.000502,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NAM",
+          "seed": 405,
+          "draw": 4,
+          "atoms": 2756,
+          "rmsd": 0.0005,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E75",
+          "seed": 405,
+          "draw": 0,
+          "atoms": 3556,
+          "rmsd": 0.000505,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E75",
+          "seed": 405,
+          "draw": 1,
+          "atoms": 3556,
+          "rmsd": 0.000499,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E75",
+          "seed": 405,
+          "draw": 2,
+          "atoms": 3556,
+          "rmsd": 0.000501,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E75",
+          "seed": 405,
+          "draw": 3,
+          "atoms": 3556,
+          "rmsd": 0.000532,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E75",
+          "seed": 405,
+          "draw": 4,
+          "atoms": 3556,
+          "rmsd": 0.000599,
+          "max_abs_b_delta": 0.01
+        }
+      ]
+    },
+    {
+      "pairs_sha256": "a753c9ed7ab2c39745e0fd555439a35db9fecd7d132dd73be17386e11ccac68a",
+      "rows": [
+        {
+          "target": "9CFN",
+          "seed": 406,
+          "draw": 0,
+          "atoms": 1262,
+          "rmsd": 0.000499,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9CFN",
+          "seed": 406,
+          "draw": 1,
+          "atoms": 1262,
+          "rmsd": 0.000498,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9CFN",
+          "seed": 406,
+          "draw": 2,
+          "atoms": 1262,
+          "rmsd": 0.000503,
+          "max_abs_b_delta": 0.0
+        },
+        {
+          "target": "9CFN",
+          "seed": 406,
+          "draw": 3,
+          "atoms": 1262,
+          "rmsd": 0.000498,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9CFN",
+          "seed": 406,
+          "draw": 4,
+          "atoms": 1262,
+          "rmsd": 0.000586,
+          "max_abs_b_delta": 0.02
+        },
+        {
+          "target": "9NAM",
+          "seed": 406,
+          "draw": 0,
+          "atoms": 2756,
+          "rmsd": 0.000498,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NAM",
+          "seed": 406,
+          "draw": 1,
+          "atoms": 2756,
+          "rmsd": 0.0005,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NAM",
+          "seed": 406,
+          "draw": 2,
+          "atoms": 2756,
+          "rmsd": 0.000499,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NAM",
+          "seed": 406,
+          "draw": 3,
+          "atoms": 2756,
+          "rmsd": 0.0005,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NAM",
+          "seed": 406,
+          "draw": 4,
+          "atoms": 2756,
+          "rmsd": 0.000498,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E75",
+          "seed": 406,
+          "draw": 0,
+          "atoms": 3556,
+          "rmsd": 0.000583,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E75",
+          "seed": 406,
+          "draw": 1,
+          "atoms": 3556,
+          "rmsd": 0.000501,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E75",
+          "seed": 406,
+          "draw": 2,
+          "atoms": 3556,
+          "rmsd": 0.000591,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E75",
+          "seed": 406,
+          "draw": 3,
+          "atoms": 3556,
+          "rmsd": 0.000506,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E75",
+          "seed": 406,
+          "draw": 4,
+          "atoms": 3556,
+          "rmsd": 0.000505,
+          "max_abs_b_delta": 0.01
+        }
+      ]
+    },
+    {
+      "pairs_sha256": "c6aab8093bc79a84ca74ed4a4e2431379d13037398bb25702f6bd2c47bc7bd80",
+      "rows": [
+        {
+          "target": "9CFN",
+          "seed": 407,
+          "draw": 0,
+          "atoms": 1262,
+          "rmsd": 0.000496,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9CFN",
+          "seed": 407,
+          "draw": 1,
+          "atoms": 1262,
+          "rmsd": 0.000504,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9CFN",
+          "seed": 407,
+          "draw": 2,
+          "atoms": 1262,
+          "rmsd": 0.000502,
+          "max_abs_b_delta": 0.0
+        },
+        {
+          "target": "9CFN",
+          "seed": 407,
+          "draw": 3,
+          "atoms": 1262,
+          "rmsd": 0.000502,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9CFN",
+          "seed": 407,
+          "draw": 4,
+          "atoms": 1262,
+          "rmsd": 0.000503,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NAM",
+          "seed": 407,
+          "draw": 0,
+          "atoms": 2756,
+          "rmsd": 0.000496,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NAM",
+          "seed": 407,
+          "draw": 1,
+          "atoms": 2756,
+          "rmsd": 0.000499,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NAM",
+          "seed": 407,
+          "draw": 2,
+          "atoms": 2756,
+          "rmsd": 0.000498,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NAM",
+          "seed": 407,
+          "draw": 3,
+          "atoms": 2756,
+          "rmsd": 0.000498,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NAM",
+          "seed": 407,
+          "draw": 4,
+          "atoms": 2756,
+          "rmsd": 0.000501,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E75",
+          "seed": 407,
+          "draw": 0,
+          "atoms": 3556,
+          "rmsd": 0.000514,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E75",
+          "seed": 407,
+          "draw": 1,
+          "atoms": 3556,
+          "rmsd": 0.000543,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E75",
+          "seed": 407,
+          "draw": 2,
+          "atoms": 3556,
+          "rmsd": 0.0005,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E75",
+          "seed": 407,
+          "draw": 3,
+          "atoms": 3556,
+          "rmsd": 0.000583,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E75",
+          "seed": 407,
+          "draw": 4,
+          "atoms": 3556,
+          "rmsd": 0.00897,
+          "max_abs_b_delta": 0.02
+        }
+      ]
+    },
+    {
+      "pairs_sha256": "c4c3d6a2b9b13a08f87769f212d9156dc408f9c7c86bb828dd57c90023402b0a",
+      "rows": [
+        {
+          "target": "9CFN",
+          "seed": 408,
+          "draw": 0,
+          "atoms": 1262,
+          "rmsd": 0.000499,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9CFN",
+          "seed": 408,
+          "draw": 1,
+          "atoms": 1262,
+          "rmsd": 0.00286,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9CFN",
+          "seed": 408,
+          "draw": 2,
+          "atoms": 1262,
+          "rmsd": 0.000891,
+          "max_abs_b_delta": 0.03001
+        },
+        {
+          "target": "9CFN",
+          "seed": 408,
+          "draw": 3,
+          "atoms": 1262,
+          "rmsd": 0.000499,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9CFN",
+          "seed": 408,
+          "draw": 4,
+          "atoms": 1262,
+          "rmsd": 0.000503,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NAM",
+          "seed": 408,
+          "draw": 0,
+          "atoms": 2756,
+          "rmsd": 0.000502,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NAM",
+          "seed": 408,
+          "draw": 1,
+          "atoms": 2756,
+          "rmsd": 0.000503,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NAM",
+          "seed": 408,
+          "draw": 2,
+          "atoms": 2756,
+          "rmsd": 0.000764,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NAM",
+          "seed": 408,
+          "draw": 3,
+          "atoms": 2756,
+          "rmsd": 0.0005,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NAM",
+          "seed": 408,
+          "draw": 4,
+          "atoms": 2756,
+          "rmsd": 0.000504,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E75",
+          "seed": 408,
+          "draw": 0,
+          "atoms": 3556,
+          "rmsd": 0.001284,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E75",
+          "seed": 408,
+          "draw": 1,
+          "atoms": 3556,
+          "rmsd": 0.000502,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E75",
+          "seed": 408,
+          "draw": 2,
+          "atoms": 3556,
+          "rmsd": 0.000506,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E75",
+          "seed": 408,
+          "draw": 3,
+          "atoms": 3556,
+          "rmsd": 0.000501,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E75",
+          "seed": 408,
+          "draw": 4,
+          "atoms": 3556,
+          "rmsd": 0.000516,
+          "max_abs_b_delta": 0.01
+        }
+      ]
+    },
+    {
+      "pairs_sha256": "0c10b1158546d0000d39c44f4ee3e0447fbead93280d8ab6474178f6a3a69443",
+      "rows": [
+        {
+          "target": "9NA1",
+          "seed": 919,
+          "draw": 0,
+          "atoms": 4216,
+          "rmsd": 0.000497,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NA1",
+          "seed": 919,
+          "draw": 1,
+          "atoms": 4216,
+          "rmsd": 0.000501,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NA1",
+          "seed": 919,
+          "draw": 2,
+          "atoms": 4216,
+          "rmsd": 0.0005,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NA1",
+          "seed": 919,
+          "draw": 3,
+          "atoms": 4216,
+          "rmsd": 0.0005,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9NA1",
+          "seed": 919,
+          "draw": 4,
+          "atoms": 4216,
+          "rmsd": 0.000502,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "MOL11BAMHIDIMER",
+          "seed": 919,
+          "draw": 0,
+          "atoms": 4512,
+          "rmsd": 0.000506,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "MOL11BAMHIDIMER",
+          "seed": 919,
+          "draw": 1,
+          "atoms": 4512,
+          "rmsd": 0.0005,
+          "max_abs_b_delta": 0.02
+        },
+        {
+          "target": "MOL11BAMHIDIMER",
+          "seed": 919,
+          "draw": 2,
+          "atoms": 4512,
+          "rmsd": 0.000502,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "MOL11BAMHIDIMER",
+          "seed": 919,
+          "draw": 3,
+          "atoms": 4512,
+          "rmsd": 0.000504,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "MOL11BAMHIDIMER",
+          "seed": 919,
+          "draw": 4,
+          "atoms": 4512,
+          "rmsd": 0.000498,
+          "max_abs_b_delta": 0.01
+        }
+      ]
+    },
+    {
+      "pairs_sha256": "93cdfc96d4531e1e42733e62abede05012202b8ca6f478b79a3eaeba189a9450",
+      "rows": [
+        {
+          "target": "MOL9",
+          "seed": 101,
+          "draw": 0,
+          "atoms": 2148,
+          "rmsd": 0.000502,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "MOL9",
+          "seed": 101,
+          "draw": 1,
+          "atoms": 2148,
+          "rmsd": 0.000502,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "MOL9",
+          "seed": 101,
+          "draw": 2,
+          "atoms": 2148,
+          "rmsd": 0.000498,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "MOL9",
+          "seed": 101,
+          "draw": 3,
+          "atoms": 2148,
+          "rmsd": 0.000502,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "MOL9",
+          "seed": 101,
+          "draw": 4,
+          "atoms": 2148,
+          "rmsd": 0.000496,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "MOL13",
+          "seed": 101,
+          "draw": 0,
+          "atoms": 2129,
+          "rmsd": 0.000496,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "MOL13",
+          "seed": 101,
+          "draw": 1,
+          "atoms": 2129,
+          "rmsd": 0.000501,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "MOL13",
+          "seed": 101,
+          "draw": 2,
+          "atoms": 2129,
+          "rmsd": 0.000503,
+          "max_abs_b_delta": 0.0
+        },
+        {
+          "target": "MOL13",
+          "seed": 101,
+          "draw": 3,
+          "atoms": 2129,
+          "rmsd": 0.000497,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "MOL13",
+          "seed": 101,
+          "draw": 4,
+          "atoms": 2129,
+          "rmsd": 0.000497,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "MOL14",
+          "seed": 101,
+          "draw": 0,
+          "atoms": 2153,
+          "rmsd": 0.000504,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "MOL14",
+          "seed": 101,
+          "draw": 1,
+          "atoms": 2153,
+          "rmsd": 0.000503,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "MOL14",
+          "seed": 101,
+          "draw": 2,
+          "atoms": 2153,
+          "rmsd": 0.000503,
+          "max_abs_b_delta": 0.0
+        },
+        {
+          "target": "MOL14",
+          "seed": 101,
+          "draw": 3,
+          "atoms": 2153,
+          "rmsd": 0.000503,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "MOL14",
+          "seed": 101,
+          "draw": 4,
+          "atoms": 2153,
+          "rmsd": 0.000503,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E9Q",
+          "seed": 101,
+          "draw": 0,
+          "atoms": 2155,
+          "rmsd": 0.000497,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E9Q",
+          "seed": 101,
+          "draw": 1,
+          "atoms": 2155,
+          "rmsd": 0.000504,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E9Q",
+          "seed": 101,
+          "draw": 2,
+          "atoms": 2155,
+          "rmsd": 0.000503,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E9Q",
+          "seed": 101,
+          "draw": 3,
+          "atoms": 2155,
+          "rmsd": 0.000506,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E9Q",
+          "seed": 101,
+          "draw": 4,
+          "atoms": 2155,
+          "rmsd": 0.000503,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "TC19Z",
+          "seed": 101,
+          "draw": 0,
+          "atoms": 4227,
+          "rmsd": 0.000511,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "TC19Z",
+          "seed": 101,
+          "draw": 1,
+          "atoms": 4227,
+          "rmsd": 0.00093,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "TC19Z",
+          "seed": 101,
+          "draw": 2,
+          "atoms": 4227,
+          "rmsd": 0.000505,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "TC19Z",
+          "seed": 101,
+          "draw": 3,
+          "atoms": 4227,
+          "rmsd": 0.000533,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "TC19Z",
+          "seed": 101,
+          "draw": 4,
+          "atoms": 4227,
+          "rmsd": 0.000498,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9K9J",
+          "seed": 101,
+          "draw": 0,
+          "atoms": 5397,
+          "rmsd": 0.0005,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9K9J",
+          "seed": 101,
+          "draw": 1,
+          "atoms": 5397,
+          "rmsd": 0.000502,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9K9J",
+          "seed": 101,
+          "draw": 2,
+          "atoms": 5397,
+          "rmsd": 0.000501,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9K9J",
+          "seed": 101,
+          "draw": 3,
+          "atoms": 5397,
+          "rmsd": 0.0005,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9K9J",
+          "seed": 101,
+          "draw": 4,
+          "atoms": 5397,
+          "rmsd": 0.000498,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E74",
+          "seed": 101,
+          "draw": 0,
+          "atoms": 5487,
+          "rmsd": 0.000634,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E74",
+          "seed": 101,
+          "draw": 1,
+          "atoms": 5487,
+          "rmsd": 0.000968,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E74",
+          "seed": 101,
+          "draw": 2,
+          "atoms": 5487,
+          "rmsd": 0.010235,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E74",
+          "seed": 101,
+          "draw": 3,
+          "atoms": 5487,
+          "rmsd": 0.000822,
+          "max_abs_b_delta": 0.01
+        },
+        {
+          "target": "9E74",
+          "seed": 101,
+          "draw": 4,
+          "atoms": 5487,
+          "rmsd": 0.001003,
+          "max_abs_b_delta": 0.01
+        }
+      ]
+    }
+  ]
+}

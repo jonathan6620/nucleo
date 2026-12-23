@@ -1,0 +1,178 @@
+{
+  "binary": "3bfda178b82d2010e8a54989997446dc26e3c4cb244b5b2750075c468feee89b",
+  "release": "e4596f5379535c3ad12e7e700cfafbe3442b11baafab5b8bc64cc00c295894c8",
+  "seed": 919,
+  "compared_predictions": [
+    {
+      "target": "9NA1",
+      "rank": 4,
+      "draw": 0,
+      "chains": [
+        [
+          "A",
+          "A"
+        ],
+        [
+          "B",
+          "B"
+        ]
+      ],
+      "tm": 1.0,
+      "rmsd": 0.000501
+    },
+    {
+      "target": "9NA1",
+      "rank": 3,
+      "draw": 1,
+      "chains": [
+        [
+          "A",
+          "A"
+        ],
+        [
+          "B",
+          "B"
+        ]
+      ],
+      "tm": 1.0,
+      "rmsd": 0.000491
+    },
+    {
+      "target": "9NA1",
+      "rank": 0,
+      "draw": 2,
+      "chains": [
+        [
+          "A",
+          "A"
+        ],
+        [
+          "B",
+          "B"
+        ]
+      ],
+      "tm": 1.0,
+      "rmsd": 0.000488
+    },
+    {
+      "target": "9NA1",
+      "rank": 1,
+      "draw": 3,
+      "chains": [
+        [
+          "A",
+          "A"
+        ],
+        [
+          "B",
+          "B"
+        ]
+      ],
+      "tm": 1.0,
+      "rmsd": 0.000473
+    },
+    {
+      "target": "9NA1",
+      "rank": 2,
+      "draw": 4,
+      "chains": [
+        [
+          "A",
+          "A"
+        ],
+        [
+          "B",
+          "B"
+        ]
+      ],
+      "tm": 1.0,
+      "rmsd": 0.000498
+    },
+    {
+      "target": "MOL11BAMHIDIMER",
+      "rank": 3,
+      "draw": 0,
+      "chains": [
+        [
+          "A",
+          "A"
+        ],
+        [
+          "B",
+          "B"
+        ]
+      ],
+      "tm": 1.0,
+      "rmsd": 0.000503
+    },
+    {
+      "target": "MOL11BAMHIDIMER",
+      "rank": 1,
+      "draw": 1,
+      "chains": [
+        [
+          "A",
+          "A"
+        ],
+        [
+          "B",
+          "B"
+        ]
+      ],
+      "tm": 1.0,
+      "rmsd": 0.000497
+    },
+    {
+      "target": "MOL11BAMHIDIMER",
+      "rank": 4,
+      "draw": 2,
+      "chains": [
+        [
+          "A",
+          "A"
+        ],
+        [
+          "B",
+          "B"
+        ]
+      ],
+      "tm": 1.0,
+      "rmsd": 0.00049
+    },
+    {
+      "target": "MOL11BAMHIDIMER",
+      "rank": 2,
+      "draw": 3,
+      "chains": [
+        [
+          "A",
+          "A"
+        ],
+        [
+          "B",
+          "B"
+        ]
+      ],
+      "tm": 1.0,
+      "rmsd": 0.000502
+    },
+    {
+      "target": "MOL11BAMHIDIMER",
+      "rank": 0,
+      "draw": 4,
+      "chains": [
+        [
+          "A",
+          "A"
+        ],
+        [
+          "B",
+          "B"
+        ]
+      ],
+      "tm": 1.0,
+      "rmsd": 0.000508
+    }
+  ],
+  "repeated_files": 10
+}

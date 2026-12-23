@@ -1,0 +1,9 @@
+[project]
+name = "nucleo-native-inference"
+version = "0.1.0"
+description = "Native Nucleo RNA inference tools for ColabFold CUDA"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.uv]
+package = false
