@@ -10,18 +10,35 @@ onto `8ac497b`. The CUDA port at
 [`35b3a59`](https://github.com/sokrypton/colabfold-cuda/commit/35b3a5955aec056e04c5740c1f5dd07aaaf0997f)
 uses the C++ pin
 [`9b1a7b0`](https://github.com/sokrypton/colabfold-cpp/commit/9b1a7b05baa8e2419dfb9888db8b627d9eb264e9).
-The fork changes below are separate. Both patches apply independently
-to that CUDA revision and preserve its C++ pin.
+The [C++ author’s reply](https://github.com/sokrypton/colabfold-cpp/pull/24#issuecomment-7985709829)
+explains how the port incorporated [our earlier review](https://github.com/sokrypton/colabfold-cpp/pull/24#issuecomment-7984134248).
+That pin already [rejects unsupported templates before search](https://github.com/sokrypton/colabfold-cpp/blob/9b1a7b05baa8e2419dfb9888db8b627d9eb264e9/featurise/af3_export.h#L976)
+and [tests the 447-column layout and distinct chain policies](https://github.com/sokrypton/colabfold-cpp/blob/9b1a7b05baa8e2419dfb9888db8b627d9eb264e9/featurise/nucleo1_msa_test.cpp#L155-L169).
+Skip the historical C++ patches when building this revision.
+The two CUDA patches below apply independently and preserve its C++ pin.
 
 | Patch | Review scope |
 |---|---|
 | [parity.patch](pr47/parity.patch) | PyTorch-free offline converter, native RNA conformers and seeded sampling, Nucleo defaults, ranking and regression tests |
 | [performance.patch](pr47/performance.patch) | Four [profiling and kernel changes](../../colabfold-cuda-47/REVIEW.md) with their own tests |
 
-The [Dell check with only the parity patch](../measurements/casp17-pr47-parity.json)
-reproduced all ten original FP32 ranks on R2454 and R2452. Minimum TM
-was 1.00000. The historical submissions still differ. The [evaluation
-guide](../casp17/README.md) explains both checks.
+With the same weights, seed and cached release outputs, the
+[unmodified PR](../measurements/casp17-pr47-stock.json) reproduced one
+of ten original FP32 ranks on R2454 and R2452. With [only the parity
+patch](../measurements/casp17-pr47-parity.json), all ten matched and
+minimum TM was 1.00000. The historical submissions still differ. The
+[evaluation guide](../casp17/README.md) explains both checks.
+
+| CUDA build | R2454 matched ranks | R2452 matched ranks | Maximum C1′ RMSD to the original, Å |
+|---|---:|---:|---:|
+| `35b3a59` | 0/5 | 1/5 | 4.502609 |
+| `35b3a59` with `parity.patch` | 5/5 | 5/5 | 0.000525 |
+
+The test uses the same bare inputs, post-CASP checkpoint, seed 101,
+five samples, ten trunk passes and 200 diffusion steps. It checks each
+draw before ranking. The rank count records how often the same draw
+gets the same rank. The pair of results is a check of seeded sampling
+and ranking. It cannot establish accuracy against experimental structures.
 
 Start at the Nucleo repo root. Set `cuda` to an existing ColabFold CUDA
 clone. The commands create a disposable checkout for testing. To try
@@ -57,6 +74,29 @@ git apply --check --index "$review/pr47/performance.patch"
 git apply --index "$review/pr47/performance.patch"
 git diff --cached --check
 bash build.sh af3
+```
+
+### Verify the C++ review changes
+
+In the disposable checkout above, the following four checks passed on
+23 December 2026 with the unmodified C++ pin `9b1a7b0`. The template
+test binds a local HTTP stub and asserts that it receives zero requests.
+The C++ test also checks the input width and the entity policies.
+
+```bash
+(
+  cd "$work/pr47/cpp/featurise"
+  export TMPDIR
+  TMPDIR=$(mktemp -d)
+  export LOCALFOLD_TEST_NATIVE="$TMPDIR/featurise"
+  c++ -std=c++17 -O2 -ffp-contract=off -pthread nucleo1_msa_test.cpp -o "$TMPDIR/nucleo1_msa_test"
+  "$TMPDIR/nucleo1_msa_test"
+  c++ -std=c++17 -O2 -ffp-contract=off -pthread featurise.cpp -ldl -o "$LOCALFOLD_TEST_NATIVE"
+  python3 -B -S -m unittest -v \
+    nucleo1_test.Nucleo1Test.test_no_template_slot_and_a_template_is_refused \
+    nucleo1_test.Nucleo1Test.test_every_chain_is_its_own_entity \
+    nucleo1_test.Nucleo1Test.test_dna_unknown_msa_slot_31_and_helico_entity_isolation
+)
 ```
 
 ### Check the source history and patch bytes
