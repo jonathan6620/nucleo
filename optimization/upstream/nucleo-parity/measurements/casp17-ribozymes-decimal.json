@@ -1,0 +1,190 @@
+{
+  "release": "c48a9cb3f3f8977841b53160efa7352deb462c3e",
+  "panel": "ribozymes",
+  "usalign": "20241108",
+  "report_sha256": "340b0a42bcb475756b987a25d51be08f06a05a8fab9b562bec2f7732d423c768",
+  "official_fp32_match": false,
+  "decimal_fp32_match": true,
+  "targets": {
+    "R2350": {
+      "official": {
+        "min_tm": 1.0,
+        "max_c1p_rmsd": 0.000513,
+        "pairs": 5,
+        "matched_ranks": 5,
+        "max_abs_confidence_delta": {
+          "ranking_score": 2.2746296957087964e-08,
+          "ptm": 9.877099604871376e-08,
+          "ptm_rna": 8.138009643943178e-08,
+          "iptm": 0.0,
+          "plddt": 8.973339845397277e-06,
+          "has_clash": 0.0
+        }
+      },
+      "decimal": {
+        "min_tm": 1.0,
+        "max_c1p_rmsd": 0.000513,
+        "pairs": 5,
+        "matched_ranks": 5,
+        "max_abs_confidence_delta": {
+          "ranking_score": 2.2746296957087964e-08,
+          "ptm": 9.877099604871376e-08,
+          "ptm_rna": 8.138009643943178e-08,
+          "iptm": 0.0,
+          "plddt": 8.973339845397277e-06,
+          "has_clash": 0.0
+        }
+      },
+      "decimal_checks": {
+        "tm": true,
+        "c1p": true,
+        "ranks": true,
+        "clash": true,
+        "rank_score": true,
+        "plddt": true,
+        "ptm": true
+      },
+      "affected": []
+    },
+    "R2351": {
+      "official": {
+        "min_tm": 0.99892,
+        "max_c1p_rmsd": 0.000508,
+        "pairs": 5,
+        "matched_ranks": 5,
+        "max_abs_confidence_delta": {
+          "ranking_score": 2.7787409595525503e-08,
+          "ptm": 9.469461059730122e-08,
+          "ptm_rna": 1.2405554195016322e-07,
+          "iptm": 0.0,
+          "plddt": 1.37948242127095e-05,
+          "has_clash": 0.0
+        }
+      },
+      "decimal": {
+        "min_tm": 1.0,
+        "max_c1p_rmsd": 0.000508,
+        "pairs": 5,
+        "matched_ranks": 5,
+        "max_abs_confidence_delta": {
+          "ranking_score": 2.7787409595525503e-08,
+          "ptm": 9.469461059730122e-08,
+          "ptm_rna": 1.2405554195016322e-07,
+          "iptm": 0.0,
+          "plddt": 1.37948242127095e-05,
+          "has_clash": 0.0
+        }
+      },
+      "decimal_checks": {
+        "tm": true,
+        "c1p": true,
+        "ranks": true,
+        "clash": true,
+        "rank_score": true,
+        "plddt": true,
+        "ptm": true
+      },
+      "affected": [
+        {
+          "draw": 1,
+          "model_exponents": 0,
+          "reference_exponents": 1,
+          "official_tm": 0.99892,
+          "decimal_tm": 1.0,
+          "official_core_rmsd": 0.4,
+          "decimal_core_rmsd": 0.0
+        }
+      ]
+    },
+    "R2352": {
+      "official": {
+        "min_tm": 1.0,
+        "max_c1p_rmsd": 0.000501,
+        "pairs": 5,
+        "matched_ranks": 5,
+        "max_abs_confidence_delta": {
+          "ranking_score": 1.3813261506845365e-08,
+          "ptm": 5.395242308470216e-08,
+          "ptm_rna": 9.179870608111429e-08,
+          "iptm": 0.0,
+          "plddt": 6.061132808099501e-06,
+          "has_clash": 0.0
+        }
+      },
+      "decimal": {
+        "min_tm": 1.0,
+        "max_c1p_rmsd": 0.000501,
+        "pairs": 5,
+        "matched_ranks": 5,
+        "max_abs_confidence_delta": {
+          "ranking_score": 1.3813261506845365e-08,
+          "ptm": 5.395242308470216e-08,
+          "ptm_rna": 9.179870608111429e-08,
+          "iptm": 0.0,
+          "plddt": 6.061132808099501e-06,
+          "has_clash": 0.0
+        }
+      },
+      "decimal_checks": {
+        "tm": true,
+        "c1p": true,
+        "ranks": true,
+        "clash": true,
+        "rank_score": true,
+        "plddt": true,
+        "ptm": true
+      },
+      "affected": []
+    },
+    "R2353": {
+      "official": {
+        "min_tm": 1.0,
+        "max_c1p_rmsd": 0.000604,
+        "pairs": 5,
+        "matched_ranks": 5,
+        "max_abs_confidence_delta": {
+          "ranking_score": 3.1194105964971186e-08,
+          "ptm": 1.7061041257537823e-07,
+          "ptm_rna": 6.153567500000179e-08,
+          "iptm": 0.0,
+          "plddt": 1.6206640623295243e-05,
+          "has_clash": 0.0
+        }
+      },
+      "decimal": {
+        "min_tm": 1.0,
+        "max_c1p_rmsd": 0.000604,
+        "pairs": 5,
+        "matched_ranks": 5,
+        "max_abs_confidence_delta": {
+          "ranking_score": 3.1194105964971186e-08,
+          "ptm": 1.7061041257537823e-07,
+          "ptm_rna": 6.153567500000179e-08,
+          "iptm": 0.0,
+          "plddt": 1.6206640623295243e-05,
+          "has_clash": 0.0
+        }
+      },
+      "decimal_checks": {
+        "tm": true,
+        "c1p": true,
+        "ranks": true,
+        "clash": true,
+        "rank_score": true,
+        "plddt": true,
+        "ptm": true
+      },
+      "affected": [
+        {
+          "draw": 0,
+          "model_exponents": 0,
+          "reference_exponents": 1,
+          "official_tm": 1.0,
+          "decimal_tm": 1.0,
+          "official_core_rmsd": 0.0,
+          "decimal_core_rmsd": 0.0
+        }
+      ]
+    }
+  }
+}

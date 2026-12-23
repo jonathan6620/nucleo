@@ -46,7 +46,28 @@ cd "$out/pr47"
 git apply --no-index --check "$out/performance.patch"
 git apply --no-index --check "$out/parity.patch"
 git apply --no-index --check "$out/nucleo-pr47.patch"
+# Recreate the separate small-card build without the performance changes.
+cp -R "$out/pr47" "$out/pr47-small"
+(
+  cd "$out/pr47-small"
+  git apply --no-index "$out/parity.patch"
+  git apply --no-index "$here/pr47/small-memory.patch"
+  git apply --no-index --check "$out/performance.patch"
+  python3 -BIS - <<'PY'
+from hashlib import sha256
+from pathlib import Path
+
+paths = ["build.sh"]
+for name in ("af3", "cpp", "plm", "ef2/src"):
+    paths.extend(p.as_posix() for p in Path(name).rglob("*") if p.is_file())
+rows = [f"{sha256(Path(p).read_bytes()).hexdigest()}  ./{p}\n" for p in sorted(paths)]
+if sha256("".join(rows).encode()).hexdigest() != "5484ffa58f4bd0ed73cd578b84efb37a3e1216f4340b46ef8c8a35d3a7b36516":
+    raise SystemExit("Unexpected small-memory build inputs")
+print(f"Verified {len(rows)} inputs for the small-memory build")
+PY
+)
 git apply --no-index "$out/nucleo-pr47.patch"
+git apply --no-index --check "$here/pr47/small-memory.patch"
 bash -n build.sh
 # The new C++ pin updates one standalone test to expect seven dialects.
 # Keep that assertion, and verify every other build input against the Dell tree.

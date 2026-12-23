@@ -1,0 +1,29 @@
+{
+  "release": "c48a9cb3f3f8977841b53160efa7352deb462c3e",
+  "usalign": "20241108",
+  "target": "R2351",
+  "input_sha256": "42b75a9e6519e920aa5934cf1ab11bb76234631b08a105165802ef40df08f216",
+  "identical_coordinates": true,
+  "pairs": {
+    "standard_self": {
+      "tm": 1.0,
+      "core_rmsd": 0.0
+    },
+    "standard_exponent": {
+      "tm": 0.9979,
+      "core_rmsd": 1.0
+    },
+    "exponent_standard": {
+      "tm": 0.9979,
+      "core_rmsd": 1.0
+    },
+    "exponent_self": {
+      "tm": 1.0,
+      "core_rmsd": 0.0
+    },
+    "restored": {
+      "tm": 1.0,
+      "core_rmsd": 0.0
+    }
+  }
+}

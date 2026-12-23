@@ -1,0 +1,70 @@
+{
+  "panel": "r2429",
+  "release": "c48a9cb3f3f8977841b53160efa7352deb462c3e",
+  "usalign": "20241108",
+  "samples": 5,
+  "seed": 101,
+  "control": null,
+  "report_sha256": "9b845ec3832d0b528332c20b94afc324d3d31be505068ab57873423949f657ac",
+  "replay_sha256": "c5b0fe292a3f4bac5720453010a361c02a307a32968fb31049c925523085864c",
+  "elapsed_s": 157.5151,
+  "replay_s": 25.7994,
+  "targets": {
+    "R2429": {
+      "rna_length": 345,
+      "submissions": {
+        "base": {
+          "rank_matched_tm": 0.481338,
+          "one_to_one_tm": 0.485144,
+          "one_to_one_mean_c1p": 27.325298,
+          "rank_equivalent": false,
+          "original_one_to_one_tm": 0.48514,
+          "original_rank_matched_tm": 0.481336
+        },
+        "server": {
+          "rank_matched_tm": 0.504656,
+          "one_to_one_tm": 0.517624,
+          "one_to_one_mean_c1p": 25.710023,
+          "rank_equivalent": false,
+          "original_one_to_one_tm": 0.517622,
+          "original_rank_matched_tm": 0.504658
+        },
+        "expert": {
+          "rank_matched_tm": 0.50127,
+          "one_to_one_tm": 0.512076,
+          "one_to_one_mean_c1p": 24.916181,
+          "rank_equivalent": false,
+          "original_one_to_one_tm": 0.512078,
+          "original_rank_matched_tm": 0.50127
+        }
+      },
+      "against_original": {
+        "passed": true,
+        "min_tm": 1.0,
+        "max_c1p_rmsd": 0.000839,
+        "pairs": 5,
+        "matched_ranks": 5,
+        "max_abs_confidence_delta": {
+          "ranking_score": 9.932077449370524e-07,
+          "ptm": 4.988648178105848e-06,
+          "ptm_rna": 5.043263610837734e-06,
+          "iptm": 0.0,
+          "plddt": 6.673242187815731e-05,
+          "has_clash": 0.0
+        }
+      }
+    }
+  },
+  "binary_sha256": "8f262e5c52e3b6e050cba647a6e2972093362a5f69677d4f510c16c3b5555190",
+  "compressed_weights_sha256": "5c5f4f3db2f2c30a38619b85c3bb968a4b6396d05ea805e3bc4e04ad4740c3e7",
+  "checkpoint_sha256": "88a1d8ff7ba7e40632434067745e6cd0446fb154c6deaeb09895a99870d57d51",
+  "original_sha256": "12e62eedb621d643bd4e39682fa128d184ef30f6b8fe3f3fb5a887d09ecdfb3c",
+  "oracle_sha256": "010560f42f2d53205ddf566e40b60158e43dece88fbc95a686011ab8fa78919f",
+  "native_process_s": 130.0477,
+  "native_min_free_mib": 1360,
+  "original_min_free_mib": 1472,
+  "allocator_limit_mib": null,
+  "original_chunk_override": null,
+  "sampler_confirmations": 1,
+  "original_fp32_match": true
+}

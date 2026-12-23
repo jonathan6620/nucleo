@@ -11,11 +11,36 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from candidate import read_native, same_selection  # noqa: E402
-from panel import N, SEED, load_panel, match_bundle  # noqa: E402
+from candidate import read_batch, read_native, same_selection  # noqa: E402
+from decimal_control import decimal_text  # noqa: E402
+from panel import (  # noqa: E402
+    CONFIDENCE,
+    N,
+    PANELS,
+    SEED,
+    SUMS,
+    TARGETS,
+    Row,
+    load_panel,
+    match_bundle,
+    summarize_draws,
+)
 
 
 class PanelTest(unittest.TestCase):
+    def test_exact_decimal_notation(self) -> None:
+        for token, expected in (
+            ("2.71828e-05", "0.0000271828"),
+            ("-1.50E-4", "-0.000150"),
+            ("1.3e+02", "130"),
+            ("0.000", "0.000"),
+            ("-0.00", "-0.00"),
+        ):
+            self.assertEqual(decimal_text(token), expected)
+            self.assertEqual(float(token), float(expected))
+        with self.assertRaisesRegex(ValueError, "Invalid coordinate"):
+            decimal_text("1e999999")
+
     def test_manifest(self) -> None:
         repo = next(
             p for p in HERE.parents if (p / "casp17/R2454/SHA256SUMS").is_file()
@@ -24,6 +49,53 @@ class PanelTest(unittest.TestCase):
         self.assertEqual([r["name"] for r in jobs], ["R2454", "R2452"])
         self.assertEqual(sum(len(a) for t in refs.values() for a in t.values()), 25)
         self.assertNotIn("expert", refs["R2452"])
+
+    def test_additional_manifests(self) -> None:
+        repo = next(
+            p for p in HERE.parents if (p / "casp17/R2429/SHA256SUMS").is_file()
+        )
+        self.assertEqual(set(TARGETS), set(SUMS))
+        for panel, lengths in [("r2429", [345]), ("ribozymes", [389, 389, 389, 394])]:
+            jobs, refs = load_panel(repo, PANELS[panel])
+            self.assertEqual(
+                [len(j["sequences"][0]["rnaSequence"]["sequence"]) for j in jobs],
+                lengths,
+            )
+            self.assertEqual(tuple(refs), PANELS[panel])
+            self.assertEqual(
+                sum(
+                    len(files) for groups in refs.values() for files in groups.values()
+                ),
+                15 * len(jobs),
+            )
+        for ids in [(), ("R2452", "R2452"), ("R2453",)]:
+            with self.assertRaisesRegex(ValueError, "target selection"):
+                load_panel(repo, ids)
+
+    def test_holo_records_preserve_ligands(self) -> None:
+        import predict
+
+        repo = next(
+            p for p in HERE.parents if (p / "casp17/R2365/SHA256SUMS").is_file()
+        )
+        jobs, refs = load_panel(repo, PANELS["holo"])
+        self.assertEqual(
+            [j["sequences"][1]["ligand"]["ligand"] for j in jobs],
+            ["CCD_GTP", "CCD_NAD", "CCD_NMN"],
+        )
+        self.assertEqual(
+            sum(len(files) for groups in refs.values() for files in groups.values()), 45
+        )
+        self.assertTrue(
+            all(
+                "TS" in path.name
+                for groups in refs.values()
+                for files in groups.values()
+                for path in files
+            )
+        )
+        with self.assertRaisesRegex(ValueError, "only rnaSequence"):
+            predict.jobs(json.dumps(jobs).encode(), [SEED])
 
     def test_matching(self) -> None:
         matrix = [
@@ -42,6 +114,28 @@ class PanelTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             match_bundle(matrix[:-1])
 
+    def test_draw_reduction_requires_exact_permutations(self) -> None:
+        rows: list[Row] = [
+            dict(
+                draw=i,
+                rank=N - i - 1,
+                original_rank=i,
+                tm=1.0,
+                c1p=0.0,
+                abs_delta=dict.fromkeys(CONFIDENCE, 0.0),
+            )
+            for i in range(N)
+        ]
+        self.assertEqual(summarize_draws(rows)["matched_ranks"], 1)
+        for key in ("rank", "original_rank", "draw"):
+            wrong = [dict(r) for r in rows]
+            wrong[0][key] = wrong[1][key]
+            with self.assertRaisesRegex(ValueError, "duplicated draws"):
+                summarize_draws(wrong)
+        rows[0]["abs_delta"]["ptm"] = float("nan")
+        with self.assertRaisesRegex(ValueError, "Invalid per-draw"):
+            summarize_draws(rows)
+
     def test_mmCIF_comparison(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             dest = Path(d) / "fold.cif"
@@ -51,6 +145,26 @@ class PanelTest(unittest.TestCase):
             self.assertTrue(same_selection(dest, source))
             source.write_text(source.read_text().replace("ATOM  1", "ATOM  2"))
             self.assertFalse(same_selection(dest, source))
+
+    def test_replay_rejects_modified_inputs(self) -> None:
+        import predict
+
+        jobs = [
+            dict(
+                name="test",
+                sequences=[dict(rnaSequence=dict(sequence="GACU", count=1))],
+            )
+        ]
+        with tempfile.TemporaryDirectory() as d:
+            work = Path(d) / "native"
+            cases = predict.jobs(json.dumps(jobs).encode(), [SEED])
+            predict.prepare(work, cases)
+            (work / "batch.txt").write_text("unrelated job\n")
+            with self.assertRaisesRegex(ValueError, "batch or seed"):
+                read_batch(work, jobs)
+            (work / cases[0].directory() / "input.json").write_text("{}")
+            with self.assertRaisesRegex(ValueError, "Wrong input"):
+                read_batch(work, jobs)
 
     def test_wrong_seed_and_wrong_selection(self) -> None:
         with tempfile.TemporaryDirectory() as d:

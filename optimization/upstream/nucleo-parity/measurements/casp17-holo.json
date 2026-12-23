@@ -1,0 +1,86 @@
+{
+  "panel": "holo",
+  "release": "c48a9cb3f3f8977841b53160efa7352deb462c3e",
+  "usalign": "20241108",
+  "samples": 5,
+  "seed": null,
+  "control": "server",
+  "report_sha256": "5d32f32d0337788516b36c2eaf3a202d91b7ad5d3809411428d2ce6cb9b49b15",
+  "replay_sha256": "e6355eaff130ad15a3cfff950965771345a6e3042178741a534f701dcc22ffbd",
+  "elapsed_s": 14.0431,
+  "replay_s": 15.2616,
+  "targets": {
+    "R2365": {
+      "rna_length": 60,
+      "submissions": {
+        "base": {
+          "rank_matched_tm": 0.322778,
+          "one_to_one_tm": 0.374892,
+          "one_to_one_mean_c1p": 7.079273,
+          "rank_equivalent": false
+        },
+        "server": {
+          "rank_matched_tm": 1.0,
+          "one_to_one_tm": 1.0,
+          "one_to_one_mean_c1p": 0.0,
+          "rank_equivalent": true
+        },
+        "expert": {
+          "rank_matched_tm": 0.314128,
+          "one_to_one_tm": 0.322916,
+          "one_to_one_mean_c1p": 10.93681,
+          "rank_equivalent": false
+        }
+      },
+      "input_ligand": "CCD_GTP"
+    },
+    "R2387": {
+      "rna_length": 43,
+      "submissions": {
+        "base": {
+          "rank_matched_tm": 0.597116,
+          "one_to_one_tm": 0.633732,
+          "one_to_one_mean_c1p": 2.698498,
+          "rank_equivalent": false
+        },
+        "server": {
+          "rank_matched_tm": 1.0,
+          "one_to_one_tm": 1.0,
+          "one_to_one_mean_c1p": 0.0,
+          "rank_equivalent": true
+        },
+        "expert": {
+          "rank_matched_tm": 0.440944,
+          "one_to_one_tm": 0.544582,
+          "one_to_one_mean_c1p": 3.038252,
+          "rank_equivalent": false
+        }
+      },
+      "input_ligand": "CCD_NAD"
+    },
+    "R2390": {
+      "rna_length": 34,
+      "submissions": {
+        "base": {
+          "rank_matched_tm": 0.309762,
+          "one_to_one_tm": 0.35166,
+          "one_to_one_mean_c1p": 7.710606,
+          "rank_equivalent": false
+        },
+        "server": {
+          "rank_matched_tm": 1.0,
+          "one_to_one_tm": 1.0,
+          "one_to_one_mean_c1p": 0.0,
+          "rank_equivalent": true
+        },
+        "expert": {
+          "rank_matched_tm": 0.555682,
+          "one_to_one_tm": 0.558494,
+          "one_to_one_mean_c1p": 3.683848,
+          "rank_equivalent": false
+        }
+      },
+      "input_ligand": "CCD_NMN"
+    }
+  }
+}

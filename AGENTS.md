@@ -31,6 +31,7 @@ suite, Agentic Folding and the CASP17 records. For any coding agent; `CLAUDE.md`
 | `scripts/` | selection and scoring (`rna_predict_select/`), templates, MSA, conditioning, relax QC, review, CASP |
 | `agentic/` | Agentic Folding: `PLAYBOOK.md` (rules with ids), `REFERENCE.md` (formats, flags, sharp edges), `skills/`, `templates/`, `benchmark/` (harness, per-target results, effort study) |
 | `casp17/` | one record folder per CASP17 target: submitted models, recipe, scripts (`README.md`, `FORMAT.md`) |
+| [`optimization/upstream/nucleo-parity/`](optimization/upstream/nucleo-parity/README.md) | ColabFold CUDA review patches and the [CASP17 regression checks](optimization/upstream/nucleo-parity/casp17/README.md) |
 | `blind_eval/` | evaluate arms (fleet specs, Agentic Folding) on your own targets with reference structures: stage, predict, score, report |
 | `tutorial/` | public PDB examples, chapters, LSF launchers (`launchers/`) |
 | `tests/` | `python -m pytest tests/<file>.py` |

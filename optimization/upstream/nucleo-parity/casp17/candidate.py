@@ -12,7 +12,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from panel import N, SEED, TARGETS, Row, require, sha
+from panel import N, SEED, Row, require, sha
 
 KIT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(KIT))
@@ -87,6 +87,24 @@ def read_native(work: Path, name: str) -> list[Prediction]:
     return rows
 
 
+def read_batch(work: Path, jobs: list[Row]) -> dict[str, list[Prediction]]:
+    """Require the exact requested inputs and draw seeds, including on replay."""
+    cases = predict.jobs(json.dumps(jobs).encode(), [SEED])
+    expected = []
+    for case in cases:
+        relative = case.directory()
+        actual = json.loads((work / relative / "input.json").read_bytes())
+        require(actual == case.af3(), f"Wrong input for {case.name}")
+        expected.append(
+            f"{relative}/fold.cif --job={relative}/input.json --seed={SEED}"
+        )
+    require(
+        (work / "batch.txt").read_text().splitlines() == expected,
+        "Unexpected batch or seed",
+    )
+    return {case.name: read_native(work, case.name) for case in cases}
+
+
 def run_native(
     jobs: list[Row],
     binary: Path,
@@ -112,6 +130,7 @@ def run_native(
         f"--samples={N}",
         "--batch=batch.txt",
     ]
+    timeout = 300 * len(jobs)
     guard_data = None
     if lock is not None:
         import fcntl
@@ -128,7 +147,7 @@ def run_native(
                 here = Path.cwd()
                 try:
                     os.chdir(work)
-                    seconds = bench.run(args, Path.cwd(), guard, 300)
+                    seconds = bench.run(args, Path.cwd(), guard, timeout)
                 finally:
                     os.chdir(here)
                 guard_data = guard.report()
@@ -142,12 +161,12 @@ def run_native(
                 args,
                 cwd=work,
                 check=True,
-                timeout=300,
+                timeout=timeout,
                 stdout=stream,
                 stderr=subprocess.STDOUT,
             )
             seconds = time.monotonic() - start
-    outputs = {name: read_native(work, name) for name in TARGETS}
+    outputs = read_batch(work, jobs)
     require(sha(exe) == binary_digest, "The binary changed during evaluation")
     log = (work / "log").read_text()
     return outputs, dict(

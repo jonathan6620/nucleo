@@ -69,6 +69,17 @@ parser.add_argument("samples", type=int)
 parser.add_argument("precision", choices=("fp32", "bf16"))
 parser.add_argument("--ordered", action="store_true")
 parser.add_argument(
+    "--chunk-size",
+    type=int,
+    choices=(64, 128, 256),
+    help="Use the release's inference chunk setting. Diffusion samples stay together.",
+)
+parser.add_argument(
+    "--allocator-mib",
+    type=int,
+    help="Bound the PyTorch caching allocator on small GPUs without changing model settings",
+)
+parser.add_argument(
     "--source-v104",
     type=Path,
     help="Verified Nucleo v1.0.4 source for the CASP17 panel",
@@ -103,6 +114,12 @@ for line in (source / "sources.sha256").read_text().splitlines():
     assert gate.digest(source / filename) == digest, filename
 checkpoint = base / "release_data/checkpoints/nucleo_post_casp.pt"
 assert gate.digest(checkpoint) == gate.CHECKPOINT_SHA
+if opt.allocator_mib is not None:
+    total = torch.cuda.get_device_properties(0).total_memory
+    fraction = opt.allocator_mib * 2**20 / total
+    if not 0 < fraction <= 1:
+        parser.error("--allocator-mib must be positive and fit on the device")
+    torch.cuda.set_per_process_memory_fraction(fraction, 0)
 out.mkdir()
 inputs = out / "inputs.json"
 paths = {name: opt.inputs / name / "input.json" for name in targets}
@@ -140,6 +157,8 @@ argv = [
     "--sample_diffusion.N_sample",
     str(samples),
 ]
+if opt.chunk_size is not None:
+    argv += ["--infer_setting.chunk_size", str(opt.chunk_size)]
 if precision == "fp32":
     torch.backends.cudnn.allow_tf32 = False
     argv += [
@@ -164,18 +183,24 @@ common = dict(
     dtype=precision,
     cmd=argv,
     torch=str(torch.__version__),
+    allocator_mib=opt.allocator_mib,
+    chunk_size=opt.chunk_size,
 )
 seen: dict[tuple[int, str], dict[str, Any]] = {}
 guard = gate.DeviceGuard()
 predict = release.NucleoInferenceRunner.predict
 
 
-def observed(runner: Any, data: Any) -> Any:
+def capture(runner: Any, data: Any) -> Any:
     guard.check()
     seed, idx = divmod(len(seen), len(targets))
     seed = seeds[seed]
     name = targets[idx]
+    torch.cuda.reset_peak_memory_stats()
     assert name == data["sample_name"] and lengths[name] == int(data["N_token"])
+    if opt.chunk_size is not None:
+        assert runner.configs.infer_setting.chunk_size == opt.chunk_size
+        assert runner.configs.infer_setting.sample_diffusion_chunk_size == 5
     assert runner.configs.dtype == precision and not runner.configs.inference_dropout
     assert torch.initial_seed() == seed and torch.cuda.initial_seed() == seed
     if precision == "fp32":
@@ -187,7 +212,17 @@ def observed(runner: Any, data: Any) -> Any:
             trace_release(stack, trace)
         torch.cuda.synchronize()
         t0 = time.perf_counter()
-        result = predict(runner, data)
+        try:
+            result = predict(runner, data)
+        finally:
+            print(
+                "allocator peak MiB",
+                name,
+                torch.cuda.max_memory_allocated() / 2**20,
+                "reserved",
+                torch.cuda.max_memory_reserved() / 2**20,
+                flush=True,
+            )
         torch.cuda.synchronize()
         elapsed = time.perf_counter() - t0
     guard.check()
@@ -206,9 +241,22 @@ def observed(runner: Any, data: Any) -> Any:
         else "",
         coordinates=gate.digest(path / "coords.bin"),
         prediction_s=elapsed,
+        peak_allocated_bytes=torch.cuda.max_memory_allocated(),
+        peak_reserved_bytes=torch.cuda.max_memory_reserved(),
     )
     print("checked", seed, name, samples, precision, flush=True)
     return result
+
+
+def observed(runner: Any, data: Any) -> Any:
+    try:
+        return capture(runner, data)
+    except Exception as error:
+        # The production runner normally continues after a failed target.
+        # An incomplete reference cannot be used, and later rows would be mislabelled.
+        raise SystemExit(
+            f"Aborting reference capture for {data['sample_name']}: {error}"
+        ) from error
 
 
 try:

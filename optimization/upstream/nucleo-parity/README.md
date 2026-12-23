@@ -16,6 +16,14 @@ unmodified release on the same inputs gave the same numbers to five places.
 The comparison uses submitted predictions as references. Experimental
 structures are unavailable for these targets in this checkout.
 
+The [extended check](casp17/README.md#additional-public-cases) adds a
+345-nucleotide case and four cases of 389–394 nucleotides. Three more
+targets with ligands test RNA scoring on existing structures.
+[One native binary](casp17/README.md#one-build-across-seven-rna-targets)
+matched all 35 original ranks across the seven RNA targets. The official
+TM check passed 34 of 35 draws. The [separate formatting control](casp17/README.md#coordinate-format-check)
+explains the remaining discrepancy.
+
 ## For collaborating agents
 
 Start with the [CUDA handoff](https://github.com/jonathan6620/colabfold-cuda/blob/nucleo1-dell-optimizations/dev/nucleo-handoff.md)

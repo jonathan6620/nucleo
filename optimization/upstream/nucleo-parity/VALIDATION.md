@@ -60,6 +60,7 @@ capture_release() (
   set -euo pipefail
   cd "$base"
   test ! -e "$pause"
+  test "$(cat /sys/class/power_supply/AC*/online | head -1)" = 1
   exec 9>>"$lock"
   flock -n 9
   test -z "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader)"
@@ -71,7 +72,7 @@ capture_release() (
   unset NUCLEO_FAST_LOAD NUCLEO_PAIRFORMER_FAST NUCLEO_ORDERED_ATOM_MEAN NUCLEO_DENOISER_FUSION
   tag=$1
   shift
-  timeout -k 10s 1800s python -BP "$kit/validation/reference.py" \
+  timeout -k 10s "${release_timeout:-1800}s" python -BP "$kit/validation/reference.py" \
     "$work/diagnostics/$tag" "$@"
 )
 capture_release control5 404,405,406,407,408 "$jobs" 5 fp32 --ordered
@@ -367,6 +368,10 @@ python3 -BIS "$kit/validation/test_measurements.py"
 
 ## Two-target CASP17 cache
 
+These commands reproduce the original quick check. For the optional
+longer inputs, archived controls and memory settings, see the
+[additional run log](casp17/COMMANDS.md).
+
 This check uses the current release at the time of testing, Nucleo v1.0.4.
 The public CASP17 files, scoring modules
 and `runner/predict_rna.py` are unchanged between these revisions.
@@ -418,10 +423,12 @@ The working directory for the deployed check is
 `~/code/colabfold-cuda-nucleo-20261223/parity/casp1`. The two directories
 `oracleV104/101` and `casp-scorer/.venv` are the reference and isolated
 scoring environment. Inputs, USalign, weights and build directories are
-selected by [dell.sh](casp17/dell.sh). The deployment copies the evaluator,
-its helper modules and the existing PR 47 GPU guard into `panel-v1`.
-The installed `check.sh` is a copy of `dell.sh`. Each invocation allocates
-a new directory. The comparator uses four CPU workers by default.
+selected by [dell.sh](casp17/dell.sh). The original `check.sh` and
+`panel-v1` remain available for the two short cases. The extended
+`check-extended.sh` is a copy of the current launcher and uses
+`panel-v4`. Both use the PR 47 GPU guard and create a new directory on
+each invocation. The comparator uses four CPU workers by default.
+See the [extended validation log](casp17/COMMANDS.md) for longer cases.
 
 ```bash
 cd "$HOME/code/colabfold-cuda-nucleo-20261223/parity/casp1"

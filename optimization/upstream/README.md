@@ -14,15 +14,21 @@ the [reproducibility patch](nucleo-parity/contribution/pr47/parity.patch) and
 [performance patch](nucleo-parity/contribution/pr47/performance.patch)
 apply independently and keep the PR's C++ pointer unchanged.
 
+The C++ revision used by `35b3a59` already includes the [review fixes](https://github.com/sokrypton/colabfold-cpp/pull/24#issuecomment-7985709829)
+for template refusal, the 447-column input and chain grouping. Only the
+older integration needs the C++ review patches.
+
 See the [handoff for collaborating agents](nucleo-parity/README.md#for-collaborating-agents).
 For a quick change check, use the [two-target CASP17 evaluation](nucleo-parity/casp17/README.md).
 On the Dell it takes about 20 seconds with cached weights. The original
 FP32 implementation check and agreement with historical submissions are
-reported separately. [The upstream seed fix](nucleo-parity/contribution/README.md)
+reported separately. [The extended checks](nucleo-parity/casp17/README.md#additional-public-cases)
+add five longer targets and three archive-only cases.
+[The upstream seed fix](nucleo-parity/contribution/README.md)
 has an independent CPU test that needs no weights.
 
 The [native CUDA branch](https://github.com/jonathan6620/colabfold-cuda/tree/nucleo1-dell-optimizations)
-uses PR 47's rebased C++ pin directly. [The CUDA runbook](colabfold-cuda-47/RUNBOOK.md)
+uses the earlier C++ pin `4f98b39`. [The CUDA runbook](colabfold-cuda-47/RUNBOOK.md)
 also reproduces the original PR and the earlier integration with both
 main branches. Only that integration uses the C++ patches. The CUDA
 patches leave the submodule pointer alone.

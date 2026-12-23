@@ -1,0 +1,202 @@
+{
+  "panel": "ribozymes",
+  "release": "c48a9cb3f3f8977841b53160efa7352deb462c3e",
+  "usalign": "20241108",
+  "samples": 5,
+  "seed": 101,
+  "control": null,
+  "report_sha256": "340b0a42bcb475756b987a25d51be08f06a05a8fab9b562bec2f7732d423c768",
+  "replay_sha256": "d4c86da6f4914fc744cc4af1fec756c1aeadfdbd7507594ec92148862ddf82e7",
+  "elapsed_s": 728.7088,
+  "replay_s": 55.8072,
+  "targets": {
+    "R2350": {
+      "rna_length": 389,
+      "submissions": {
+        "base": {
+          "rank_matched_tm": 0.978262,
+          "one_to_one_tm": 0.982338,
+          "one_to_one_mean_c1p": 1.459031,
+          "rank_equivalent": false,
+          "original_one_to_one_tm": 0.982338,
+          "original_rank_matched_tm": 0.978264
+        },
+        "server": {
+          "rank_matched_tm": 0.979668,
+          "one_to_one_tm": 0.981644,
+          "one_to_one_mean_c1p": 1.398227,
+          "rank_equivalent": false,
+          "original_one_to_one_tm": 0.981646,
+          "original_rank_matched_tm": 0.97967
+        },
+        "expert": {
+          "rank_matched_tm": 0.949948,
+          "one_to_one_tm": 0.955056,
+          "one_to_one_mean_c1p": 2.345736,
+          "rank_equivalent": false,
+          "original_one_to_one_tm": 0.955056,
+          "original_rank_matched_tm": 0.949948
+        }
+      },
+      "against_original": {
+        "passed": true,
+        "min_tm": 1.0,
+        "max_c1p_rmsd": 0.000513,
+        "pairs": 5,
+        "matched_ranks": 5,
+        "max_abs_confidence_delta": {
+          "ranking_score": 2.2746296957087964e-08,
+          "ptm": 9.877099604871376e-08,
+          "ptm_rna": 8.138009643943178e-08,
+          "iptm": 0.0,
+          "plddt": 8.973339845397277e-06,
+          "has_clash": 0.0
+        }
+      }
+    },
+    "R2351": {
+      "rna_length": 389,
+      "submissions": {
+        "base": {
+          "rank_matched_tm": 0.964788,
+          "one_to_one_tm": 0.966222,
+          "one_to_one_mean_c1p": 2.115865,
+          "rank_equivalent": false,
+          "original_one_to_one_tm": 0.96616,
+          "original_rank_matched_tm": 0.964566
+        },
+        "server": {
+          "rank_matched_tm": 0.969162,
+          "one_to_one_tm": 0.969162,
+          "one_to_one_mean_c1p": 1.97119,
+          "rank_equivalent": false,
+          "original_one_to_one_tm": 0.969114,
+          "original_rank_matched_tm": 0.969114
+        },
+        "expert": {
+          "rank_matched_tm": 0.946644,
+          "one_to_one_tm": 0.949232,
+          "one_to_one_mean_c1p": 2.647889,
+          "rank_equivalent": false,
+          "original_one_to_one_tm": 0.949076,
+          "original_rank_matched_tm": 0.946488
+        }
+      },
+      "against_original": {
+        "passed": false,
+        "min_tm": 0.99892,
+        "max_c1p_rmsd": 0.000508,
+        "pairs": 5,
+        "matched_ranks": 5,
+        "max_abs_confidence_delta": {
+          "ranking_score": 2.7787409595525503e-08,
+          "ptm": 9.469461059730122e-08,
+          "ptm_rna": 1.2405554195016322e-07,
+          "iptm": 0.0,
+          "plddt": 1.37948242127095e-05,
+          "has_clash": 0.0
+        }
+      }
+    },
+    "R2352": {
+      "rna_length": 389,
+      "submissions": {
+        "base": {
+          "rank_matched_tm": 0.95562,
+          "one_to_one_tm": 0.95757,
+          "one_to_one_mean_c1p": 2.400603,
+          "rank_equivalent": false,
+          "original_one_to_one_tm": 0.95757,
+          "original_rank_matched_tm": 0.95562
+        },
+        "server": {
+          "rank_matched_tm": 0.956696,
+          "one_to_one_tm": 0.958336,
+          "one_to_one_mean_c1p": 2.400888,
+          "rank_equivalent": false,
+          "original_one_to_one_tm": 0.958334,
+          "original_rank_matched_tm": 0.956696
+        },
+        "expert": {
+          "rank_matched_tm": 0.952388,
+          "one_to_one_tm": 0.954722,
+          "one_to_one_mean_c1p": 2.238678,
+          "rank_equivalent": false,
+          "original_one_to_one_tm": 0.954722,
+          "original_rank_matched_tm": 0.952388
+        }
+      },
+      "against_original": {
+        "passed": true,
+        "min_tm": 1.0,
+        "max_c1p_rmsd": 0.000501,
+        "pairs": 5,
+        "matched_ranks": 5,
+        "max_abs_confidence_delta": {
+          "ranking_score": 1.3813261506845365e-08,
+          "ptm": 5.395242308470216e-08,
+          "ptm_rna": 9.179870608111429e-08,
+          "iptm": 0.0,
+          "plddt": 6.061132808099501e-06,
+          "has_clash": 0.0
+        }
+      }
+    },
+    "R2353": {
+      "rna_length": 394,
+      "submissions": {
+        "base": {
+          "rank_matched_tm": 0.9621,
+          "one_to_one_tm": 0.96341,
+          "one_to_one_mean_c1p": 4.807081,
+          "rank_equivalent": false,
+          "original_one_to_one_tm": 0.96341,
+          "original_rank_matched_tm": 0.9621
+        },
+        "server": {
+          "rank_matched_tm": 0.943408,
+          "one_to_one_tm": 0.946792,
+          "one_to_one_mean_c1p": 6.205519,
+          "rank_equivalent": false,
+          "original_one_to_one_tm": 0.946792,
+          "original_rank_matched_tm": 0.943408
+        },
+        "expert": {
+          "rank_matched_tm": 0.939674,
+          "one_to_one_tm": 0.942964,
+          "one_to_one_mean_c1p": 3.770867,
+          "rank_equivalent": false,
+          "original_one_to_one_tm": 0.942964,
+          "original_rank_matched_tm": 0.939674
+        }
+      },
+      "against_original": {
+        "passed": true,
+        "min_tm": 1.0,
+        "max_c1p_rmsd": 0.000604,
+        "pairs": 5,
+        "matched_ranks": 5,
+        "max_abs_confidence_delta": {
+          "ranking_score": 3.1194105964971186e-08,
+          "ptm": 1.7061041257537823e-07,
+          "ptm_rna": 6.153567500000179e-08,
+          "iptm": 0.0,
+          "plddt": 1.6206640623295243e-05,
+          "has_clash": 0.0
+        }
+      }
+    }
+  },
+  "binary_sha256": "a103580449627289713eb7d1641987eb4c6ac5419389bef12b4340aec1437f91",
+  "compressed_weights_sha256": "5c5f4f3db2f2c30a38619b85c3bb968a4b6396d05ea805e3bc4e04ad4740c3e7",
+  "checkpoint_sha256": "88a1d8ff7ba7e40632434067745e6cd0446fb154c6deaeb09895a99870d57d51",
+  "original_sha256": "002359ee04d632f8fa2015b56a7ffe9f1aafeefa52e8ac5dd3bae2986e7edc0a",
+  "oracle_sha256": "5c587aea9254f75b1650e6f7fbcc930fd64626797eae5ab6e5fb6e98770d5936",
+  "native_process_s": 661.5613,
+  "native_min_free_mib": 1310,
+  "original_min_free_mib": 1262,
+  "allocator_limit_mib": 4432,
+  "original_chunk_override": 64,
+  "sampler_confirmations": 4,
+  "original_fp32_match": false
+}

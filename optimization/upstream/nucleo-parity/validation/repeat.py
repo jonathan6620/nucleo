@@ -54,6 +54,8 @@ def main() -> None:
         "torch",
     ):
         require(first[key] == second[key], f"Reference mismatch for {key}")
+    for key in ("chunk_size", "allocator_mib"):
+        require(first.get(key) == second.get(key), f"Reference mismatch for {key}")
     require(first["status"] == second["status"] == "passed", "Failed reference")
     rows = []
     for name in first["cases"]:

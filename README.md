@@ -3,6 +3,16 @@
 Experimental fork of [RNA-Structure-AI-HHMI/Nucleo](https://github.com/RNA-Structure-AI-HHMI/nucleo)
 to accelerate its Protenix-derived inference path.
 
+**ColabFold CUDA contributors.** For [PR 47](https://github.com/sokrypton/colabfold-cuda/pull/47),
+the [native inference patch and optional kernel changes](optimization/upstream/nucleo-parity/contribution/README.md)
+apply independently to the rebased port. The [CASP17 check](optimization/upstream/nucleo-parity/casp17/README.md)
+compares five draws on each of two short targets in about 20 seconds on
+the prepared Dell. The unmodified PR matched one of ten original FP32
+ranks and the parity patch matched all ten. On [seven public cases](optimization/upstream/nucleo-parity/casp17/README.md#one-build-across-seven-rna-targets)
+the small-memory build matched all 35 ranks. One draw failed the
+official TM check. The guide includes a CPU-only reproduction of the
+formatting issue. Agreement with the historical submissions remains open.
+
 **Dell XPS, 20 December 2026.** The [opt-in sampler cache](optimization/RUNBOOK.md#dell-sampler-cache)
 reduced median warm `runner.predict` time from **14.21 s to 12.27 s** on
 the RTX 4050 Laptop. All eight pairs ran faster. Complete predictions and

@@ -27,7 +27,9 @@ With the same weights, seed and cached release outputs, the
 of ten original FP32 ranks on R2454 and R2452. With [only the parity
 patch](../measurements/casp17-pr47-parity.json), all ten matched and
 minimum TM was 1.00000. The historical submissions still differ. The
-[evaluation guide](../casp17/README.md) explains both checks.
+[evaluation guide](../casp17/README.md) explains both checks. We shared
+the [direct comparison on PR 47](https://github.com/sokrypton/colabfold-cuda/pull/47#issuecomment-8003767151)
+and asked for a repeat on another GPU.
 
 | CUDA build | R2454 matched ranks | R2452 matched ranks | Maximum C1′ RMSD to the original, Å |
 |---|---:|---:|---:|
@@ -76,6 +78,28 @@ git diff --cached --check
 bash build.sh af3
 ```
 
+### Fit the longer FP32 cases on the laptop
+
+For the four [longer CASP17 cases](../casp17/README.md#additional-public-cases)
+on the 6 GiB Dell, use the [small-memory patch](pr47/small-memory.patch)
+after `parity.patch`. Start from the parity-only checkout above.
+
+```bash
+cd "$work/pr47"
+git apply --check --index "$review/pr47/small-memory.patch"
+git apply --index "$review/pr47/small-memory.patch"
+git diff --cached --check
+bash build.sh af3
+```
+
+This optional change is limited to the native RNA sampler with FP32
+diffusion on cards reporting at most 8 GiB. It gives back unused memory
+at the stage boundaries and uses the port’s existing per-step conditioning
+path. The five samples still run together. On the 394-nucleotide R2353,
+the standalone test kept at least 1,726 MiB free and matched all five
+release ranks. Only the RTX 4050 Laptop was tested with this patch.
+See the [memory trials](../casp17/COMMANDS.md#native-memory-trials).
+
 ### Verify the C++ review changes
 
 In the disposable checkout above, the following four checks passed on
@@ -104,6 +128,8 @@ The C++ test also checks the input width and the entity policies.
 Starting with the [fork clone and upstream commits](../RUNBOOK.md#apply-the-tested-upstream-updates),
 use a fresh output path. The [export script](against_pr47.sh) recreates the
 two patches from Git objects and checks both against the distributed bytes.
+It also applies the optional small-memory patch to a separate copy of
+the parity build and verifies its 315 inputs against the Dell manifest.
 It verifies the patched sources against the 318 files in the Dell build.
 The only difference is the updated C++ test for seven dialects. That test
 passed 93 cases plus controls. No numerical kernel or featuriser changed
