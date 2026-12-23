@@ -20,6 +20,8 @@ structures are unavailable for these targets in this checkout.
 
 Start with the [CUDA handoff](https://github.com/jonathan6620/colabfold-cuda/blob/nucleo1-dell-optimizations/dev/nucleo-handoff.md)
 and [native implementation](https://github.com/jonathan6620/colabfold-cuda/commit/c036ae5904f48a0ba602f37ad349c9c541ec10ea).
+The [patches for the rebased CUDA PR](contribution/README.md#apply-changes-to-the-rebased-nucleo-pr)
+let reviewers test the native sampler and the performance changes independently.
 Use the same two targets before and after a change. Report the binary digest,
 run settings, elapsed time, failed comparisons and per-target scores separately.
 Keep predictions on the test machine. Work on more public targets should

@@ -153,8 +153,9 @@ expected reader input digests are pinned in `prepare_weights.py` and
 ## Apply the tested upstream updates
 
 The [CUDA comparison](https://github.com/sokrypton/colabfold-cuda/compare/d872f8d...f02dd10)
-includes 21 commits after the parent of Nucleo PR 47. At the tested head the
-only conflict with the fork is the C++ submodule. Keep the two Nucleo PRs
+includes 21 commits after the parent of the earlier Nucleo PR at
+`c1ee895`. This section reproduces that historical assembly. For the
+rebased PR at `35b3a59`, use the [direct patches](contribution/README.md#apply-changes-to-the-rebased-nucleo-pr). Keep the two Nucleo PRs
 in the local assembly until they are available upstream. This procedure
 does not change either branch or create a new submodule commit.
 

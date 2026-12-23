@@ -1,0 +1,1747 @@
+diff --git a/af3/README.md b/af3/README.md
+index 67ad8de1817895ad3ff2809fa4087380fcc6b176..59d3582778daaadbc67a76f1b03a475400891ffc 100644
+--- a/af3/README.md
++++ b/af3/README.md
+@@ -45,6 +45,37 @@ search). See the [top README](../README.md#what-you-need).
+ 
+ Every model other than Boltz-2 and Chai-1 refuses a job that carries pocket or contact constraints.
+ 
++### Nucleo post-CASP
++
++The released `nucleo_post_casp.pt` can be converted offline. Use Python 3.11 or
++newer with the standard library and the `zstd` executable. The converter accepts
++only the pinned checkpoint, reads the verified tensor bytes by offset, and checks
++the complete uncompressed model hash. Give it a new directory.
++
++```sh
++python3 -IS af3/prepare_nucleo.py nucleo_post_casp.pt nucleo-weights
++./cf-af3 --model=nucleo1 --weights="$PWD/nucleo-weights" --job=rna.json \
++  --defaults --f32 --seed=101 --out=rna.cif
++```
++
++Inference, including featurisation and sampling, runs in the native executable.
++For a reproducible comparison, use the same RNA, one GPU, the same sample count,
++and the same 32-bit seed. On canonical RNA the release's reference conformers,
++row selection, rotations and compact, unpadded noise stream are used. Each seed
++gets a new trunk. Diffusion consumes samples together in chunks of five, or one
++for inputs above 2,560 tokens or 20,000 atoms. Changing the sample count can
++change the first draw. Nucleo defaults to Karras levels and Euler updates.
++The log reports the first seed or that the standard streams were used.
++In a batch an explicit line seed takes precedence over a process seed, which
++in turn takes precedence over `modelSeeds`.
++
++Validation covers unconditioned canonical RNA monomers and two-chain
++homodimers with empty `unpairedMsa` fields. The matching original settings are FP32, TF32 disabled in
++matmul and cuDNN, and the torch triangle implementations. The fast native
++profile and the release's BF16 defaults have different rounding. The
++`_sampleN` suffix is the draw index. Use `_ranking_scores.csv` for confidence
++order. A Nucleo summary preserves the precision of that score.
++
+ ## Input
+ 
+ ### A job file
+@@ -160,7 +191,7 @@ than fetched. Folds are byte-identical either way.
+ | `--recycles=N` | 3 | trunk recycles (N+1 passes; N for Chai-1) |
+ | `--recycle-tolerance=<A>` | off | stop recycling once two consecutive passes move the predicted distances by less than this RMS |
+ | `--steps=N` | 200 | diffusion steps |
+-| `--update=`, `--schedule=`, `--no-churn` | `exponential`, `geometric` | the diffusion step and noise schedule. `--update=euler --schedule=karras` is AlphaFold 3's own sampler; `--no-churn` drops the noise injection. Chai-1's default is the exponential step on its own schedule |
++| `--update=`, `--schedule=`, `--no-churn` | `exponential`, `geometric` | the diffusion step and noise schedule. Nucleo defaults to `euler` and `karras`. `--update=euler --schedule=karras` is AlphaFold 3's own sampler; `--no-churn` drops the noise injection. Chai-1's default is the exponential step on its own schedule |
+ | `--af3-defaults` | | AlphaFold 3's own run settings where the command sets neither: 10 recycles, 5 samples |
+ | `--msa-draw=slot\|pass` | `slot` | the alignment rows a trunk pass reads. `slot`: AlphaFold 3's fresh draw of 1,024 rows each pass (Chai-1: its first rows), then every chain whose part of a drawn row is all gaps takes that part from one of its own unused rows that has residues - paired rows stay whole. `pass`: AlphaFold 3's own draw, which leaves a chain with few homologs beside deep ones out of most passes (CASP17's 9oef/9oeg antigen: 13 rows beside 10-14k, antigen DockQ ~0.03 under every model's own draw, 0.5-0.7 slot-drawn). Protenix keeps its own draw either way |
+ | `--defaults` | | the model's own package's run settings where the command sets none (`cpp/featurise/run_defaults.h`, each read from its source): AlphaFold 3 10 recycles (11 passes) / 5 samples, Boltz-2 3 (4 passes) / 1, Chai-1 3 passes / 5 with its second-order sampler (`--chai-second-order`, chai-lab's `DiffusionConfig.second_order`), Protenix-2, OpenDDE, OpenDDE-v2, Helico and Nucleo 10 passes (`--recycles=9`) / 5, Mol-1 20 passes (`--recycles=19`) / 5, IntelliFold-2 10 recycles (11 passes) / 5, OpenBind-0 3 recycles (4 passes) / 5, all 200 steps, and RoseTTAFold3 10 passes / 5 at 50 steps. Every model has a row |
+diff --git a/af3/nucleo_layout.json b/af3/nucleo_layout.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..6624833c15aad9c7b737ca7b82f5ebed36edb8b7
+--- /dev/null
++++ b/af3/nucleo_layout.json
+@@ -0,0 +1,363 @@
++[
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/pair_attention1/act_norm","offset",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[374809712,377882384,380955056,384027728]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/pair_attention1/act_norm","scale",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[374809552,377882224,380954896,384027568]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/pair_attention1/gating_query","weights",[4,128,128],0,{"count":16384,"stride":1,"lanes":1,"starts":[374876080,377948752,381021424,384094096]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/pair_attention1/k_projection","weights",[4,4,32,128],0,{"count":16384,"stride":1,"lanes":1,"starts":[374826832,377899504,380972176,384044848]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/pair_attention1/output_projection","weights",[4,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[374859664,377932336,381005008,384077680]}}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/pair_attention1/pair_bias_projection","weights",[4,128,4],0,{"count":4,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[374809872,377882544,380955216,384027888]}}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/pair_attention1/q_projection","weights",[4,4,32,128],0,{"count":16384,"stride":1,"lanes":1,"starts":[374810416,377883088,380955760,384028432]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/pair_attention1/v_projection","weights",[4,128,4,32],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[374843248,377915920,380988592,384061264]}}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/pair_attention2/act_norm","offset",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[374892656,377965328,381038000,384110672]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/pair_attention2/act_norm","scale",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[374892496,377965168,381037840,384110512]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/pair_attention2/gating_query","weights",[4,128,128],0,{"count":16384,"stride":1,"lanes":1,"starts":[374959024,378031696,381104368,384177040]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/pair_attention2/k_projection","weights",[4,4,32,128],0,{"count":16384,"stride":1,"lanes":1,"starts":[374909776,377982448,381055120,384127792]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/pair_attention2/output_projection","weights",[4,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[374942608,378015280,381087952,384160624]}}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/pair_attention2/pair_bias_projection","weights",[4,128,4],0,{"count":4,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[374892816,377965488,381038160,384110832]}}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/pair_attention2/q_projection","weights",[4,4,32,128],0,{"count":16384,"stride":1,"lanes":1,"starts":[374893360,377966032,381038704,384111376]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/pair_attention2/v_projection","weights",[4,128,4,32],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[374926192,377998864,381071536,384144208]}}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/pair_transition/input_layer_norm","offset",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[374975600,378048272,381120944,384193616]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/pair_transition/input_layer_norm","scale",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[374975440,378048112,381120784,384193456]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/pair_transition/transition1","weights",[4,128,1024],0,{"count":512,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":2,"starts":{"count":4,"stride":3072672,"lanes":2,"starts":[374975760,375041328]}}}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/pair_transition/transition2","weights",[4,512,128],0,{"count":128,"stride":512,"lanes":1,"starts":{"count":512,"stride":1,"lanes":1,"starts":[375106896,378179568,381252240,384324912]}}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/single_attention_gating_query","weights",[4,384,384],0,{"count":384,"stride":384,"lanes":1,"starts":{"count":384,"stride":1,"lanes":1,"starts":[375763664,378836336,381909008,384981680]}}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/single_attention_k_projection","weights",[4,384,16,24],0,{"count":384,"stride":384,"lanes":1,"starts":{"count":384,"stride":1,"lanes":1,"starts":[375321200,378393872,381466544,384539216]}}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/single_attention_layer_norm","offset",[4,384],0,{"count":384,"stride":1,"lanes":1,"starts":[375172880,378245552,381318224,384390896]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/single_attention_layer_norm","scale",[4,384],0,{"count":384,"stride":1,"lanes":1,"starts":[375172464,378245136,381317808,384390480]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/single_attention_q_projection","bias",[4,16,24],0,{"count":384,"stride":1,"lanes":1,"starts":[375320784,378393456,381466128,384538800]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/single_attention_q_projection","weights",[4,384,16,24],0,{"count":384,"stride":384,"lanes":1,"starts":{"count":384,"stride":1,"lanes":1,"starts":[375173296,378245968,381318640,384391312]}}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/single_attention_transition2","weights",[4,384,384],0,{"count":384,"stride":384,"lanes":1,"starts":{"count":384,"stride":1,"lanes":1,"starts":[375616176,378688848,381761520,384834192]}}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/single_attention_v_projection","weights",[4,384,16,24],0,{"count":384,"stride":384,"lanes":1,"starts":{"count":384,"stride":1,"lanes":1,"starts":[375468688,378541360,381614032,384686704]}}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/single_pair_logits_norm","offset",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[375911312,378983984,382056656,385129328]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/single_pair_logits_norm","scale",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[375911152,378983824,382056496,385129168]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/single_pair_logits_projection","weights",[4,128,16],0,{"count":16,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[375911472,378984144,382056816,385129488]}}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/single_transition/input_layer_norm","offset",[4,384],0,{"count":384,"stride":1,"lanes":1,"starts":[375913968,378986640,382059312,385131984]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/single_transition/input_layer_norm","scale",[4,384],0,{"count":384,"stride":1,"lanes":1,"starts":[375913552,378986224,382058896,385131568]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/single_transition/transition1","weights",[4,384,3072],0,{"count":1536,"stride":384,"lanes":1,"starts":{"count":384,"stride":1,"lanes":2,"starts":{"count":4,"stride":3072672,"lanes":2,"starts":[375914384,376504240]}}}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/single_transition/transition2","weights",[4,1536,384],0,{"count":384,"stride":1536,"lanes":1,"starts":{"count":1536,"stride":1,"lanes":1,"starts":[377094096,380166768,383239440,386312112]}}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/triangle_multiplication_incoming/center_norm","offset",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[374743728,377816400,380889072,383961744]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/triangle_multiplication_incoming/center_norm","scale",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[374743568,377816240,380888912,383961584]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/triangle_multiplication_incoming/gate","weights",[4,128,256],0,{"count":128,"stride":128,"lanes":2,"starts":{"count":128,"stride":1,"lanes":2,"starts":{"count":4,"stride":3072672,"lanes":2,"starts":[374793136,374760304]}}}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/triangle_multiplication_incoming/gating_linear","weights",[4,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[374710416,377783088,380855760,383928432]}}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/triangle_multiplication_incoming/left_norm_input","offset",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[374743408,377816080,380888752,383961424]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/triangle_multiplication_incoming/left_norm_input","scale",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[374743248,377815920,380888592,383961264]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/triangle_multiplication_incoming/output_projection","weights",[4,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[374726832,377799504,380872176,383944848]}}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/triangle_multiplication_incoming/projection","weights",[4,128,256],0,{"count":128,"stride":128,"lanes":2,"starts":{"count":128,"stride":1,"lanes":2,"starts":{"count":4,"stride":3072672,"lanes":2,"starts":[374776720,374743888]}}}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/triangle_multiplication_outgoing/center_norm","offset",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[374644592,377717264,380789936,383862608]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/triangle_multiplication_outgoing/center_norm","scale",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[374644432,377717104,380789776,383862448]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/triangle_multiplication_outgoing/gate","weights",[4,128,256],0,{"count":128,"stride":128,"lanes":2,"starts":{"count":128,"stride":1,"lanes":2,"starts":{"count":4,"stride":3072672,"lanes":2,"starts":[374661168,374694000]}}}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/triangle_multiplication_outgoing/gating_linear","weights",[4,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[374611280,377683952,380756624,383829296]}}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/triangle_multiplication_outgoing/left_norm_input","offset",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[374644272,377716944,380789616,383862288]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/triangle_multiplication_outgoing/left_norm_input","scale",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[374644112,377716784,380789456,383862128]}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/triangle_multiplication_outgoing/output_projection","weights",[4,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[374627696,377700368,380773040,383845712]}}],
++["diffuser/confidence_head/__layer_stack_no_per_layer/confidence_pairformer/triangle_multiplication_outgoing/projection","weights",[4,128,256],0,{"count":128,"stride":128,"lanes":2,"starts":{"count":128,"stride":1,"lanes":2,"starts":{"count":4,"stride":3072672,"lanes":2,"starts":[374644752,374677584]}}}],
++["diffuser/confidence_head/experimentally_resolved_ln","offset",[384],0,{"count":384,"stride":1,"lanes":1,"starts":[386921136]}],
++["diffuser/confidence_head/experimentally_resolved_ln","scale",[384],0,{"count":384,"stride":1,"lanes":1,"starts":[386920720]}],
++["diffuser/confidence_head/experimentally_resolved_logits","weights",[384,24,2],0,{"count":24,"stride":768,"lanes":2,"starts":{"count":768,"stride":1,"lanes":1,"starts":[374472624]}}],
++["diffuser/confidence_head/input_single_norm","offset",[384],0,{"count":384,"stride":1,"lanes":1,"starts":[386918832]}],
++["diffuser/confidence_head/input_single_norm","scale",[384],0,{"count":384,"stride":1,"lanes":1,"starts":[386918416]}],
++["diffuser/confidence_head/left_half_distance_logits","weights",[128,64],0,{"count":64,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[386910192]}}],
++["diffuser/confidence_head/logits_ln","offset",[128],0,{"count":128,"stride":1,"lanes":1,"starts":[386919728]}],
++["diffuser/confidence_head/logits_ln","scale",[128],0,{"count":128,"stride":1,"lanes":1,"starts":[386919568]}],
++["diffuser/confidence_head/pae_logits","weights",[128,64],0,{"count":64,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[386901968]}}],
++["diffuser/confidence_head/pae_logits_ln","offset",[128],0,{"count":128,"stride":1,"lanes":1,"starts":[386919408]}],
++["diffuser/confidence_head/pae_logits_ln","scale",[128],0,{"count":128,"stride":1,"lanes":1,"starts":[386919248]}],
++["diffuser/confidence_head/plddt_logits","weights",[384,24,50],0,{"count":50,"stride":1,"lanes":1,"starts":{"count":24,"stride":19200,"lanes":1,"starts":{"count":384,"stride":50,"lanes":1,"starts":[374011792]}}}],
++["diffuser/confidence_head/plddt_logits_ln","offset",[384],0,{"count":384,"stride":1,"lanes":1,"starts":[386920304]}],
++["diffuser/confidence_head/plddt_logits_ln","scale",[384],0,{"count":384,"stride":1,"lanes":1,"starts":[386919888]}],
++["diffuser/confidence_head/~_embed_features/distance_feat_project","weights",[1,128],0,{"count":128,"stride":1,"lanes":1,"starts":[374611120]}],
++["diffuser/confidence_head/~_embed_features/distogram_feat_project","weights",[39,128],0,{"count":128,"stride":39,"lanes":1,"starts":{"count":39,"stride":1,"lanes":1,"starts":[374606096]}}],
++["diffuser/confidence_head/~_embed_features/left_target_feat_project","weights",[447,128],0,{"count":128,"stride":449,"lanes":1,"starts":[374491472,374491473,374491474,374491475,374491476,374491477,374491478,374491479,374491480,374491481,374491482,374491483,374491484,374491485,374491486,374491487,374491488,374491489,374491490,374491491,374491492,374491503,374491493,374491494,374491495,374491496,374491498,374491499,374491500,374491501,374491497,374491504,374491505,374491506,374491507,374491508,374491509,374491510,374491511,374491512,374491513,374491514,374491515,374491516,374491517,374491518,374491519,374491520,374491521,374491522,374491523,374491524,374491535,374491525,374491526,374491527,374491528,374491530,374491531,374491532,374491533,374491529,374491536,374491088,374491089,374491090,374491091,374491092,374491093,374491094,374491095,374491096,374491097,374491098,374491099,374491100,374491101,374491102,374491103,374491104,374491105,374491106,374491107,374491108,374491109,374491110,374491111,374491112,374491113,374491114,374491115,374491116,374491117,374491118,374491119,374491120,374491121,374491122,374491123,374491124,374491125,374491126,374491127,374491128,374491129,374491130,374491131,374491132,374491133,374491134,374491135,374491136,374491137,374491138,374491139,374491140,374491141,374491142,374491143,374491144,374491145,374491146,374491147,374491148,374491149,374491150,374491151,374491152,374491153,374491154,374491155,374491156,374491157,374491158,374491159,374491160,374491161,374491162,374491163,374491164,374491165,374491166,374491167,374491168,374491169,374491170,374491171,374491172,374491173,374491174,374491175,374491176,374491177,374491178,374491179,374491180,374491181,374491182,374491183,374491184,374491185,374491186,374491187,374491188,374491189,374491190,374491191,374491192,374491193,374491194,374491195,374491196,374491197,374491198,374491199,374491200,374491201,374491202,374491203,374491204,374491205,374491206,374491207,374491208,374491209,374491210,374491211,374491212,374491213,374491214,374491215,374491216,374491217,374491218,374491219,374491220,374491221,374491222,374491223,374491224,374491225,374491226,374491227,374491228,374491229,374491230,374491231,374491232,374491233,374491234,374491235,374491236,374491237,374491238,374491239,374491240,374491241,374491242,374491243,374491244,374491245,374491246,374491247,374491248,374491249,374491250,374491251,374491252,374491253,374491254,374491255,374491256,374491257,374491258,374491259,374491260,374491261,374491262,374491263,374491264,374491265,374491266,374491267,374491268,374491269,374491270,374491271,374491272,374491273,374491274,374491275,374491276,374491277,374491278,374491279,374491280,374491281,374491282,374491283,374491284,374491285,374491286,374491287,374491288,374491289,374491290,374491291,374491292,374491293,374491294,374491295,374491296,374491297,374491298,374491299,374491300,374491301,374491302,374491303,374491304,374491305,374491306,374491307,374491308,374491309,374491310,374491311,374491312,374491313,374491314,374491315,374491316,374491317,374491318,374491319,374491320,374491321,374491322,374491323,374491324,374491325,374491326,374491327,374491328,374491329,374491330,374491331,374491332,374491333,374491334,374491335,374491336,374491337,374491338,374491339,374491340,374491341,374491342,374491343,374491344,374491345,374491346,374491347,374491348,374491349,374491350,374491351,374491352,374491353,374491354,374491355,374491356,374491357,374491358,374491359,374491360,374491361,374491362,374491363,374491364,374491365,374491366,374491367,374491368,374491369,374491370,374491371,374491372,374491373,374491374,374491375,374491376,374491377,374491378,374491379,374491380,374491381,374491382,374491383,374491384,374491385,374491386,374491387,374491388,374491389,374491390,374491391,374491392,374491393,374491394,374491395,374491396,374491397,374491398,374491399,374491400,374491401,374491402,374491403,374491404,374491405,374491406,374491407,374491408,374491409,374491410,374491411,374491412,374491413,374491414,374491415,374491416,374491417,374491418,374491419,374491420,374491421,374491422,374491423,374491424,374491425,374491426,374491427,374491428,374491429,374491430,374491431,374491432,374491433,374491434,374491435,374491436,374491437,374491438,374491439,374491440,374491441,374491442,374491443,374491444,374491445,374491446,374491447,374491448,374491449,374491450,374491451,374491452,374491453,374491454,374491455,374491456,374491457,374491458,374491459,374491460,374491461,374491462,374491463,374491464,374491465,374491466,374491467,374491468,374491469,374491470,374491471]}],
++["diffuser/confidence_head/~_embed_features/right_target_feat_project","weights",[447,128],0,{"count":128,"stride":449,"lanes":1,"starts":[374548976,374548977,374548978,374548979,374548980,374548981,374548982,374548983,374548984,374548985,374548986,374548987,374548988,374548989,374548990,374548991,374548992,374548993,374548994,374548995,374548996,374549007,374548997,374548998,374548999,374549000,374549002,374549003,374549004,374549005,374549001,374549008,374549009,374549010,374549011,374549012,374549013,374549014,374549015,374549016,374549017,374549018,374549019,374549020,374549021,374549022,374549023,374549024,374549025,374549026,374549027,374549028,374549039,374549029,374549030,374549031,374549032,374549034,374549035,374549036,374549037,374549033,374549040,374548592,374548593,374548594,374548595,374548596,374548597,374548598,374548599,374548600,374548601,374548602,374548603,374548604,374548605,374548606,374548607,374548608,374548609,374548610,374548611,374548612,374548613,374548614,374548615,374548616,374548617,374548618,374548619,374548620,374548621,374548622,374548623,374548624,374548625,374548626,374548627,374548628,374548629,374548630,374548631,374548632,374548633,374548634,374548635,374548636,374548637,374548638,374548639,374548640,374548641,374548642,374548643,374548644,374548645,374548646,374548647,374548648,374548649,374548650,374548651,374548652,374548653,374548654,374548655,374548656,374548657,374548658,374548659,374548660,374548661,374548662,374548663,374548664,374548665,374548666,374548667,374548668,374548669,374548670,374548671,374548672,374548673,374548674,374548675,374548676,374548677,374548678,374548679,374548680,374548681,374548682,374548683,374548684,374548685,374548686,374548687,374548688,374548689,374548690,374548691,374548692,374548693,374548694,374548695,374548696,374548697,374548698,374548699,374548700,374548701,374548702,374548703,374548704,374548705,374548706,374548707,374548708,374548709,374548710,374548711,374548712,374548713,374548714,374548715,374548716,374548717,374548718,374548719,374548720,374548721,374548722,374548723,374548724,374548725,374548726,374548727,374548728,374548729,374548730,374548731,374548732,374548733,374548734,374548735,374548736,374548737,374548738,374548739,374548740,374548741,374548742,374548743,374548744,374548745,374548746,374548747,374548748,374548749,374548750,374548751,374548752,374548753,374548754,374548755,374548756,374548757,374548758,374548759,374548760,374548761,374548762,374548763,374548764,374548765,374548766,374548767,374548768,374548769,374548770,374548771,374548772,374548773,374548774,374548775,374548776,374548777,374548778,374548779,374548780,374548781,374548782,374548783,374548784,374548785,374548786,374548787,374548788,374548789,374548790,374548791,374548792,374548793,374548794,374548795,374548796,374548797,374548798,374548799,374548800,374548801,374548802,374548803,374548804,374548805,374548806,374548807,374548808,374548809,374548810,374548811,374548812,374548813,374548814,374548815,374548816,374548817,374548818,374548819,374548820,374548821,374548822,374548823,374548824,374548825,374548826,374548827,374548828,374548829,374548830,374548831,374548832,374548833,374548834,374548835,374548836,374548837,374548838,374548839,374548840,374548841,374548842,374548843,374548844,374548845,374548846,374548847,374548848,374548849,374548850,374548851,374548852,374548853,374548854,374548855,374548856,374548857,374548858,374548859,374548860,374548861,374548862,374548863,374548864,374548865,374548866,374548867,374548868,374548869,374548870,374548871,374548872,374548873,374548874,374548875,374548876,374548877,374548878,374548879,374548880,374548881,374548882,374548883,374548884,374548885,374548886,374548887,374548888,374548889,374548890,374548891,374548892,374548893,374548894,374548895,374548896,374548897,374548898,374548899,374548900,374548901,374548902,374548903,374548904,374548905,374548906,374548907,374548908,374548909,374548910,374548911,374548912,374548913,374548914,374548915,374548916,374548917,374548918,374548919,374548920,374548921,374548922,374548923,374548924,374548925,374548926,374548927,374548928,374548929,374548930,374548931,374548932,374548933,374548934,374548935,374548936,374548937,374548938,374548939,374548940,374548941,374548942,374548943,374548944,374548945,374548946,374548947,374548948,374548949,374548950,374548951,374548952,374548953,374548954,374548955,374548956,374548957,374548958,374548959,374548960,374548961,374548962,374548963,374548964,374548965,374548966,374548967,374548968,374548969,374548970,374548971,374548972,374548973,374548974,374548975]}],
++["diffuser/distogram_head/half_logits","bias",[64],0,{"count":64,"stride":1,"lanes":1,"starts":[374011568]}],
++["diffuser/distogram_head/half_logits","weights",[128,64],0,{"count":64,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[374003344]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/msa_attention1/act_norm","offset",[4,64],64,{"count":64,"stride":1,"lanes":1,"starts":[20390880,21151072,21911264]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/msa_attention1/act_norm","scale",[4,64],64,{"count":64,"stride":1,"lanes":1,"starts":[20390784,21150976,21911168]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/msa_attention1/gating_query","weights",[4,64,64],4096,{"count":64,"stride":64,"lanes":1,"starts":{"count":64,"stride":1,"lanes":1,"starts":[20396480,21156672,21916864]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/msa_attention1/output_projection","weights",[4,64,64],4096,{"count":64,"stride":64,"lanes":1,"starts":{"count":64,"stride":1,"lanes":1,"starts":[20400608,21160800,21920992]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/msa_attention1/pair_logits","weights",[4,128,8],1024,{"count":8,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[20395424,21155616,21915808]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/msa_attention1/pair_norm","offset",[4,128],128,{"count":128,"stride":1,"lanes":1,"starts":[20395264,21155456,21915648]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/msa_attention1/pair_norm","scale",[4,128],128,{"count":128,"stride":1,"lanes":1,"starts":[20395104,21155296,21915488]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/msa_attention1/v_projection","weights",[4,64,8,8],4096,{"count":64,"stride":64,"lanes":1,"starts":{"count":64,"stride":1,"lanes":1,"starts":[20390976,21151168,21911360]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/msa_transition/input_layer_norm","offset",[4,64],64,{"count":64,"stride":1,"lanes":1,"starts":[20404832,21165024,21925216]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/msa_transition/input_layer_norm","scale",[4,64],64,{"count":64,"stride":1,"lanes":1,"starts":[20404736,21164928,21925120]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/msa_transition/transition1","weights",[4,64,512],32768,{"count":256,"stride":64,"lanes":1,"starts":{"count":64,"stride":1,"lanes":2,"starts":{"count":3,"stride":760192,"lanes":2,"starts":[20404928,20421344]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/msa_transition/transition2","weights",[4,256,64],16384,{"count":64,"stride":256,"lanes":1,"starts":{"count":256,"stride":1,"lanes":1,"starts":[20437760,21197952,21958144]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/outer_product_mean","output_b",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[20390624,21150816,21911008,22671200]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/outer_product_mean","output_w",[4,32,32,128],0,{"count":128,"stride":1024,"lanes":1,"starts":{"count":1024,"stride":1,"lanes":1,"starts":[20259520,21019712,21779904,22540096]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/outer_product_mean/layer_norm_input","offset",[4,64],0,{"count":64,"stride":1,"lanes":1,"starts":[20255264,21015456,21775648,22535840]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/outer_product_mean/layer_norm_input","scale",[4,64],0,{"count":64,"stride":1,"lanes":1,"starts":[20255168,21015360,21775552,22535744]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/outer_product_mean/left_projection","weights",[4,64,32],0,{"count":32,"stride":64,"lanes":1,"starts":{"count":64,"stride":1,"lanes":1,"starts":[20255360,21015552,21775744,22535936]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/outer_product_mean/right_projection","weights",[4,64,32],0,{"count":32,"stride":64,"lanes":1,"starts":{"count":64,"stride":1,"lanes":1,"starts":[20257440,21017632,21777824,22538016]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/pair_attention1/act_norm","offset",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[20652608,21412800,22172992,22869792]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/pair_attention1/act_norm","scale",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[20652448,21412640,22172832,22869632]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/pair_attention1/gating_query","weights",[4,128,128],0,{"count":16384,"stride":1,"lanes":1,"starts":[20718976,21479168,22239360,22936160]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/pair_attention1/k_projection","weights",[4,4,32,128],0,{"count":16384,"stride":1,"lanes":1,"starts":[20669728,21429920,22190112,22886912]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/pair_attention1/output_projection","weights",[4,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[20702560,21462752,22222944,22919744]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/pair_attention1/pair_bias_projection","weights",[4,128,4],0,{"count":4,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[20652768,21412960,22173152,22869952]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/pair_attention1/q_projection","weights",[4,4,32,128],0,{"count":16384,"stride":1,"lanes":1,"starts":[20653312,21413504,22173696,22870496]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/pair_attention1/v_projection","weights",[4,128,4,32],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[20686144,21446336,22206528,22903328]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/pair_attention2/act_norm","offset",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[20735552,21495744,22255936,22952736]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/pair_attention2/act_norm","scale",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[20735392,21495584,22255776,22952576]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/pair_attention2/gating_query","weights",[4,128,128],0,{"count":16384,"stride":1,"lanes":1,"starts":[20801920,21562112,22322304,23019104]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/pair_attention2/k_projection","weights",[4,4,32,128],0,{"count":16384,"stride":1,"lanes":1,"starts":[20752672,21512864,22273056,22969856]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/pair_attention2/output_projection","weights",[4,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[20785504,21545696,22305888,23002688]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/pair_attention2/pair_bias_projection","weights",[4,128,4],0,{"count":4,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[20735712,21495904,22256096,22952896]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/pair_attention2/q_projection","weights",[4,4,32,128],0,{"count":16384,"stride":1,"lanes":1,"starts":[20736256,21496448,22256640,22953440]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/pair_attention2/v_projection","weights",[4,128,4,32],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[20769088,21529280,22289472,22986272]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/pair_transition/input_layer_norm","offset",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[20818496,21578688,22338880,23035680]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/pair_transition/input_layer_norm","scale",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[20818336,21578528,22338720,23035520]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/pair_transition/transition1","weights",[4,128,1024],0,{"count":512,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":2,"starts":{"count":2,"stride":65568,"lanes":1,"starts":[20818656,21578848,22339040,23035840]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/pair_transition/transition2","weights",[4,512,128],0,{"count":128,"stride":512,"lanes":1,"starts":{"count":512,"stride":1,"lanes":1,"starts":[20949792,21709984,22470176,23166976]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/triangle_multiplication_incoming/center_norm","offset",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[20586624,21346816,22107008,22803808]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/triangle_multiplication_incoming/center_norm","scale",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[20586464,21346656,22106848,22803648]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/triangle_multiplication_incoming/gate","weights",[4,128,256],0,{"count":128,"stride":128,"lanes":2,"starts":{"count":128,"stride":1,"lanes":2,"starts":[20636032,20603200,21396224,21363392,22156416,22123584,22853216,22820384]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/triangle_multiplication_incoming/gating_linear","weights",[4,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[20553312,21313504,22073696,22770496]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/triangle_multiplication_incoming/left_norm_input","offset",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[20586304,21346496,22106688,22803488]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/triangle_multiplication_incoming/left_norm_input","scale",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[20586144,21346336,22106528,22803328]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/triangle_multiplication_incoming/output_projection","weights",[4,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[20569728,21329920,22090112,22786912]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/triangle_multiplication_incoming/projection","weights",[4,128,256],0,{"count":128,"stride":128,"lanes":2,"starts":{"count":128,"stride":1,"lanes":2,"starts":[20619616,20586784,21379808,21346976,22140000,22107168,22836800,22803968]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/triangle_multiplication_outgoing/center_norm","offset",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[20487488,21247680,22007872,22704672]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/triangle_multiplication_outgoing/center_norm","scale",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[20487328,21247520,22007712,22704512]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/triangle_multiplication_outgoing/gate","weights",[4,128,256],0,{"count":128,"stride":128,"lanes":2,"starts":{"count":128,"stride":1,"lanes":2,"starts":{"count":2,"stride":32832,"lanes":1,"starts":[20504064,21264256,22024448,22721248]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/triangle_multiplication_outgoing/gating_linear","weights",[4,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[20454176,21214368,21974560,22671360]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/triangle_multiplication_outgoing/left_norm_input","offset",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[20487168,21247360,22007552,22704352]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/triangle_multiplication_outgoing/left_norm_input","scale",[4,128],0,{"count":128,"stride":1,"lanes":1,"starts":[20487008,21247200,22007392,22704192]}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/triangle_multiplication_outgoing/output_projection","weights",[4,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[20470592,21230784,21990976,22687776]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer/msa_stack/triangle_multiplication_outgoing/projection","weights",[4,128,256],0,{"count":128,"stride":128,"lanes":2,"starts":{"count":128,"stride":1,"lanes":2,"starts":{"count":2,"stride":32832,"lanes":1,"starts":[20487648,21247840,22008032,22704832]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/pair_attention1/act_norm","offset",[48,128],0,{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23430976]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/pair_attention1/act_norm","scale",[48,128],0,{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23430816]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/pair_attention1/gating_query","weights",[48,128,128],0,{"count":16384,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23497344]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/pair_attention1/k_projection","weights",[48,4,32,128],0,{"count":16384,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23448096]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/pair_attention1/output_projection","weights",[48,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23480928]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/pair_attention1/pair_bias_projection","weights",[48,128,4],0,{"count":4,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23431136]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/pair_attention1/q_projection","weights",[48,4,32,128],0,{"count":16384,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23431680]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/pair_attention1/v_projection","weights",[48,128,4,32],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23464512]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/pair_attention2/act_norm","offset",[48,128],0,{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23513920]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/pair_attention2/act_norm","scale",[48,128],0,{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23513760]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/pair_attention2/gating_query","weights",[48,128,128],0,{"count":16384,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23580288]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/pair_attention2/k_projection","weights",[48,4,32,128],0,{"count":16384,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23531040]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/pair_attention2/output_projection","weights",[48,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23563872]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/pair_attention2/pair_bias_projection","weights",[48,128,4],0,{"count":4,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23514080]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/pair_attention2/q_projection","weights",[48,4,32,128],0,{"count":16384,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23514624]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/pair_attention2/v_projection","weights",[48,128,4,32],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23547456]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/pair_transition/input_layer_norm","offset",[48,128],0,{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23596864]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/pair_transition/input_layer_norm","scale",[48,128],0,{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23596704]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/pair_transition/transition1","weights",[48,128,1024],0,{"count":512,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":2,"starts":{"count":48,"stride":3072672,"lanes":2,"starts":[23597024,23662592]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/pair_transition/transition2","weights",[48,512,128],0,{"count":128,"stride":512,"lanes":1,"starts":{"count":512,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23728160]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/single_attention_gating_query","weights",[48,384,384],0,{"count":384,"stride":384,"lanes":1,"starts":{"count":384,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[24384928]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/single_attention_k_projection","weights",[48,384,16,24],0,{"count":384,"stride":384,"lanes":1,"starts":{"count":384,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23942464]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/single_attention_layer_norm","offset",[48,384],0,{"count":384,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23794144]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/single_attention_layer_norm","scale",[48,384],0,{"count":384,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23793728]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/single_attention_q_projection","bias",[48,16,24],0,{"count":384,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23942048]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/single_attention_q_projection","weights",[48,384,16,24],0,{"count":384,"stride":384,"lanes":1,"starts":{"count":384,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23794560]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/single_attention_transition2","weights",[48,384,384],0,{"count":384,"stride":384,"lanes":1,"starts":{"count":384,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[24237440]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/single_attention_v_projection","weights",[48,384,16,24],0,{"count":384,"stride":384,"lanes":1,"starts":{"count":384,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[24089952]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/single_pair_logits_norm","offset",[48,128],0,{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[24532576]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/single_pair_logits_norm","scale",[48,128],0,{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[24532416]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/single_pair_logits_projection","weights",[48,128,16],0,{"count":16,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[24532736]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/single_transition/input_layer_norm","offset",[48,384],0,{"count":384,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[24535232]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/single_transition/input_layer_norm","scale",[48,384],0,{"count":384,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[24534816]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/single_transition/transition1","weights",[48,384,3072],0,{"count":1536,"stride":384,"lanes":1,"starts":{"count":384,"stride":1,"lanes":2,"starts":{"count":48,"stride":3072672,"lanes":2,"starts":[24535648,25125504]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/single_transition/transition2","weights",[48,1536,384],0,{"count":384,"stride":1536,"lanes":1,"starts":{"count":1536,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[25715360]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/triangle_multiplication_incoming/center_norm","offset",[48,128],0,{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23364992]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/triangle_multiplication_incoming/center_norm","scale",[48,128],0,{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23364832]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/triangle_multiplication_incoming/gate","weights",[48,128,256],0,{"count":128,"stride":128,"lanes":2,"starts":{"count":128,"stride":1,"lanes":2,"starts":{"count":48,"stride":3072672,"lanes":2,"starts":[23414400,23381568]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/triangle_multiplication_incoming/gating_linear","weights",[48,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23331680]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/triangle_multiplication_incoming/left_norm_input","offset",[48,128],0,{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23364672]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/triangle_multiplication_incoming/left_norm_input","scale",[48,128],0,{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23364512]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/triangle_multiplication_incoming/output_projection","weights",[48,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23348096]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/triangle_multiplication_incoming/projection","weights",[48,128,256],0,{"count":128,"stride":128,"lanes":2,"starts":{"count":128,"stride":1,"lanes":2,"starts":{"count":48,"stride":3072672,"lanes":2,"starts":[23397984,23365152]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/triangle_multiplication_outgoing/center_norm","offset",[48,128],0,{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23265856]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/triangle_multiplication_outgoing/center_norm","scale",[48,128],0,{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23265696]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/triangle_multiplication_outgoing/gate","weights",[48,128,256],0,{"count":128,"stride":128,"lanes":2,"starts":{"count":128,"stride":1,"lanes":2,"starts":{"count":48,"stride":3072672,"lanes":2,"starts":[23282432,23315264]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/triangle_multiplication_outgoing/gating_linear","weights",[48,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23232544]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/triangle_multiplication_outgoing/left_norm_input","offset",[48,128],0,{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23265536]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/triangle_multiplication_outgoing/left_norm_input","scale",[48,128],0,{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23265376]}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/triangle_multiplication_outgoing/output_projection","weights",[48,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":{"count":48,"stride":3072672,"lanes":1,"starts":[23248960]}}}],
++["diffuser/evoformer/__layer_stack_no_per_layer_1/trunk_pairformer/triangle_multiplication_outgoing/projection","weights",[48,128,256],0,{"count":128,"stride":128,"lanes":2,"starts":{"count":128,"stride":1,"lanes":2,"starts":{"count":48,"stride":3072672,"lanes":2,"starts":[23266016,23298848]}}}],
++["diffuser/evoformer/bond_embedding","weights",[1,128],0,{"count":128,"stride":1,"lanes":1,"starts":[399840048]}],
++["diffuser/evoformer/extra_msa_target_feat","weights",[447,64],0,{"count":64,"stride":449,"lanes":1,"starts":[20226784,20226785,20226786,20226787,20226788,20226789,20226790,20226791,20226792,20226793,20226794,20226795,20226796,20226797,20226798,20226799,20226800,20226801,20226802,20226803,20226804,20226815,20226805,20226806,20226807,20226808,20226810,20226811,20226812,20226813,20226809,20226816,20226817,20226818,20226819,20226820,20226821,20226822,20226823,20226824,20226825,20226826,20226827,20226828,20226829,20226830,20226831,20226832,20226833,20226834,20226835,20226836,20226847,20226837,20226838,20226839,20226840,20226842,20226843,20226844,20226845,20226841,20226848,20226400,20226401,20226402,20226403,20226404,20226405,20226406,20226407,20226408,20226409,20226410,20226411,20226412,20226413,20226414,20226415,20226416,20226417,20226418,20226419,20226420,20226421,20226422,20226423,20226424,20226425,20226426,20226427,20226428,20226429,20226430,20226431,20226432,20226433,20226434,20226435,20226436,20226437,20226438,20226439,20226440,20226441,20226442,20226443,20226444,20226445,20226446,20226447,20226448,20226449,20226450,20226451,20226452,20226453,20226454,20226455,20226456,20226457,20226458,20226459,20226460,20226461,20226462,20226463,20226464,20226465,20226466,20226467,20226468,20226469,20226470,20226471,20226472,20226473,20226474,20226475,20226476,20226477,20226478,20226479,20226480,20226481,20226482,20226483,20226484,20226485,20226486,20226487,20226488,20226489,20226490,20226491,20226492,20226493,20226494,20226495,20226496,20226497,20226498,20226499,20226500,20226501,20226502,20226503,20226504,20226505,20226506,20226507,20226508,20226509,20226510,20226511,20226512,20226513,20226514,20226515,20226516,20226517,20226518,20226519,20226520,20226521,20226522,20226523,20226524,20226525,20226526,20226527,20226528,20226529,20226530,20226531,20226532,20226533,20226534,20226535,20226536,20226537,20226538,20226539,20226540,20226541,20226542,20226543,20226544,20226545,20226546,20226547,20226548,20226549,20226550,20226551,20226552,20226553,20226554,20226555,20226556,20226557,20226558,20226559,20226560,20226561,20226562,20226563,20226564,20226565,20226566,20226567,20226568,20226569,20226570,20226571,20226572,20226573,20226574,20226575,20226576,20226577,20226578,20226579,20226580,20226581,20226582,20226583,20226584,20226585,20226586,20226587,20226588,20226589,20226590,20226591,20226592,20226593,20226594,20226595,20226596,20226597,20226598,20226599,20226600,20226601,20226602,20226603,20226604,20226605,20226606,20226607,20226608,20226609,20226610,20226611,20226612,20226613,20226614,20226615,20226616,20226617,20226618,20226619,20226620,20226621,20226622,20226623,20226624,20226625,20226626,20226627,20226628,20226629,20226630,20226631,20226632,20226633,20226634,20226635,20226636,20226637,20226638,20226639,20226640,20226641,20226642,20226643,20226644,20226645,20226646,20226647,20226648,20226649,20226650,20226651,20226652,20226653,20226654,20226655,20226656,20226657,20226658,20226659,20226660,20226661,20226662,20226663,20226664,20226665,20226666,20226667,20226668,20226669,20226670,20226671,20226672,20226673,20226674,20226675,20226676,20226677,20226678,20226679,20226680,20226681,20226682,20226683,20226684,20226685,20226686,20226687,20226688,20226689,20226690,20226691,20226692,20226693,20226694,20226695,20226696,20226697,20226698,20226699,20226700,20226701,20226702,20226703,20226704,20226705,20226706,20226707,20226708,20226709,20226710,20226711,20226712,20226713,20226714,20226715,20226716,20226717,20226718,20226719,20226720,20226721,20226722,20226723,20226724,20226725,20226726,20226727,20226728,20226729,20226730,20226731,20226732,20226733,20226734,20226735,20226736,20226737,20226738,20226739,20226740,20226741,20226742,20226743,20226744,20226745,20226746,20226747,20226748,20226749,20226750,20226751,20226752,20226753,20226754,20226755,20226756,20226757,20226758,20226759,20226760,20226761,20226762,20226763,20226764,20226765,20226766,20226767,20226768,20226769,20226770,20226771,20226772,20226773,20226774,20226775,20226776,20226777,20226778,20226779,20226780,20226781,20226782,20226783]}],
++["diffuser/evoformer/left_single","weights",[384,128],0,{"count":128,"stride":384,"lanes":1,"starts":{"count":384,"stride":1,"lanes":1,"starts":[399741680]}}],
++["diffuser/evoformer/msa_activations","weights",[34,64],0,{"count":64,"stride":34,"lanes":1,"starts":[20224192,20224193,20224194,20224195,20224196,20224197,20224198,20224199,20224200,20224201,20224202,20224203,20224204,20224205,20224206,20224207,20224208,20224209,20224210,20224211,20224212,20224223,20224213,20224214,20224215,20224216,20224218,20224219,20224220,20224221,20224217,20224222,20224224,20224225]}],
++["diffuser/evoformer/prev_embedding","weights",[128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[399840208]}}],
++["diffuser/evoformer/prev_embedding_layer_norm","offset",[128],0,{"count":128,"stride":1,"lanes":1,"starts":[400004272]}],
++["diffuser/evoformer/prev_embedding_layer_norm","scale",[128],0,{"count":128,"stride":1,"lanes":1,"starts":[400004112]}],
++["diffuser/evoformer/prev_single_embedding","weights",[384,384],0,{"count":384,"stride":384,"lanes":1,"starts":{"count":384,"stride":1,"lanes":1,"starts":[399856624]}}],
++["diffuser/evoformer/prev_single_embedding_layer_norm","offset",[384],0,{"count":384,"stride":1,"lanes":1,"starts":[400004848]}],
++["diffuser/evoformer/prev_single_embedding_layer_norm","scale",[384],0,{"count":384,"stride":1,"lanes":1,"starts":[400004432]}],
++["diffuser/evoformer/right_single","weights",[384,128],0,{"count":128,"stride":384,"lanes":1,"starts":{"count":384,"stride":1,"lanes":1,"starts":[399790864]}}],
++["diffuser/evoformer/single_activations","weights",[447,384],0,{"count":384,"stride":449,"lanes":1,"starts":[399569616,399569617,399569618,399569619,399569620,399569621,399569622,399569623,399569624,399569625,399569626,399569627,399569628,399569629,399569630,399569631,399569632,399569633,399569634,399569635,399569636,399569647,399569637,399569638,399569639,399569640,399569642,399569643,399569644,399569645,399569641,399569648,399569649,399569650,399569651,399569652,399569653,399569654,399569655,399569656,399569657,399569658,399569659,399569660,399569661,399569662,399569663,399569664,399569665,399569666,399569667,399569668,399569679,399569669,399569670,399569671,399569672,399569674,399569675,399569676,399569677,399569673,399569680,399569232,399569233,399569234,399569235,399569236,399569237,399569238,399569239,399569240,399569241,399569242,399569243,399569244,399569245,399569246,399569247,399569248,399569249,399569250,399569251,399569252,399569253,399569254,399569255,399569256,399569257,399569258,399569259,399569260,399569261,399569262,399569263,399569264,399569265,399569266,399569267,399569268,399569269,399569270,399569271,399569272,399569273,399569274,399569275,399569276,399569277,399569278,399569279,399569280,399569281,399569282,399569283,399569284,399569285,399569286,399569287,399569288,399569289,399569290,399569291,399569292,399569293,399569294,399569295,399569296,399569297,399569298,399569299,399569300,399569301,399569302,399569303,399569304,399569305,399569306,399569307,399569308,399569309,399569310,399569311,399569312,399569313,399569314,399569315,399569316,399569317,399569318,399569319,399569320,399569321,399569322,399569323,399569324,399569325,399569326,399569327,399569328,399569329,399569330,399569331,399569332,399569333,399569334,399569335,399569336,399569337,399569338,399569339,399569340,399569341,399569342,399569343,399569344,399569345,399569346,399569347,399569348,399569349,399569350,399569351,399569352,399569353,399569354,399569355,399569356,399569357,399569358,399569359,399569360,399569361,399569362,399569363,399569364,399569365,399569366,399569367,399569368,399569369,399569370,399569371,399569372,399569373,399569374,399569375,399569376,399569377,399569378,399569379,399569380,399569381,399569382,399569383,399569384,399569385,399569386,399569387,399569388,399569389,399569390,399569391,399569392,399569393,399569394,399569395,399569396,399569397,399569398,399569399,399569400,399569401,399569402,399569403,399569404,399569405,399569406,399569407,399569408,399569409,399569410,399569411,399569412,399569413,399569414,399569415,399569416,399569417,399569418,399569419,399569420,399569421,399569422,399569423,399569424,399569425,399569426,399569427,399569428,399569429,399569430,399569431,399569432,399569433,399569434,399569435,399569436,399569437,399569438,399569439,399569440,399569441,399569442,399569443,399569444,399569445,399569446,399569447,399569448,399569449,399569450,399569451,399569452,399569453,399569454,399569455,399569456,399569457,399569458,399569459,399569460,399569461,399569462,399569463,399569464,399569465,399569466,399569467,399569468,399569469,399569470,399569471,399569472,399569473,399569474,399569475,399569476,399569477,399569478,399569479,399569480,399569481,399569482,399569483,399569484,399569485,399569486,399569487,399569488,399569489,399569490,399569491,399569492,399569493,399569494,399569495,399569496,399569497,399569498,399569499,399569500,399569501,399569502,399569503,399569504,399569505,399569506,399569507,399569508,399569509,399569510,399569511,399569512,399569513,399569514,399569515,399569516,399569517,399569518,399569519,399569520,399569521,399569522,399569523,399569524,399569525,399569526,399569527,399569528,399569529,399569530,399569531,399569532,399569533,399569534,399569535,399569536,399569537,399569538,399569539,399569540,399569541,399569542,399569543,399569544,399569545,399569546,399569547,399569548,399569549,399569550,399569551,399569552,399569553,399569554,399569555,399569556,399569557,399569558,399569559,399569560,399569561,399569562,399569563,399569564,399569565,399569566,399569567,399569568,399569569,399569570,399569571,399569572,399569573,399569574,399569575,399569576,399569577,399569578,399569579,399569580,399569581,399569582,399569583,399569584,399569585,399569586,399569587,399569588,399569589,399569590,399569591,399569592,399569593,399569594,399569595,399569596,399569597,399569598,399569599,399569600,399569601,399569602,399569603,399569604,399569605,399569606,399569607,399569608,399569609,399569610,399569611,399569612,399569613,399569614,399569615]}],
++["diffuser/evoformer/~_relative_encoding/position_activations","weights",[139,128],0,{"count":128,"stride":139,"lanes":1,"starts":{"count":139,"stride":1,"lanes":1,"starts":[1299232]}}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/evoformer_conditioning_atom_transformer_encoderadaptive_zero_cond","bias",[3,128],0,{"count":128,"stride":1,"lanes":1,"starts":[407776,721168,1034560]}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/evoformer_conditioning_atom_transformer_encoderadaptive_zero_cond","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[391360,704752,1018144]}}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/evoformer_conditioning_atom_transformer_encoderffw_adaptive_zero_cond","bias",[3,128],0,{"count":128,"stride":1,"lanes":1,"starts":[555904,869296,1182688]}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/evoformer_conditioning_atom_transformer_encoderffw_adaptive_zero_cond","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[539488,852880,1166272]}}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/evoformer_conditioning_atom_transformer_encoderffw_single_cond_bias","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[424672,738064,1051456]}}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/evoformer_conditioning_atom_transformer_encoderffw_single_cond_layer_norm","scale",[3,128],0,{"count":128,"stride":1,"lanes":1,"starts":[407936,721328,1034720]}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/evoformer_conditioning_atom_transformer_encoderffw_single_cond_scale","bias",[3,128],0,{"count":128,"stride":1,"lanes":1,"starts":[424512,737904,1051296]}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/evoformer_conditioning_atom_transformer_encoderffw_single_cond_scale","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[408096,721488,1034880]}}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/evoformer_conditioning_atom_transformer_encoderffw_transition1","weights",[3,128,512],0,{"count":256,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":2,"starts":{"count":3,"stride":313392,"lanes":2,"starts":[441088,473888]}}}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/evoformer_conditioning_atom_transformer_encoderffw_transition2","weights",[3,256,128],0,{"count":128,"stride":256,"lanes":1,"starts":{"count":256,"stride":1,"lanes":1,"starts":[506688,820080,1133472]}}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/evoformer_conditioning_atom_transformer_encodergating_query","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[374800,688192,1001584]}}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/evoformer_conditioning_atom_transformer_encoderk_projection","weights",[3,128,4,32],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[325552,638944,952336]}}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/evoformer_conditioning_atom_transformer_encoderksingle_cond_bias","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[292560,605952,919344]}}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/evoformer_conditioning_atom_transformer_encoderksingle_cond_layer_norm","scale",[3,128],0,{"count":128,"stride":1,"lanes":1,"starts":[275824,589216,902608]}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/evoformer_conditioning_atom_transformer_encoderksingle_cond_scale","bias",[3,128],0,{"count":128,"stride":1,"lanes":1,"starts":[292400,605792,919184]}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/evoformer_conditioning_atom_transformer_encoderksingle_cond_scale","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[275984,589376,902768]}}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/evoformer_conditioning_atom_transformer_encoderq_projection","bias",[3,4,32],0,{"count":128,"stride":1,"lanes":1,"starts":[325392,638784,952176]}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/evoformer_conditioning_atom_transformer_encoderq_projection","weights",[3,128,4,32],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[308976,622368,935760]}}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/evoformer_conditioning_atom_transformer_encoderqsingle_cond_bias","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[259408,572800,886192]}}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/evoformer_conditioning_atom_transformer_encoderqsingle_cond_layer_norm","scale",[3,128],0,{"count":128,"stride":1,"lanes":1,"starts":[242672,556064,869456]}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/evoformer_conditioning_atom_transformer_encoderqsingle_cond_scale","bias",[3,128],0,{"count":128,"stride":1,"lanes":1,"starts":[259248,572640,886032]}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/evoformer_conditioning_atom_transformer_encoderqsingle_cond_scale","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[242832,556224,869616]}}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/evoformer_conditioning_atom_transformer_encodertransition2","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[358384,671776,985168]}}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/evoformer_conditioning_atom_transformer_encoderv_projection","weights",[3,128,4,32],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[341968,655360,968752]}}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/pair_input_layer_norm","scale",[3,16],0,{"count":16,"stride":1,"lanes":1,"starts":[391216,704608,1018000]}],
++["diffuser/evoformer_conditioning_atom_transformer_encoder/__layer_stack_no_per_layer/pair_logits_projection","weights",[3,16,4],0,{"count":4,"stride":16,"lanes":1,"starts":{"count":16,"stride":1,"lanes":1,"starts":[391264,704656,1018048]}}],
++["diffuser/evoformer_conditioning_embed_pair_distances","weights",[1,16],0,{"count":16,"stride":1,"lanes":1,"starts":[237632]}],
++["diffuser/evoformer_conditioning_embed_pair_distances_1","weights",[1,16],0,{"count":16,"stride":1,"lanes":1,"starts":[237632]}],
++["diffuser/evoformer_conditioning_embed_pair_offsets","weights",[3,16],0,{"count":16,"stride":3,"lanes":1,"starts":[237568,237569,237570]}],
++["diffuser/evoformer_conditioning_embed_pair_offsets_1","weights",[3,16],0,{"count":16,"stride":3,"lanes":1,"starts":[237568,237569,237570]}],
++["diffuser/evoformer_conditioning_embed_pair_offsets_valid","weights",[1,16],0,{"count":16,"stride":1,"lanes":1,"starts":[237664]}],
++["diffuser/evoformer_conditioning_embed_ref_atom_name","weights",[256,128],0,{"count":128,"stride":385,"lanes":1,"starts":{"count":256,"stride":1,"lanes":1,"starts":[188401]}}],
++["diffuser/evoformer_conditioning_embed_ref_charge","weights",[1,128],0,{"count":128,"stride":1,"lanes":1,"starts":[188128]}],
++["diffuser/evoformer_conditioning_embed_ref_element","weights",[128,128],0,{"count":128,"stride":385,"lanes":1,"starts":[188273,188273,188274,188275,188276,188277,188278,188279,188280,188281,188282,188283,188284,188285,188286,188287,188288,188289,188290,188291,188292,188293,188294,188295,188296,188297,188298,188299,188300,188301,188302,188303,188304,188305,188306,188307,188308,188309,188310,188311,188312,188313,188314,188315,188316,188317,188318,188319,188320,188321,188322,188323,188324,188325,188326,188327,188328,188329,188330,188331,188332,188333,188334,188335,188336,188337,188338,188339,188340,188341,188342,188343,188344,188345,188346,188347,188348,188349,188350,188351,188352,188353,188354,188355,188356,188357,188358,188359,188360,188361,188362,188363,188364,188365,188366,188367,188368,188369,188370,188371,188372,188373,188374,188375,188376,188377,188378,188379,188380,188381,188382,188383,188384,188385,188386,188387,188388,188389,188390,188391,188392,188393,188394,188395,188396,188397,188398,188399]}],
++["diffuser/evoformer_conditioning_embed_ref_mask","weights",[1,128],0,{"count":128,"stride":385,"lanes":1,"starts":[188272]}],
++["diffuser/evoformer_conditioning_embed_ref_pos","weights",[3,128],0,{"count":128,"stride":3,"lanes":1,"starts":[187728,187729,187730]}],
++["diffuser/evoformer_conditioning_pair_mlp_1","weights",[16,16],0,{"count":16,"stride":16,"lanes":1,"starts":{"count":16,"stride":1,"lanes":1,"starts":[241824]}}],
++["diffuser/evoformer_conditioning_pair_mlp_2","weights",[16,16],0,{"count":16,"stride":16,"lanes":1,"starts":{"count":16,"stride":1,"lanes":1,"starts":[242096]}}],
++["diffuser/evoformer_conditioning_pair_mlp_3","weights",[16,16],0,{"count":16,"stride":16,"lanes":1,"starts":{"count":16,"stride":1,"lanes":1,"starts":[242384]}}],
++["diffuser/evoformer_conditioning_project_atom_features_for_aggr","weights",[128,384],0,{"count":384,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[1182848]}}],
++["diffuser/evoformer_conditioning_single_to_pair_cond_col","weights",[128,16],0,{"count":16,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[239760]}}],
++["diffuser/evoformer_conditioning_single_to_pair_cond_col_1","weights",[128,16],0,{"count":16,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[239760]}}],
++["diffuser/evoformer_conditioning_single_to_pair_cond_row","weights",[128,16],0,{"count":16,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[237696]}}],
++["diffuser/evoformer_conditioning_single_to_pair_cond_row_1","weights",[128,16],0,{"count":16,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[237696]}}],
++["diffuser/~/diffusion_head","fourier_embedding_bias",[256],0,{"count":256,"stride":1,"lanes":1,"starts":[171290208]}],
++["diffuser/~/diffusion_head","fourier_embedding_weight",[256],0,{"count":256,"stride":1,"lanes":1,"starts":[171289920]}],
++["diffuser/~/diffusion_head/diffusion_atom_features_layer_norm","scale",[128],0,{"count":128,"stride":1,"lanes":1,"starts":[373062592]}],
++["diffuser/~/diffusion_head/diffusion_atom_features_to_position_update","weights",[128,3],0,{"count":3,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[373062752]}}],
++["diffuser/~/diffusion_head/diffusion_atom_positions_to_features","weights",[3,128],0,{"count":128,"stride":3,"lanes":1,"starts":[173262352,173262353,173262354]}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/diffusion_atom_transformer_decoderadaptive_zero_cond","bias",[3,128],0,{"count":128,"stride":1,"lanes":1,"starts":[373228272,373541664,373855056]}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/diffusion_atom_transformer_decoderadaptive_zero_cond","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[373211856,373525248,373838640]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/diffusion_atom_transformer_decoderffw_adaptive_zero_cond","bias",[3,128],0,{"count":128,"stride":1,"lanes":1,"starts":[373376400,373689792,374003184]}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/diffusion_atom_transformer_decoderffw_adaptive_zero_cond","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[373359984,373673376,373986768]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/diffusion_atom_transformer_decoderffw_single_cond_bias","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[373245168,373558560,373871952]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/diffusion_atom_transformer_decoderffw_single_cond_layer_norm","scale",[3,128],0,{"count":128,"stride":1,"lanes":1,"starts":[373228432,373541824,373855216]}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/diffusion_atom_transformer_decoderffw_single_cond_scale","bias",[3,128],0,{"count":128,"stride":1,"lanes":1,"starts":[373245008,373558400,373871792]}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/diffusion_atom_transformer_decoderffw_single_cond_scale","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[373228592,373541984,373855376]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/diffusion_atom_transformer_decoderffw_transition1","weights",[3,128,512],0,{"count":256,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":2,"starts":{"count":3,"stride":313392,"lanes":2,"starts":[373261584,373294384]}}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/diffusion_atom_transformer_decoderffw_transition2","weights",[3,256,128],0,{"count":128,"stride":256,"lanes":1,"starts":{"count":256,"stride":1,"lanes":1,"starts":[373327184,373640576,373953968]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/diffusion_atom_transformer_decodergating_query","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[373195296,373508688,373822080]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/diffusion_atom_transformer_decoderk_projection","weights",[3,128,4,32],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[373146048,373459440,373772832]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/diffusion_atom_transformer_decoderksingle_cond_bias","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[373113056,373426448,373739840]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/diffusion_atom_transformer_decoderksingle_cond_layer_norm","scale",[3,128],0,{"count":128,"stride":1,"lanes":1,"starts":[373096320,373409712,373723104]}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/diffusion_atom_transformer_decoderksingle_cond_scale","bias",[3,128],0,{"count":128,"stride":1,"lanes":1,"starts":[373112896,373426288,373739680]}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/diffusion_atom_transformer_decoderksingle_cond_scale","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[373096480,373409872,373723264]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/diffusion_atom_transformer_decoderq_projection","bias",[3,4,32],0,{"count":128,"stride":1,"lanes":1,"starts":[373145888,373459280,373772672]}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/diffusion_atom_transformer_decoderq_projection","weights",[3,128,4,32],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[373129472,373442864,373756256]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/diffusion_atom_transformer_decoderqsingle_cond_bias","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[373079904,373393296,373706688]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/diffusion_atom_transformer_decoderqsingle_cond_layer_norm","scale",[3,128],0,{"count":128,"stride":1,"lanes":1,"starts":[373063168,373376560,373689952]}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/diffusion_atom_transformer_decoderqsingle_cond_scale","bias",[3,128],0,{"count":128,"stride":1,"lanes":1,"starts":[373079744,373393136,373706528]}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/diffusion_atom_transformer_decoderqsingle_cond_scale","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[373063328,373376720,373690112]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/diffusion_atom_transformer_decodertransition2","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[373178880,373492272,373805664]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/diffusion_atom_transformer_decoderv_projection","weights",[3,128,4,32],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[373162464,373475856,373789248]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/pair_input_layer_norm","scale",[3,16],0,{"count":16,"stride":1,"lanes":1,"starts":[373211712,373525104,373838496]}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_decoder/__layer_stack_no_per_layer/pair_logits_projection","weights",[3,16,4],0,{"count":4,"stride":16,"lanes":1,"starts":{"count":16,"stride":1,"lanes":1,"starts":[373211760,373525152,373838544]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/diffusion_atom_transformer_encoderadaptive_zero_cond","bias",[3,128],0,{"count":128,"stride":1,"lanes":1,"starts":[173433344,173746736,174060128]}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/diffusion_atom_transformer_encoderadaptive_zero_cond","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[173416928,173730320,174043712]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/diffusion_atom_transformer_encoderffw_adaptive_zero_cond","bias",[3,128],0,{"count":128,"stride":1,"lanes":1,"starts":[173581472,173894864,174208256]}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/diffusion_atom_transformer_encoderffw_adaptive_zero_cond","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[173565056,173878448,174191840]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/diffusion_atom_transformer_encoderffw_single_cond_bias","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[173450240,173763632,174077024]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/diffusion_atom_transformer_encoderffw_single_cond_layer_norm","scale",[3,128],0,{"count":128,"stride":1,"lanes":1,"starts":[173433504,173746896,174060288]}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/diffusion_atom_transformer_encoderffw_single_cond_scale","bias",[3,128],0,{"count":128,"stride":1,"lanes":1,"starts":[173450080,173763472,174076864]}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/diffusion_atom_transformer_encoderffw_single_cond_scale","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[173433664,173747056,174060448]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/diffusion_atom_transformer_encoderffw_transition1","weights",[3,128,512],0,{"count":256,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":2,"starts":{"count":3,"stride":313392,"lanes":2,"starts":[173466656,173499456]}}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/diffusion_atom_transformer_encoderffw_transition2","weights",[3,256,128],0,{"count":128,"stride":256,"lanes":1,"starts":{"count":256,"stride":1,"lanes":1,"starts":[173532256,173845648,174159040]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/diffusion_atom_transformer_encodergating_query","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[173400368,173713760,174027152]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/diffusion_atom_transformer_encoderk_projection","weights",[3,128,4,32],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[173351120,173664512,173977904]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/diffusion_atom_transformer_encoderksingle_cond_bias","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[173318128,173631520,173944912]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/diffusion_atom_transformer_encoderksingle_cond_layer_norm","scale",[3,128],0,{"count":128,"stride":1,"lanes":1,"starts":[173301392,173614784,173928176]}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/diffusion_atom_transformer_encoderksingle_cond_scale","bias",[3,128],0,{"count":128,"stride":1,"lanes":1,"starts":[173317968,173631360,173944752]}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/diffusion_atom_transformer_encoderksingle_cond_scale","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[173301552,173614944,173928336]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/diffusion_atom_transformer_encoderq_projection","bias",[3,4,32],0,{"count":128,"stride":1,"lanes":1,"starts":[173350960,173664352,173977744]}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/diffusion_atom_transformer_encoderq_projection","weights",[3,128,4,32],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[173334544,173647936,173961328]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/diffusion_atom_transformer_encoderqsingle_cond_bias","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[173284976,173598368,173911760]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/diffusion_atom_transformer_encoderqsingle_cond_layer_norm","scale",[3,128],0,{"count":128,"stride":1,"lanes":1,"starts":[173268240,173581632,173895024]}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/diffusion_atom_transformer_encoderqsingle_cond_scale","bias",[3,128],0,{"count":128,"stride":1,"lanes":1,"starts":[173284816,173598208,173911600]}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/diffusion_atom_transformer_encoderqsingle_cond_scale","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[173268400,173581792,173895184]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/diffusion_atom_transformer_encodertransition2","weights",[3,128,128],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[173383952,173697344,174010736]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/diffusion_atom_transformer_encoderv_projection","weights",[3,128,4,32],0,{"count":128,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[173367536,173680928,173994320]}}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/pair_input_layer_norm","scale",[3,16],0,{"count":16,"stride":1,"lanes":1,"starts":[173416784,173730176,174043568]}],
++["diffuser/~/diffusion_head/diffusion_atom_transformer_encoder/__layer_stack_no_per_layer/pair_logits_projection","weights",[3,16,4],0,{"count":4,"stride":16,"lanes":1,"starts":{"count":16,"stride":1,"lanes":1,"starts":[173416832,173730224,174043616]}}],
++["diffuser/~/diffusion_head/diffusion_embed_pair_distances","weights",[1,16],0,{"count":16,"stride":1,"lanes":1,"starts":[173210416]}],
++["diffuser/~/diffusion_head/diffusion_embed_pair_distances_1","weights",[1,16],0,{"count":16,"stride":1,"lanes":1,"starts":[173210416]}],
++["diffuser/~/diffusion_head/diffusion_embed_pair_offsets","weights",[3,16],0,{"count":16,"stride":3,"lanes":1,"starts":[173210336,173210337,173210338]}],
++["diffuser/~/diffusion_head/diffusion_embed_pair_offsets_1","weights",[3,16],0,{"count":16,"stride":3,"lanes":1,"starts":[173210336,173210337,173210338]}],
++["diffuser/~/diffusion_head/diffusion_embed_pair_offsets_valid","weights",[1,16],0,{"count":16,"stride":1,"lanes":1,"starts":[173210464]}],
++["diffuser/~/diffusion_head/diffusion_embed_ref_atom_name","weights",[256,128],0,{"count":128,"stride":385,"lanes":1,"starts":{"count":256,"stride":1,"lanes":1,"starts":[173161153]}}],
++["diffuser/~/diffusion_head/diffusion_embed_ref_charge","weights",[1,128],0,{"count":128,"stride":1,"lanes":1,"starts":[173160864]}],
++["diffuser/~/diffusion_head/diffusion_embed_ref_element","weights",[128,128],0,{"count":128,"stride":385,"lanes":1,"starts":[173161025,173161025,173161026,173161027,173161028,173161029,173161030,173161031,173161032,173161033,173161034,173161035,173161036,173161037,173161038,173161039,173161040,173161041,173161042,173161043,173161044,173161045,173161046,173161047,173161048,173161049,173161050,173161051,173161052,173161053,173161054,173161055,173161056,173161057,173161058,173161059,173161060,173161061,173161062,173161063,173161064,173161065,173161066,173161067,173161068,173161069,173161070,173161071,173161072,173161073,173161074,173161075,173161076,173161077,173161078,173161079,173161080,173161081,173161082,173161083,173161084,173161085,173161086,173161087,173161088,173161089,173161090,173161091,173161092,173161093,173161094,173161095,173161096,173161097,173161098,173161099,173161100,173161101,173161102,173161103,173161104,173161105,173161106,173161107,173161108,173161109,173161110,173161111,173161112,173161113,173161114,173161115,173161116,173161117,173161118,173161119,173161120,173161121,173161122,173161123,173161124,173161125,173161126,173161127,173161128,173161129,173161130,173161131,173161132,173161133,173161134,173161135,173161136,173161137,173161138,173161139,173161140,173161141,173161142,173161143,173161144,173161145,173161146,173161147,173161148,173161149,173161150,173161151]}],
++["diffuser/~/diffusion_head/diffusion_embed_ref_mask","weights",[1,128],0,{"count":128,"stride":385,"lanes":1,"starts":[173161024]}],
++["diffuser/~/diffusion_head/diffusion_embed_ref_pos","weights",[3,128],0,{"count":128,"stride":3,"lanes":1,"starts":[173160448,173160449,173160450]}],
++["diffuser/~/diffusion_head/diffusion_embed_trunk_pair_cond","weights",[128,16],0,{"count":16,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[173260272]}}],
++["diffuser/~/diffusion_head/diffusion_embed_trunk_single_cond","weights",[384,128],0,{"count":128,"stride":384,"lanes":1,"starts":{"count":384,"stride":1,"lanes":1,"starts":[173210928]}}],
++["diffuser/~/diffusion_head/diffusion_lnorm_trunk_pair_cond","scale",[128],0,{"count":128,"stride":1,"lanes":1,"starts":[173260112]}],
++["diffuser/~/diffusion_head/diffusion_lnorm_trunk_single_cond","scale",[384],0,{"count":384,"stride":1,"lanes":1,"starts":[173210512]}],
++["diffuser/~/diffusion_head/diffusion_pair_mlp_1","weights",[16,16],0,{"count":16,"stride":16,"lanes":1,"starts":{"count":16,"stride":1,"lanes":1,"starts":[173267376]}}],
++["diffuser/~/diffusion_head/diffusion_pair_mlp_2","weights",[16,16],0,{"count":16,"stride":16,"lanes":1,"starts":{"count":16,"stride":1,"lanes":1,"starts":[173267664]}}],
++["diffuser/~/diffusion_head/diffusion_pair_mlp_3","weights",[16,16],0,{"count":16,"stride":16,"lanes":1,"starts":{"count":16,"stride":1,"lanes":1,"starts":[173267952]}}],
++["diffuser/~/diffusion_head/diffusion_project_atom_features_for_aggr","weights",[128,768],0,{"count":768,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[174208416]}}],
++["diffuser/~/diffusion_head/diffusion_project_token_features_for_broadcast","weights",[768,128],0,{"count":128,"stride":768,"lanes":1,"starts":{"count":768,"stride":1,"lanes":1,"starts":[372964256]}}],
++["diffuser/~/diffusion_head/diffusion_single_to_pair_cond_col","weights",[128,16],0,{"count":16,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[173265296]}}],
++["diffuser/~/diffusion_head/diffusion_single_to_pair_cond_col_1","weights",[128,16],0,{"count":16,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[173265296]}}],
++["diffuser/~/diffusion_head/diffusion_single_to_pair_cond_row","weights",[128,16],0,{"count":16,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[173263216]}}],
++["diffuser/~/diffusion_head/diffusion_single_to_pair_cond_row_1","weights",[128,16],0,{"count":16,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":[173263216]}}],
++["diffuser/~/diffusion_head/noise_embedding_initial_norm","scale",[256],0,{"count":256,"stride":1,"lanes":1,"starts":[171290496]}],
++["diffuser/~/diffusion_head/noise_embedding_initial_projection","weights",[256,384],0,{"count":384,"stride":256,"lanes":1,"starts":{"count":256,"stride":1,"lanes":1,"starts":[171290784]}}],
++["diffuser/~/diffusion_head/output_norm","scale",[768],0,{"count":768,"stride":1,"lanes":1,"starts":[372963456]}],
++["diffuser/~/diffusion_head/pair_cond_initial_norm","scale",[256],0,{"count":256,"stride":1,"lanes":1,"starts":[170738624]}],
++["diffuser/~/diffusion_head/pair_cond_initial_projection","weights",[256,128],0,{"count":128,"stride":256,"lanes":1,"starts":{"count":256,"stride":1,"lanes":1,"starts":[170738912]}}],
++["diffuser/~/diffusion_head/pair_transition_0ffw_layer_norm","offset",[128],0,{"count":128,"stride":1,"lanes":1,"starts":[170771872]}],
++["diffuser/~/diffusion_head/pair_transition_0ffw_layer_norm","scale",[128],0,{"count":128,"stride":1,"lanes":1,"starts":[170771712]}],
++["diffuser/~/diffusion_head/pair_transition_0ffw_transition1","weights",[128,512],0,{"count":256,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":2,"starts":[170772032,170804832]}}],
++["diffuser/~/diffusion_head/pair_transition_0ffw_transition2","weights",[256,128],0,{"count":128,"stride":256,"lanes":1,"starts":{"count":256,"stride":1,"lanes":1,"starts":[170837632]}}],
++["diffuser/~/diffusion_head/pair_transition_1ffw_layer_norm","offset",[128],0,{"count":128,"stride":1,"lanes":1,"starts":[170870592]}],
++["diffuser/~/diffusion_head/pair_transition_1ffw_layer_norm","scale",[128],0,{"count":128,"stride":1,"lanes":1,"starts":[170870432]}],
++["diffuser/~/diffusion_head/pair_transition_1ffw_transition1","weights",[128,512],0,{"count":256,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":2,"starts":[170870752,170903552]}}],
++["diffuser/~/diffusion_head/pair_transition_1ffw_transition2","weights",[256,128],0,{"count":128,"stride":256,"lanes":1,"starts":{"count":256,"stride":1,"lanes":1,"starts":[170936352]}}],
++["diffuser/~/diffusion_head/relpe_projection","weights",[139,128],0,{"count":128,"stride":139,"lanes":1,"starts":{"count":139,"stride":1,"lanes":1,"starts":[170720800]}}],
++["diffuser/~/diffusion_head/single_cond_embedding_norm","scale",[384],0,{"count":384,"stride":1,"lanes":1,"starts":[174306752]}],
++["diffuser/~/diffusion_head/single_cond_embedding_projection","weights",[384,768],0,{"count":768,"stride":384,"lanes":1,"starts":{"count":384,"stride":1,"lanes":1,"starts":[174307168]}}],
++["diffuser/~/diffusion_head/single_cond_initial_norm","scale",[833],0,[170969152,170969153,170969154,170969155,170969156,170969157,170969158,170969159,170969160,170969161,170969162,170969163,170969164,170969165,170969166,170969167,170969168,170969169,170969170,170969171,170969172,170969173,170969174,170969175,170969176,170969177,170969178,170969179,170969180,170969181,170969182,170969183,170969184,170969185,170969186,170969187,170969188,170969189,170969190,170969191,170969192,170969193,170969194,170969195,170969196,170969197,170969198,170969199,170969200,170969201,170969202,170969203,170969204,170969205,170969206,170969207,170969208,170969209,170969210,170969211,170969212,170969213,170969214,170969215,170969216,170969217,170969218,170969219,170969220,170969221,170969222,170969223,170969224,170969225,170969226,170969227,170969228,170969229,170969230,170969231,170969232,170969233,170969234,170969235,170969236,170969237,170969238,170969239,170969240,170969241,170969242,170969243,170969244,170969245,170969246,170969247,170969248,170969249,170969250,170969251,170969252,170969253,170969254,170969255,170969256,170969257,170969258,170969259,170969260,170969261,170969262,170969263,170969264,170969265,170969266,170969267,170969268,170969269,170969270,170969271,170969272,170969273,170969274,170969275,170969276,170969277,170969278,170969279,170969280,170969281,170969282,170969283,170969284,170969285,170969286,170969287,170969288,170969289,170969290,170969291,170969292,170969293,170969294,170969295,170969296,170969297,170969298,170969299,170969300,170969301,170969302,170969303,170969304,170969305,170969306,170969307,170969308,170969309,170969310,170969311,170969312,170969313,170969314,170969315,170969316,170969317,170969318,170969319,170969320,170969321,170969322,170969323,170969324,170969325,170969326,170969327,170969328,170969329,170969330,170969331,170969332,170969333,170969334,170969335,170969336,170969337,170969338,170969339,170969340,170969341,170969342,170969343,170969344,170969345,170969346,170969347,170969348,170969349,170969350,170969351,170969352,170969353,170969354,170969355,170969356,170969357,170969358,170969359,170969360,170969361,170969362,170969363,170969364,170969365,170969366,170969367,170969368,170969369,170969370,170969371,170969372,170969373,170969374,170969375,170969376,170969377,170969378,170969379,170969380,170969381,170969382,170969383,170969384,170969385,170969386,170969387,170969388,170969389,170969390,170969391,170969392,170969393,170969394,170969395,170969396,170969397,170969398,170969399,170969400,170969401,170969402,170969403,170969404,170969405,170969406,170969407,170969408,170969409,170969410,170969411,170969412,170969413,170969414,170969415,170969416,170969417,170969418,170969419,170969420,170969421,170969422,170969423,170969424,170969425,170969426,170969427,170969428,170969429,170969430,170969431,170969432,170969433,170969434,170969435,170969436,170969437,170969438,170969439,170969440,170969441,170969442,170969443,170969444,170969445,170969446,170969447,170969448,170969449,170969450,170969451,170969452,170969453,170969454,170969455,170969456,170969457,170969458,170969459,170969460,170969461,170969462,170969463,170969464,170969465,170969466,170969467,170969468,170969469,170969470,170969471,170969472,170969473,170969474,170969475,170969476,170969477,170969478,170969479,170969480,170969481,170969482,170969483,170969484,170969485,170969486,170969487,170969488,170969489,170969490,170969491,170969492,170969493,170969494,170969495,170969496,170969497,170969498,170969499,170969500,170969501,170969502,170969503,170969504,170969505,170969506,170969507,170969508,170969509,170969510,170969511,170969512,170969513,170969514,170969515,170969516,170969517,170969518,170969519,170969520,170969521,170969522,170969523,170969524,170969525,170969526,170969527,170969528,170969529,170969530,170969531,170969532,170969533,170969534,170969535,170969920,170969921,170969922,170969923,170969924,170969925,170969926,170969927,170969928,170969929,170969930,170969931,170969932,170969933,170969934,170969935,170969936,170969937,170969938,170969939,170969940,170969951,170969941,170969942,170969943,170969944,170969946,170969947,170969948,170969949,170969945,170969950,170969952,170969953,170969954,170969955,170969956,170969957,170969958,170969959,170969960,170969961,170969962,170969963,170969964,170969965,170969966,170969967,170969968,170969969,170969970,170969971,170969972,170969983,170969973,170969974,170969975,170969976,170969978,170969979,170969980,170969981,170969977,170969982,170969984,170969536,170969537,170969538,170969539,170969540,170969541,170969542,170969543,170969544,170969545,170969546,170969547,170969548,170969549,170969550,170969551,170969552,170969553,170969554,170969555,170969556,170969557,170969558,170969559,170969560,170969561,170969562,170969563,170969564,170969565,170969566,170969567,170969568,170969569,170969570,170969571,170969572,170969573,170969574,170969575,170969576,170969577,170969578,170969579,170969580,170969581,170969582,170969583,170969584,170969585,170969586,170969587,170969588,170969589,170969590,170969591,170969592,170969593,170969594,170969595,170969596,170969597,170969598,170969599,170969600,170969601,170969602,170969603,170969604,170969605,170969606,170969607,170969608,170969609,170969610,170969611,170969612,170969613,170969614,170969615,170969616,170969617,170969618,170969619,170969620,170969621,170969622,170969623,170969624,170969625,170969626,170969627,170969628,170969629,170969630,170969631,170969632,170969633,170969634,170969635,170969636,170969637,170969638,170969639,170969640,170969641,170969642,170969643,170969644,170969645,170969646,170969647,170969648,170969649,170969650,170969651,170969652,170969653,170969654,170969655,170969656,170969657,170969658,170969659,170969660,170969661,170969662,170969663,170969664,170969665,170969666,170969667,170969668,170969669,170969670,170969671,170969672,170969673,170969674,170969675,170969676,170969677,170969678,170969679,170969680,170969681,170969682,170969683,170969684,170969685,170969686,170969687,170969688,170969689,170969690,170969691,170969692,170969693,170969694,170969695,170969696,170969697,170969698,170969699,170969700,170969701,170969702,170969703,170969704,170969705,170969706,170969707,170969708,170969709,170969710,170969711,170969712,170969713,170969714,170969715,170969716,170969717,170969718,170969719,170969720,170969721,170969722,170969723,170969724,170969725,170969726,170969727,170969728,170969729,170969730,170969731,170969732,170969733,170969734,170969735,170969736,170969737,170969738,170969739,170969740,170969741,170969742,170969743,170969744,170969745,170969746,170969747,170969748,170969749,170969750,170969751,170969752,170969753,170969754,170969755,170969756,170969757,170969758,170969759,170969760,170969761,170969762,170969763,170969764,170969765,170969766,170969767,170969768,170969769,170969770,170969771,170969772,170969773,170969774,170969775,170969776,170969777,170969778,170969779,170969780,170969781,170969782,170969783,170969784,170969785,170969786,170969787,170969788,170969789,170969790,170969791,170969792,170969793,170969794,170969795,170969796,170969797,170969798,170969799,170969800,170969801,170969802,170969803,170969804,170969805,170969806,170969807,170969808,170969809,170969810,170969811,170969812,170969813,170969814,170969815,170969816,170969817,170969818,170969819,170969820,170969821,170969822,170969823,170969824,170969825,170969826,170969827,170969828,170969829,170969830,170969831,170969832,170969833,170969834,170969835,170969836,170969837,170969838,170969839,170969840,170969841,170969842,170969843,170969844,170969845,170969846,170969847,170969848,170969849,170969850,170969851,170969852,170969853,170969854,170969855,170969856,170969857,170969858,170969859,170969860,170969861,170969862,170969863,170969864,170969865,170969866,170969867,170969868,170969869,170969870,170969871,170969872,170969873,170969874,170969875,170969876,170969877,170969878,170969879,170969880,170969881,170969882,170969883,170969884,170969885,170969886,170969887,170969888,170969889,170969890,170969891,170969892,170969893,170969894,170969895,170969896,170969897,170969898,170969899,170969900,170969901,170969902,170969903,170969904,170969905,170969906,170969907,170969908,170969909,170969910,170969911,170969912,170969913,170969914,170969915,170969916,170969917,170969918,170969919]],
++["diffuser/~/diffusion_head/single_cond_initial_projection","weights",[833,384],0,{"count":384,"stride":833,"lanes":1,"starts":[170970016,170970017,170970018,170970019,170970020,170970021,170970022,170970023,170970024,170970025,170970026,170970027,170970028,170970029,170970030,170970031,170970032,170970033,170970034,170970035,170970036,170970037,170970038,170970039,170970040,170970041,170970042,170970043,170970044,170970045,170970046,170970047,170970048,170970049,170970050,170970051,170970052,170970053,170970054,170970055,170970056,170970057,170970058,170970059,170970060,170970061,170970062,170970063,170970064,170970065,170970066,170970067,170970068,170970069,170970070,170970071,170970072,170970073,170970074,170970075,170970076,170970077,170970078,170970079,170970080,170970081,170970082,170970083,170970084,170970085,170970086,170970087,170970088,170970089,170970090,170970091,170970092,170970093,170970094,170970095,170970096,170970097,170970098,170970099,170970100,170970101,170970102,170970103,170970104,170970105,170970106,170970107,170970108,170970109,170970110,170970111,170970112,170970113,170970114,170970115,170970116,170970117,170970118,170970119,170970120,170970121,170970122,170970123,170970124,170970125,170970126,170970127,170970128,170970129,170970130,170970131,170970132,170970133,170970134,170970135,170970136,170970137,170970138,170970139,170970140,170970141,170970142,170970143,170970144,170970145,170970146,170970147,170970148,170970149,170970150,170970151,170970152,170970153,170970154,170970155,170970156,170970157,170970158,170970159,170970160,170970161,170970162,170970163,170970164,170970165,170970166,170970167,170970168,170970169,170970170,170970171,170970172,170970173,170970174,170970175,170970176,170970177,170970178,170970179,170970180,170970181,170970182,170970183,170970184,170970185,170970186,170970187,170970188,170970189,170970190,170970191,170970192,170970193,170970194,170970195,170970196,170970197,170970198,170970199,170970200,170970201,170970202,170970203,170970204,170970205,170970206,170970207,170970208,170970209,170970210,170970211,170970212,170970213,170970214,170970215,170970216,170970217,170970218,170970219,170970220,170970221,170970222,170970223,170970224,170970225,170970226,170970227,170970228,170970229,170970230,170970231,170970232,170970233,170970234,170970235,170970236,170970237,170970238,170970239,170970240,170970241,170970242,170970243,170970244,170970245,170970246,170970247,170970248,170970249,170970250,170970251,170970252,170970253,170970254,170970255,170970256,170970257,170970258,170970259,170970260,170970261,170970262,170970263,170970264,170970265,170970266,170970267,170970268,170970269,170970270,170970271,170970272,170970273,170970274,170970275,170970276,170970277,170970278,170970279,170970280,170970281,170970282,170970283,170970284,170970285,170970286,170970287,170970288,170970289,170970290,170970291,170970292,170970293,170970294,170970295,170970296,170970297,170970298,170970299,170970300,170970301,170970302,170970303,170970304,170970305,170970306,170970307,170970308,170970309,170970310,170970311,170970312,170970313,170970314,170970315,170970316,170970317,170970318,170970319,170970320,170970321,170970322,170970323,170970324,170970325,170970326,170970327,170970328,170970329,170970330,170970331,170970332,170970333,170970334,170970335,170970336,170970337,170970338,170970339,170970340,170970341,170970342,170970343,170970344,170970345,170970346,170970347,170970348,170970349,170970350,170970351,170970352,170970353,170970354,170970355,170970356,170970357,170970358,170970359,170970360,170970361,170970362,170970363,170970364,170970365,170970366,170970367,170970368,170970369,170970370,170970371,170970372,170970373,170970374,170970375,170970376,170970377,170970378,170970379,170970380,170970381,170970382,170970383,170970384,170970385,170970386,170970387,170970388,170970389,170970390,170970391,170970392,170970393,170970394,170970395,170970396,170970397,170970398,170970399,170970784,170970785,170970786,170970787,170970788,170970789,170970790,170970791,170970792,170970793,170970794,170970795,170970796,170970797,170970798,170970799,170970800,170970801,170970802,170970803,170970804,170970815,170970805,170970806,170970807,170970808,170970810,170970811,170970812,170970813,170970809,170970814,170970816,170970817,170970818,170970819,170970820,170970821,170970822,170970823,170970824,170970825,170970826,170970827,170970828,170970829,170970830,170970831,170970832,170970833,170970834,170970835,170970836,170970847,170970837,170970838,170970839,170970840,170970842,170970843,170970844,170970845,170970841,170970846,170970848,170970400,170970401,170970402,170970403,170970404,170970405,170970406,170970407,170970408,170970409,170970410,170970411,170970412,170970413,170970414,170970415,170970416,170970417,170970418,170970419,170970420,170970421,170970422,170970423,170970424,170970425,170970426,170970427,170970428,170970429,170970430,170970431,170970432,170970433,170970434,170970435,170970436,170970437,170970438,170970439,170970440,170970441,170970442,170970443,170970444,170970445,170970446,170970447,170970448,170970449,170970450,170970451,170970452,170970453,170970454,170970455,170970456,170970457,170970458,170970459,170970460,170970461,170970462,170970463,170970464,170970465,170970466,170970467,170970468,170970469,170970470,170970471,170970472,170970473,170970474,170970475,170970476,170970477,170970478,170970479,170970480,170970481,170970482,170970483,170970484,170970485,170970486,170970487,170970488,170970489,170970490,170970491,170970492,170970493,170970494,170970495,170970496,170970497,170970498,170970499,170970500,170970501,170970502,170970503,170970504,170970505,170970506,170970507,170970508,170970509,170970510,170970511,170970512,170970513,170970514,170970515,170970516,170970517,170970518,170970519,170970520,170970521,170970522,170970523,170970524,170970525,170970526,170970527,170970528,170970529,170970530,170970531,170970532,170970533,170970534,170970535,170970536,170970537,170970538,170970539,170970540,170970541,170970542,170970543,170970544,170970545,170970546,170970547,170970548,170970549,170970550,170970551,170970552,170970553,170970554,170970555,170970556,170970557,170970558,170970559,170970560,170970561,170970562,170970563,170970564,170970565,170970566,170970567,170970568,170970569,170970570,170970571,170970572,170970573,170970574,170970575,170970576,170970577,170970578,170970579,170970580,170970581,170970582,170970583,170970584,170970585,170970586,170970587,170970588,170970589,170970590,170970591,170970592,170970593,170970594,170970595,170970596,170970597,170970598,170970599,170970600,170970601,170970602,170970603,170970604,170970605,170970606,170970607,170970608,170970609,170970610,170970611,170970612,170970613,170970614,170970615,170970616,170970617,170970618,170970619,170970620,170970621,170970622,170970623,170970624,170970625,170970626,170970627,170970628,170970629,170970630,170970631,170970632,170970633,170970634,170970635,170970636,170970637,170970638,170970639,170970640,170970641,170970642,170970643,170970644,170970645,170970646,170970647,170970648,170970649,170970650,170970651,170970652,170970653,170970654,170970655,170970656,170970657,170970658,170970659,170970660,170970661,170970662,170970663,170970664,170970665,170970666,170970667,170970668,170970669,170970670,170970671,170970672,170970673,170970674,170970675,170970676,170970677,170970678,170970679,170970680,170970681,170970682,170970683,170970684,170970685,170970686,170970687,170970688,170970689,170970690,170970691,170970692,170970693,170970694,170970695,170970696,170970697,170970698,170970699,170970700,170970701,170970702,170970703,170970704,170970705,170970706,170970707,170970708,170970709,170970710,170970711,170970712,170970713,170970714,170970715,170970716,170970717,170970718,170970719,170970720,170970721,170970722,170970723,170970724,170970725,170970726,170970727,170970728,170970729,170970730,170970731,170970732,170970733,170970734,170970735,170970736,170970737,170970738,170970739,170970740,170970741,170970742,170970743,170970744,170970745,170970746,170970747,170970748,170970749,170970750,170970751,170970752,170970753,170970754,170970755,170970756,170970757,170970758,170970759,170970760,170970761,170970762,170970763,170970764,170970765,170970766,170970767,170970768,170970769,170970770,170970771,170970772,170970773,170970774,170970775,170970776,170970777,170970778,170970779,170970780,170970781,170970782,170970783]}],
++["diffuser/~/diffusion_head/single_transition_0ffw_layer_norm","offset",[384],0,{"count":384,"stride":1,"lanes":1,"starts":[171389536]}],
++["diffuser/~/diffusion_head/single_transition_0ffw_layer_norm","scale",[384],0,{"count":384,"stride":1,"lanes":1,"starts":[171389120]}],
++["diffuser/~/diffusion_head/single_transition_0ffw_transition1","weights",[384,1536],0,{"count":768,"stride":384,"lanes":1,"starts":{"count":384,"stride":1,"lanes":2,"starts":[171389952,171684896]}}],
++["diffuser/~/diffusion_head/single_transition_0ffw_transition2","weights",[768,384],0,{"count":384,"stride":768,"lanes":1,"starts":{"count":768,"stride":1,"lanes":1,"starts":[171979840]}}],
++["diffuser/~/diffusion_head/single_transition_1ffw_layer_norm","offset",[384],0,{"count":384,"stride":1,"lanes":1,"starts":[172275200]}],
++["diffuser/~/diffusion_head/single_transition_1ffw_layer_norm","scale",[384],0,{"count":384,"stride":1,"lanes":1,"starts":[172274784]}],
++["diffuser/~/diffusion_head/single_transition_1ffw_transition1","weights",[384,1536],0,{"count":768,"stride":384,"lanes":1,"starts":{"count":384,"stride":1,"lanes":2,"starts":[172275616,172570560]}}],
++["diffuser/~/diffusion_head/single_transition_1ffw_transition2","weights",[768,384],0,{"count":384,"stride":768,"lanes":1,"starts":{"count":768,"stride":1,"lanes":1,"starts":[172865504]}}],
++["diffuser/~/diffusion_head/transformer/__layer_stack_no_per_layer/__layer_stack_no_per_layer/pair_input_layer_norm","scale",[6,4,128],0,{"count":128,"stride":1,"lanes":1,"starts":{"count":24,"stride":8265056,"lanes":1,"starts":[178143296]}}],
++["diffuser/~/diffusion_head/transformer/__layer_stack_no_per_layer/__layer_stack_no_per_layer/pair_logits_projection","weights",[6,4,128,16],0,{"count":16,"stride":128,"lanes":1,"starts":{"count":128,"stride":1,"lanes":1,"starts":{"count":24,"stride":8265056,"lanes":1,"starts":[178143456]}}}],
++["diffuser/~/diffusion_head/transformer/__layer_stack_no_per_layer/__layer_stack_no_per_layer/transformeradaptive_zero_cond","bias",[6,4,768],0,{"count":768,"stride":1,"lanes":1,"starts":{"count":24,"stride":8265056,"lanes":1,"starts":[178440480]}}],
++["diffuser/~/diffusion_head/transformer/__layer_stack_no_per_layer/__layer_stack_no_per_layer/transformeradaptive_zero_cond","weights",[6,4,384,768],0,{"count":768,"stride":384,"lanes":1,"starts":{"count":384,"stride":1,"lanes":1,"starts":{"count":24,"stride":8265056,"lanes":1,"starts":[178145536]}}}],
++["diffuser/~/diffusion_head/transformer/__layer_stack_no_per_layer/__layer_stack_no_per_layer/transformerffw_adaptive_zero_cond","bias",[6,4,768],0,{"count":768,"stride":1,"lanes":1,"starts":{"count":24,"stride":8265056,"lanes":1,"starts":[182866368]}}],
++["diffuser/~/diffusion_head/transformer/__layer_stack_no_per_layer/__layer_stack_no_per_layer/transformerffw_adaptive_zero_cond","weights",[6,4,384,768],0,{"count":768,"stride":384,"lanes":1,"starts":{"count":384,"stride":1,"lanes":1,"starts":{"count":24,"stride":8265056,"lanes":1,"starts":[182571424]}}}],
++["diffuser/~/diffusion_head/transformer/__layer_stack_no_per_layer/__layer_stack_no_per_layer/transformerffw_single_cond_bias","weights",[6,4,384,768],0,{"count":768,"stride":384,"lanes":1,"starts":{"count":384,"stride":1,"lanes":1,"starts":{"count":24,"stride":8265056,"lanes":1,"starts":[178737440]}}}],
++["diffuser/~/diffusion_head/transformer/__layer_stack_no_per_layer/__layer_stack_no_per_layer/transformerffw_single_cond_layer_norm","scale",[6,4,384],0,{"count":384,"stride":1,"lanes":1,"starts":{"count":24,"stride":8265056,"lanes":1,"starts":[178441280]}}],
++["diffuser/~/diffusion_head/transformer/__layer_stack_no_per_layer/__layer_stack_no_per_layer/transformerffw_single_cond_scale","bias",[6,4,768],0,{"count":768,"stride":1,"lanes":1,"starts":{"count":24,"stride":8265056,"lanes":1,"starts":[178736640]}}],
++["diffuser/~/diffusion_head/transformer/__layer_stack_no_per_layer/__layer_stack_no_per_layer/transformerffw_single_cond_scale","weights",[6,4,384,768],0,{"count":768,"stride":384,"lanes":1,"starts":{"count":384,"stride":1,"lanes":1,"starts":{"count":24,"stride":8265056,"lanes":1,"starts":[178441696]}}}],
++["diffuser/~/diffusion_head/transformer/__layer_stack_no_per_layer/__layer_stack_no_per_layer/transformerffw_transition1","weights",[6,4,768,3072],0,{"count":1536,"stride":768,"lanes":1,"starts":{"count":768,"stride":1,"lanes":2,"starts":{"count":24,"stride":8265056,"lanes":2,"starts":[179032384,180212064]}}}],
++["diffuser/~/diffusion_head/transformer/__layer_stack_no_per_layer/__layer_stack_no_per_layer/transformerffw_transition2","weights",[6,4,1536,768],0,{"count":768,"stride":1536,"lanes":1,"starts":{"count":1536,"stride":1,"lanes":1,"starts":{"count":24,"stride":8265056,"lanes":1,"starts":[181391744]}}}],
++["diffuser/~/diffusion_head/transformer/__layer_stack_no_per_layer/__layer_stack_no_per_layer/transformergating_query","weights",[6,4,768,768],0,{"count":768,"stride":768,"lanes":1,"starts":{"count":768,"stride":1,"lanes":1,"starts":{"count":24,"stride":8265056,"lanes":1,"starts":[177553440]}}}],
++["diffuser/~/diffusion_head/transformer/__layer_stack_no_per_layer/__layer_stack_no_per_layer/transformerk_projection","weights",[6,4,768,16,48],0,{"count":768,"stride":768,"lanes":1,"starts":{"count":768,"stride":1,"lanes":1,"starts":{"count":24,"stride":8265056,"lanes":1,"starts":[175783872]}}}],
++["diffuser/~/diffusion_head/transformer/__layer_stack_no_per_layer/__layer_stack_no_per_layer/transformerq_projection","bias",[6,4,16,48],0,{"count":768,"stride":1,"lanes":1,"starts":{"count":24,"stride":8265056,"lanes":1,"starts":[175783072]}}],
++["diffuser/~/diffusion_head/transformer/__layer_stack_no_per_layer/__layer_stack_no_per_layer/transformerq_projection","weights",[6,4,768,16,48],0,{"count":768,"stride":768,"lanes":1,"starts":{"count":768,"stride":1,"lanes":1,"starts":{"count":24,"stride":8265056,"lanes":1,"starts":[175193216]}}}],
++["diffuser/~/diffusion_head/transformer/__layer_stack_no_per_layer/__layer_stack_no_per_layer/transformersingle_cond_bias","weights",[6,4,384,768],0,{"count":768,"stride":384,"lanes":1,"starts":{"count":384,"stride":1,"lanes":1,"starts":{"count":24,"stride":8265056,"lanes":1,"starts":[174898272]}}}],
++["diffuser/~/diffusion_head/transformer/__layer_stack_no_per_layer/__layer_stack_no_per_layer/transformersingle_cond_layer_norm","scale",[6,4,384],0,{"count":384,"stride":1,"lanes":1,"starts":{"count":24,"stride":8265056,"lanes":1,"starts":[174602112]}}],
++["diffuser/~/diffusion_head/transformer/__layer_stack_no_per_layer/__layer_stack_no_per_layer/transformersingle_cond_scale","bias",[6,4,768],0,{"count":768,"stride":1,"lanes":1,"starts":{"count":24,"stride":8265056,"lanes":1,"starts":[174897472]}}],
++["diffuser/~/diffusion_head/transformer/__layer_stack_no_per_layer/__layer_stack_no_per_layer/transformersingle_cond_scale","weights",[6,4,384,768],0,{"count":768,"stride":384,"lanes":1,"starts":{"count":384,"stride":1,"lanes":1,"starts":{"count":24,"stride":8265056,"lanes":1,"starts":[174602528]}}}],
++["diffuser/~/diffusion_head/transformer/__layer_stack_no_per_layer/__layer_stack_no_per_layer/transformertransition2","weights",[6,4,768,768],0,{"count":768,"stride":768,"lanes":1,"starts":{"count":768,"stride":1,"lanes":1,"starts":{"count":24,"stride":8265056,"lanes":1,"starts":[176963584]}}}],
++["diffuser/~/diffusion_head/transformer/__layer_stack_no_per_layer/__layer_stack_no_per_layer/transformerv_projection","weights",[6,4,768,16,48],0,{"count":768,"stride":768,"lanes":1,"starts":{"count":768,"stride":1,"lanes":1,"starts":{"count":24,"stride":8265056,"lanes":1,"starts":[176373728]}}}]
++]
+diff --git a/af3/prepare_nucleo.py b/af3/prepare_nucleo.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..68292710aae5e6eb8f6058f27fd12993b75017fd
+--- /dev/null
++++ b/af3/prepare_nucleo.py
+@@ -0,0 +1,140 @@
++#!/usr/bin/env python3
++"""Convert the pinned post-CASP release to nucleo1.bin.zst (stdlib and zstd)."""
++
++from __future__ import annotations
++
++import argparse
++import hashlib
++import json
++import math
++import mmap
++import struct
++import subprocess
++import tempfile
++from collections.abc import Iterator
++from pathlib import Path
++from typing import Any, BinaryIO
++
++CHECKPOINT = "88a1d8ff7ba7e40632434067745e6cd0446fb154c6deaeb09895a99870d57d51"
++LAYOUT = "49f2e225135c30355885ace8cd705bb41d0fc19d9c6b134b703b57394a1d9f60"
++RAW = "3e71169b93b6e6ee83ccc17e898c1897abfe37928a2f0c118c3af537ac69e0e1"
++
++
++def offsets(plan: Any) -> Iterator[int]:
++    """Expand a small nested, strided index table. Offsets are absolute 4-byte words."""
++    if isinstance(plan, list):
++        yield from plan
++        return
++    starts = list(offsets(plan["starts"]))
++    lanes = plan["lanes"]
++    for i in range(0, len(starts), lanes):
++        group = starts[i : i + lanes]
++        for j in range(plan["count"]):
++            for start in group:
++                yield start + j * plan["stride"]
++
++
++def tensor(src: memoryview, count: int, pad: int, plan: Any) -> bytearray:
++    """Materialize one record, including zero padding in the last MSA block."""
++    buf = bytearray(4 * count)
++    with memoryview(buf).cast("I") as dst:
++        if isinstance(plan, list):
++            for i, start in enumerate(plan):
++                dst[i] = src[start]
++            used = len(plan)
++        else:
++            size, step, lanes = plan["count"], plan["stride"], plan["lanes"]
++            used = 0
++            for i, start in enumerate(offsets(plan["starts"])):
++                at = (i // lanes) * size * lanes + i % lanes
++                dst[at : at + size * lanes : lanes] = src[
++                    start : start + size * step : step
++                ]
++                used += size
++        if used + pad != count:
++            raise ValueError("Wrong copy size")
++    return buf
++
++
++def record(
++    out: BinaryIO,
++    scope: str,
++    name: str,
++    dtype: str,
++    shape: list[int],
++    data: bytes | bytearray,
++) -> None:
++    names = [field.encode("ascii") for field in (scope, name, dtype)]
++    out.write(struct.pack("<5i", *map(len, names), len(shape), len(data)))
++    out.write(b"".join(names))
++    out.write(struct.pack(f"<{len(shape)}i", *shape))
++    out.write(data)
++
++
++def convert(checkpoint: Path, output: Path) -> None:
++    if output.exists():
++        raise FileExistsError(f"Choose a new directory for the weights: {output}")
++    layout = Path(__file__).with_name("nucleo_layout.json").read_bytes()
++    if hashlib.sha256(layout).hexdigest() != LAYOUT:
++        raise ValueError("Unrecognized Nucleo conversion layout")
++    records = json.loads(layout)
++    if len(records) != 361:
++        raise ValueError("Incomplete Nucleo layout")
++    output.parent.mkdir(exist_ok=True, parents=True)
++    with tempfile.TemporaryDirectory(dir=output.parent) as directory:
++        raw = Path(directory) / "nucleo1.bin"
++        with (
++            checkpoint.open("rb") as f,
++            mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as data,
++        ):
++            if hashlib.sha256(data).hexdigest() != CHECKPOINT:
++                raise ValueError(
++                    "Expected the released nucleo_post_casp.pt (SHA-256 "
++                    + CHECKPOINT
++                    + ")"
++                )
++            # The verified archive stores each tensor uncompressed. Treat it
++            # only as bytes, without deserializing the embedded Python pickle.
++            with (
++                memoryview(data)[: len(data) // 4 * 4].cast("I") as src,
++                raw.open("xb") as out,
++            ):
++                record(
++                    out,
++                    "__meta__",
++                    "__identifier__",
++                    "uint8",
++                    [64],
++                    b"nucleo1".ljust(64, b"\0"),
++                )
++                for scope, name, shape, pad, plan in records:
++                    record(
++                        out,
++                        scope,
++                        name,
++                        "float32",
++                        shape,
++                        tensor(src, math.prod(shape), pad, plan),
++                    )
++        with raw.open("rb") as stream:
++            if hashlib.file_digest(stream, "sha256").hexdigest() != RAW:
++                raise ValueError(
++                    "The converted model differs from the verified reference"
++                )
++        blob = raw.with_suffix(".bin.zst")
++        subprocess.run(
++            ["zstd", "-q", "-T2", "-3", str(raw), "-o", str(blob)], check=True
++        )
++        subprocess.run(["zstd", "-qt", str(blob)], check=True)
++        output.mkdir()
++        blob.rename(output / blob.name)
++    print(f"Verified {len(records)} records, SHA-256 {RAW} (uncompressed)")
++    print(output / blob.name)
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("checkpoint", type=Path, help="Released nucleo_post_casp.pt")
++    parser.add_argument("output", type=Path, help="Fresh --weights directory")
++    args = parser.parse_args()
++    convert(args.checkpoint, args.output)
+diff --git a/af3/src/af3.cu b/af3/src/af3.cu
+index da7898356d9d5f5d357544e99f8bfc14c6a1c8be..46b7c6d48f4dd9a2dba2b2f39da357c58fc17022 100644
+--- a/af3/src/af3.cu
++++ b/af3/src/af3.cu
+@@ -476,6 +476,14 @@ static int foldMain(int argc, char** argv) {
+     fprintf(stderr, "--save-plm-embeddings requires one local Chai-1 protein job with its ESM2 tower\n");
+     return 1;
+   }
++  nucleo::Inputs rna;
++  if (family == "nucleo1") {
++    bool validSeeds = std::all_of(seedList.begin(), seedList.end(), [](uint64_t s){ return s <= UINT32_MAX; });
++    if (mg::WORLD == 1 && validSeeds && rna.start(seedList.front()))
++      printf("nucleo1: release RNA conformers, first seed %llu\n", (unsigned long long)seedList.front());
++    else
++      printf("nucleo1: standard native streams (release streams need canonical RNA, one GPU and 32-bit seeds)\n");
++  }
+   float* tfDev = buildTargetFeat(savePlm ? out : "");
+   int tfWidth = (int)M.meta("trunk.embedder.targetFeatWidth");
+   F32_TF32 = tf32;
+@@ -581,7 +589,7 @@ static int foldMain(int argc, char** argv) {
+   // an AF3 dump - every seed's trunk is the same trunk, and it is run once for all of them as before.
+   std::vector<std::vector<uint64_t>> seedGroups;
+   // (several GPUs keep one trunk: their ranks are dealt out of the trunk's pair once it is done - not yet a trunk a seed)
+-  if ((t.drawn || mcPossible) && mg::WORLD == 1) for (uint64_t s : seedList) seedGroups.push_back({ s });
++  if ((t.drawn || mcPossible || rna.active) && mg::WORLD == 1) for (uint64_t s : seedList) seedGroups.push_back({ s });
+   else seedGroups.push_back(seedList);
+   const int G = (int)seedGroups.size();
+   if (G > 1) printf("trunk: one a seed (%d seeds), each drawing its own MSA rows\n", G);
+@@ -605,6 +613,14 @@ static int foldMain(int argc, char** argv) {
+       diffMs = confMs = trunkMs = 0; bestScore = -1e30; best = 0; bestSeed = seedList[0]; bestSS = StructureScores{ false, 0.0 };
+       conf = ConfidenceOut{}; x.clear(); bestContact.clear(); ranking.clear();
+     }
++    if (gi > 0 && rna.active) {
++      if (!rna.start(seedGroups[gi][0])) { fprintf(stderr, "nucleo1: expected a 32-bit seed\n"); return 1; }
++      F32_TF32 = false;
++      float* fresh = buildTargetFeat();
++      F32_TF32 = tf32;
++      CK(cudaMemcpyAsync(t.targetFeat, fresh, (size_t)t.n * t.F * sizeof(float), cudaMemcpyDeviceToDevice, STREAM));
++      releaseScratch({ "targetFeat.encoder.", "enc.", "apl." });
++    }
+     if (gi > 0 || t.p16 != want16) {   // a fresh fold (or seed): the trunk restarts from zero recycled state
+       size_t pp = (size_t)t.n * t.n * t.C;
+       if (!t.pair && !want16) t.pair = dalloc(pp);     // (left parked by the last fold)
+@@ -688,7 +704,11 @@ static int foldMain(int argc, char** argv) {
+       // tokens) lost its later passes' fresh MSA draws; against genuine OpenDDE on CASP17 30zr seed 106 (same draws,
+       // fp32) the trunk was 1e-6 through pass 4 and 7.5e-2 at pass 5 (2026-12-05)
+       t.pass = pass;
+-      drawMsa(t);                   // (this pass's MSA rows, before - never inside - the captured graph)
++      // The row count and permutation precede diffusion on the release's streams.
++      if (rna.active && t.native && t.P > 0) {
++        auto rows = rna.rows.select(rna.gpu, t.P, t.Smax);
++        if (t.drawn) fillMsaRows(t, rows);
++      } else drawMsa(t);
+       if (pass == 0) {
+         if (fast) runTrunk<half>(t, trunkOracle ? seam : none); else runTrunk<float>(t, trunkOracle ? seam : none);
+         afterPass(pass); if (converged(pass)) break; continue;
+@@ -926,6 +946,8 @@ static int foldMain(int argc, char** argv) {
+     if (runs.size() > perBatch && !sharded(t) && mg::WORLD == 1 &&
+         lever("diff.batchAll", (runs.size() - perBatch) * (size_t)8192 * nD * dense))
+       perBatch = runs.size();
++    // The release consumes the RNG streams one diffusion chunk at a time.
++    if (rna.active && !diffusion.multistep) perBatch = rna.chunk;
+     if (sharded(t) && runs.size() > 10) { fprintf(stderr, "a sharded pair: ten seed x sample runs at most yet\n"); return 1; }
+     for (size_t c0 = 0; c0 < runs.size(); c0 += perBatch) {
+     const size_t cn = std::min(perBatch, runs.size() - c0);
+@@ -957,6 +979,11 @@ static int foldMain(int argc, char** argv) {
+     NS = (int)mySeeds.size();
+     // --motif=<file>: "<token> <atom> <x> <y> <z>" lines, each named atom of that token found among its dense slots
+     DiffusionOptions dopt = diffusion;
++    if (family == "nucleo1") {
++      if (!dopt.scheduleGiven && dopt.splitAt == 0) dopt.geometric = false;
++      if (!dopt.updateGiven) dopt.exponential = false;
++      if (rna.active) dopt.rna = &rna;
++    }
+     if (!dopt.motifFile.empty()) {
+       if (structural) { fprintf(stderr, "--motif: not on a model with structural tokens\n"); return 1; }
+       std::ifstream mf(dopt.motifFile);
+@@ -1450,6 +1477,9 @@ static int foldMain(int argc, char** argv) {
+     const double sigmaMax0 = SAMPLER_SIGMA_MAX, tolerance0 = recycleTolerance; const DiffusionOptions diffusion0 = diffusion;
+     const bool embeddings0 = saveEmbeddings, distogram0 = saveDistogram, secondOrder0 = CHAI_SECOND_ORDER;
+     const std::string msaDraw0 = MSA_DRAW;
++    // --batch also uses the server loop. Preserve an explicit process seed
++    // across jobs even when the input JSON contains its own modelSeeds.
++    const bool processSeed = seedGiven;
+     serveJobs(serveDir, "af3", [&](const std::string& input, const std::vector<std::string>& flags) {
+       steps = steps0; recycles = recycles0; samples = samples0; out = "fold.pdb"; SAMPLER_SIGMA_MAX = sigmaMax0;
+       MSA_DRAW = msaDraw0;
+@@ -1489,7 +1519,8 @@ static int foldMain(int argc, char** argv) {
+       if (jobModelDefaults && !applyRunDefaults(family, setR, setS, setSteps, recycles, samples, steps)) return 1;
+       if (!framesDir.empty() && !framesDirReady(framesDir)) return 1;
+       if (jobSeed && !jobSeeds) seedsArg.clear();      // (a job's --seed over the server's --seeds; both on the job: --seeds, as a cold fold has it)
+-      seedGiven = jobSeed; seedNow = jobSeed ? seed : seedArg;
++      seedGiven = processSeed || jobSeed;
++      seedNow = jobSeed ? seed : seedArg;
+       if (!affinityChain.empty() && family != "boltz2") { fprintf(stderr, "--affinity: only boltz2 predicts affinity\n"); return 1; }
+       inputs = {input}; outs = {out};
+       int seg = (int)M.segs.size();
+diff --git a/af3/src/nucleo_draw.cu b/af3/src/nucleo_draw.cu
+new file mode 100644
+index 0000000000000000000000000000000000000000..b8a5ce8d5411c5d3ea8e497332879f83fc1cd6e9
+--- /dev/null
++++ b/af3/src/nucleo_draw.cu
+@@ -0,0 +1,48 @@
++// Standalone translation unit. Compile with ordinary CUDA math for the
++// Box-Muller transform and the Karras power, independently of AF3's fast path.
++#include "nucleo_draw.cuh"
++#include <curand_kernel.h>
++
++namespace nucleo {
++// Fill a tensor laid out as [sample, real atom, xyz], then scatter to
++// the model's padded layout. The translations have no padding.
++__global__ void normalK(uint32_t seed, Draw d, const int* slots, size_t count,
++                        size_t dense, float scale, float* out) {
++  size_t i = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
++  if (i >= d.size) return;
++  size_t stride = (size_t)gridDim.x * blockDim.x;
++  curandStatePhilox4_32_10_t state;
++  curand_init(seed, i, d.offset, &state);
++  for (; i < d.size; i += 4 * stride) {
++    float4 v = curand_normal4(&state);
++    float f[4] = {v.x, v.y, v.z, v.w};
++    #pragma unroll
++    for (int j = 0; j < 4; ++j) {
++      size_t k = i + j * stride;
++      if (k >= d.size) break;
++      size_t atom = k / 3;
++      size_t dst = slots ? (atom / count * dense + slots[atom % count]) * 3 + k % 3 : k;
++      out[dst] = __fmul_rn(scale, f[j]);
++    }
++  }
++}
++
++void normals(cudaStream_t stream, uint32_t seed, Draw d, const int* slots, size_t count,
++             size_t dense, float scale, float* out) {
++  normalK<<<d.grid, 256, 0, stream>>>(seed, d, slots, count, dense, scale, out);
++}
++
++__global__ void scheduleK(float* levels, int steps, float stride, float high, float delta, float rho) {
++  int k = blockIdx.x * blockDim.x + threadIdx.x;
++  if (k >= steps) return;
++  float t = __fmul_rn((float)k, stride);
++  float u = high + __fmul_rn(t, delta);
++  levels[k] = 16.f * powf(u, rho);
++}
++
++void karras(cudaStream_t stream, float* levels, int steps, double sigmaMin, double sigmaMax, double rho) {
++  double hi = std::pow(sigmaMax, 1. / rho), lo = std::pow(sigmaMin, 1. / rho);
++  scheduleK<<<(steps + 255) / 256, 256, 0, stream>>>(levels, steps, 1.f / steps, (float)hi,
++                                                  (float)(lo - hi), (float)rho);
++}
++}  // namespace nucleo
+diff --git a/af3/src/nucleo_draw.cuh b/af3/src/nucleo_draw.cuh
+new file mode 100644
+index 0000000000000000000000000000000000000000..5c587cbfca0df994e00668e5f6bb8e7f4115982b
+--- /dev/null
++++ b/af3/src/nucleo_draw.cuh
+@@ -0,0 +1,9 @@
++#pragma once
++#include <cuda_runtime.h>
++#include "nucleo_rng.h"
++
++namespace nucleo {
++void normals(cudaStream_t stream, uint32_t seed, Draw d, const int* slots, size_t count,
++             size_t dense, float scale, float* out);
++void karras(cudaStream_t stream, float* levels, int steps, double sigmaMin, double sigmaMax, double rho);
++}  // namespace nucleo
+diff --git a/af3/src/nucleo_rna.inc b/af3/src/nucleo_rna.inc
+new file mode 100644
+index 0000000000000000000000000000000000000000..26cfb7b3e05795686f4f37c741c581c95f234557
+--- /dev/null
++++ b/af3/src/nucleo_rna.inc
+@@ -0,0 +1,100 @@
++// Nucleo 20240608 CCD reference conformers (before augmentation).
++// Heavy atoms in CCD order, grouped by AF3 type 22=A, 23=G, 24=C, 25=U.
++// Values are the original float32 coordinates. OP3 is present only at the 5' end.
++  { // A
++    {"OP3", {6.282982826e+00f, 1.057959557e+00f, 5.949683189e-01f}},
++    {"P", {5.106175900e+00f, 1.064665437e+00f, -6.286382675e-01f}},
++    {"OP1", {5.758974075e+00f, 5.744480491e-01f, -1.893558383e+00f}},
++    {"OP2", {4.621377468e+00f, 2.658137321e+00f, -8.578284383e-01f}},
++    {"O5'", {3.848104715e+00f, 7.122319192e-02f, -1.320668757e-01f}},
++    {"C5'", {2.623308659e+00f, 6.890038848e-01f, -1.071253940e-01f}},
++    {"C4'", {1.596051097e+00f, -3.139375448e-01f, 3.541122079e-01f}},
++    {"O4'", {3.146672547e-01f, 2.388960570e-01f, 4.080109000e-01f}},
++    {"C3'", {1.449387074e+00f, -1.472727180e+00f, -5.752778649e-01f}},
++    {"O3'", {2.278228045e+00f, -2.522130966e+00f, -2.111896276e-01f}},
++    {"C2'", {-3.037085384e-02f, -1.838348985e+00f, -3.952702582e-01f}},
++    {"O2'", {-1.573614329e-01f, -3.180471182e+00f, -3.563173115e-02f}},
++    {"C1'", {-4.432950020e-01f, -9.157796502e-01f, 7.062065601e-01f}},
++    {"N9", {-1.843165398e+00f, -6.526030898e-01f, 7.727013826e-01f}},
++    {"C8", {-2.729758978e+00f, -1.420452476e+00f, 1.437077522e+00f}},
++    {"N7", {-3.951813459e+00f, -8.920610547e-01f, 1.296293855e+00f}},
++    {"C5", {-3.852806807e+00f, 2.221310288e-01f, 5.373188853e-01f}},
++    {"C6", {-4.782064915e+00f, 1.138081551e+00f, 8.791700006e-02f}},
++    {"N6", {-6.148156643e+00f, 9.683368802e-01f, 4.368560016e-01f}},
++    {"N1", {-4.326813221e+00f, 2.152948141e+00f, -6.664457321e-01f}},
++    {"C2", {-3.026851892e+00f, 2.298908949e+00f, -9.881296158e-01f}},
++    {"N3", {-2.149474144e+00f, 1.386631727e+00f, -5.322158337e-01f}},
++    {"C4", {-2.517859459e+00f, 3.578528762e-01f, 2.164098620e-01f}},
++  },
++  { // G
++    {"OP3", {5.788362503e+00f, 2.024761915e+00f, -1.772858143e+00f}},
++    {"P", {5.258878708e+00f, 4.540625811e-01f, -1.485245585e+00f}},
++    {"OP1", {4.961483955e+00f, -2.458297908e-01f, -2.803676367e+00f}},
++    {"OP2", {6.589108467e+00f, -3.888636827e-01f, -8.102461696e-01f}},
++    {"O5'", {4.006754875e+00f, 3.569999337e-01f, -3.991642296e-01f}},
++    {"C5'", {2.750670433e+00f, 5.139135122e-01f, -9.545754194e-01f}},
++    {"C4'", {1.740768790e+00f, 3.978478909e-01f, 1.655790359e-01f}},
++    {"O4'", {4.423176050e-01f, 5.447156429e-01f, -3.094488680e-01f}},
++    {"C3'", {1.698468924e+00f, -1.054675579e+00f, 6.586325169e-01f}},
++    {"O3'", {2.770450354e+00f, -1.335173368e+00f, 1.481185079e+00f}},
++    {"C2'", {3.843195438e-01f, -1.029972196e+00f, 1.410936594e+00f}},
++    {"O2'", {6.757312417e-01f, -5.662572980e-01f, 2.701785326e+00f}},
++    {"C1'", {-4.059707820e-01f, -1.644688472e-02f, 6.181933880e-01f}},
++    {"N9", {-1.566271901e+00f, -6.521882415e-01f, 2.430409193e-02f}},
++    {"C8", {-1.621849656e+00f, -1.876494765e+00f, -5.291481614e-01f}},
++    {"N7", {-2.862198591e+00f, -2.131624937e+00f, -9.772803783e-01f}},
++    {"C5", {-3.628672838e+00f, -1.077997923e+00f, -7.215300798e-01f}},
++    {"C6", {-4.963389397e+00f, -7.860593796e-01f, -9.546285868e-01f}},
++    {"O6", {-5.699783802e+00f, -1.630612373e+00f, -1.525469780e+00f}},
++    {"N1", {-5.478709221e+00f, 3.958118260e-01f, -5.744491816e-01f}},
++    {"C2", {-4.665221691e+00f, 1.276994467e+00f, 3.338211030e-02f}},
++    {"N2", {-5.176753044e+00f, 2.537904501e+00f, 4.493583441e-01f}},
++    {"N3", {-3.358585119e+00f, 1.013116002e+00f, 2.712152004e-01f}},
++    {"C4", {-2.805653334e+00f, -1.431544423e-01f, -8.752032369e-02f}},
++  },
++  { // C
++    {"OP3", {-5.595787048e+00f, -1.162352800e+00f, 1.500889182e+00f}},
++    {"P", {-4.472112179e+00f, -1.280323148e+00f, 2.715042830e-01f}},
++    {"OP1", {-5.119591236e+00f, -9.243882298e-01f, -1.068358064e+00f}},
++    {"OP2", {-3.899532080e+00f, -2.863001585e+00f, 1.846242398e-01f}},
++    {"O5'", {-3.180135250e+00f, -2.107689381e-01f, 4.741804302e-01f}},
++    {"C5'", {-2.491804361e+00f, -2.986185998e-02f, -7.231164575e-01f}},
++    {"C4'", {-1.366222262e+00f, 9.289175868e-01f, -4.571375251e-01f}},
++    {"O4'", {-4.941440821e-01f, 4.417229593e-01f, 5.063897371e-01f}},
++    {"C3'", {-4.282188714e-01f, 1.029115915e+00f, -1.665258884e+00f}},
++    {"O3'", {-9.896897078e-01f, 1.814629197e+00f, -2.664610624e+00f}},
++    {"C2'", {7.475114465e-01f, 1.717321873e+00f, -1.001880407e+00f}},
++    {"O2'", {3.972360492e-01f, 3.075082779e+00f, -8.984801173e-01f}},
++    {"C1'", {6.947035193e-01f, 1.123159647e+00f, 3.910861313e-01f}},
++    {"N1", {1.844953179e+00f, 2.978695631e-01f, 6.695173979e-01f}},
++    {"C2", {2.353311300e+00f, 2.406879365e-01f, 1.914494157e+00f}},
++    {"O2", {1.839355230e+00f, 9.056897759e-01f, 2.870405912e+00f}},
++    {"N3", {3.423265696e+00f, -5.087116957e-01f, 2.240499973e+00f}},
++    {"C4", {4.071787357e+00f, -1.268922687e+00f, 1.322075248e+00f}},
++    {"N4", {5.196895599e+00f, -2.059867144e+00f, 1.654321432e+00f}},
++    {"C5", {3.564442635e+00f, -1.223138809e+00f, 3.839699924e-02f}},
++    {"C6", {2.464019775e+00f, -4.442730844e-01f, -2.672509253e-01f}},
++  },
++  { // U
++    {"OP3", {5.372399330e+00f, 1.666987777e+00f, -1.598300934e+00f}},
++    {"P", {4.254098415e+00f, 3.890338838e-01f, -1.774231076e+00f}},
++    {"OP1", {3.927771330e+00f, 3.108347952e-01f, -3.248409748e+00f}},
++    {"OP2", {4.932138920e+00f, -1.080216050e+00f, -1.319749832e+00f}},
++    {"O5'", {2.835458517e+00f, 7.150998712e-01f, -9.206284881e-01f}},
++    {"C5'", {2.430423498e+00f, -3.732454479e-01f, -1.492331773e-01f}},
++    {"C4'", {1.165894270e+00f, 1.105540432e-02f, 5.711306930e-01f}},
++    {"O4'", {1.390206516e-01f, 3.469726145e-01f, -3.088425994e-01f}},
++    {"C3'", {5.335361362e-01f, -1.182656884e+00f, 1.275166750e+00f}},
++    {"O3'", {1.235730767e+00f, -1.533008456e+00f, 2.420159578e+00f}},
++    {"C2'", {-8.234022856e-01f, -5.891442299e-01f, 1.595466852e+00f}},
++    {"O2'", {-7.473188639e-01f, 7.346319407e-02f, 2.812812328e+00f}},
++    {"C1'", {-9.788925052e-01f, 4.477280676e-01f, 5.128487349e-01f}},
++    {"N1", {-2.216395140e+00f, 3.255599439e-01f, -1.993914992e-01f}},
++    {"C2", {-2.391854763e+00f, -3.284280002e-01f, -1.343854666e+00f}},
++    {"O2", {-1.393459201e+00f, -8.948616385e-01f, -1.859118581e+00f}},
++    {"N3", {-3.602397919e+00f, -3.875189722e-01f, -1.941588521e+00f}},
++    {"C4", {-4.685865879e+00f, 2.058983594e-01f, -1.417305350e+00f}},
++    {"O4", {-5.828247547e+00f, 1.529434472e-01f, -1.976794958e+00f}},
++    {"C5", {-4.544031620e+00f, 8.934539557e-01f, -2.317335159e-01f}},
++    {"C6", {-3.308713675e+00f, 9.326751828e-01f, 3.436811268e-01f}},
++  },
+diff --git a/af3/src/nucleo_rng.h b/af3/src/nucleo_rng.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..e8052332178198d09d2454cf0f6e7183364cc236
+--- /dev/null
++++ b/af3/src/nucleo_rng.h
+@@ -0,0 +1,180 @@
++// Published Nucleo inputs use NumPy's legacy random stream. The same stream
++// continues in the sampler after every reference conformer has been drawn.
++#pragma once
++#include <algorithm>
++#include <array>
++#include <cmath>
++#include <cstdint>
++#include <random>
++#include <string>
++#include <vector>
++
++namespace nucleo {
++struct RandomState {
++  std::mt19937 mt;
++  explicit RandomState(uint32_t seed) : mt(seed) {}
++
++  double uniform() {
++    uint32_t hi = mt() >> 5, lo = mt() >> 6;
++    return (hi * 67108864. + lo) * 0x1p-53;
++  }
++
++  // A quaternion always consumes two full pairs of normal variates.
++  void pair(double& first, double& second) {
++    double x, y, s;
++    do {
++      x = 2 * uniform() - 1;
++      y = 2 * uniform() - 1;
++      s = x * x + y * y;
++    } while (s >= 1 || !s);
++    double f = std::sqrt(-2 * std::log(s) / s);
++    first = y * f;
++    second = x * f;
++  }
++
++  std::array<double, 9> rotation() {
++    double x, y, z, w;
++    pair(x, y);
++    pair(z, w);
++    double n = std::sqrt(x*x + y*y + z*z + w*w);
++    x /= n; y /= n; z /= n; w /= n;
++    return {x*x-y*y-z*z+w*w, 2*(x*y-z*w), 2*(x*z+y*w),
++            2*(x*y+z*w), y*y-x*x-z*z+w*w, 2*(y*z-x*w),
++            2*(x*z-y*w), 2*(y*z+x*w), z*z-x*x-y*y+w*w};
++  }
++};
++
++struct Atom { const char* name; float xyz[3]; };
++inline const Atom bases[4][24] = {
++#include "nucleo_rna.inc"
++};
++
++// The release centres in float32, translates in double, then rotates.
++// Accept canonical nucleotides only. Match by name so a missing 5' OP3 or
++// a different dense layout cannot shift the subsequent noise draws.
++inline bool reference(RandomState& rng, int tokens, int dense, const int* types, const int* names,
++                      const float* mask, const float* real, std::vector<float>& pos) {
++  pos.assign((size_t)tokens * dense * 3, 0.f);
++  for (int t = 0; t < tokens; ++t) {
++    int id = types[t] - 22;
++    if (id < 0 || id > 3) return false;
++    float center[3] = {};
++    int count = 0;
++    for (int slot = t * dense; slot < (t + 1) * dense; ++slot) {
++      if (mask[slot] != real[slot]) return false;
++      if (!mask[slot]) continue;
++      std::string name;
++      for (int i = 0; i < 4; ++i) {
++        int c = names[slot * 4 + i];
++        if (c > 0 && c < 64) name += (char)(32 + c);
++      }
++      const Atom* a = nullptr;
++      for (const Atom& candidate : bases[id]) {
++        if (candidate.name && name == candidate.name) { a = &candidate; break; }
++      }
++      if (!a) return false;
++      for (int j = 0; j < 3; ++j) {
++        pos[slot * 3 + j] = a->xyz[j];
++        center[j] += a->xyz[j];
++      }
++      ++count;
++    }
++    if (count == 0) return false;
++    for (float& x : center) x /= count;
++    double shift[3] = {2 * rng.uniform() - 1, 2 * rng.uniform() - 1, 2 * rng.uniform() - 1};
++    auto r = rng.rotation();
++    for (int slot = t * dense; slot < (t + 1) * dense; ++slot) {
++      if (!mask[slot]) continue;
++      float* row = pos.data() + slot * 3;
++      double p[3];
++      for (int j = 0; j < 3; ++j) p[j] = (row[j] - center[j]) + shift[j];
++      for (int j = 0; j < 3; ++j) row[j] = (float)(r[j*3]*p[0] + r[j*3+1]*p[1] + r[j*3+2]*p[2]);
++    }
++  }
++  return true;
++}
++
++// Counter positions in units of uint32 words. One CUDA thread emits a
++// four-vector at a time, with successive components a grid stride apart.
++struct Draw {
++  uint64_t offset;
++  size_t size;
++  int grid;
++};
++struct Stream {
++  uint32_t seed;
++  int maxBlocks;
++  uint64_t next = 0;
++  Stream(uint32_t seed, int maxBlocks) : seed(seed), maxBlocks(maxBlocks) {}
++  Draw reserve(size_t n, int unroll = 4) {
++    if (n == 0) return {next, 0, 0};
++    int grid = (int)std::min<size_t>(maxBlocks, (n + 255) / 256);
++    Draw draw{next, n, grid};
++    next += ((n - 1) / ((size_t)grid * 256 * unroll) + 1) * 4;
++    return draw;
++  }
++};
++
++// Philox4x32-10. Used only for the small host-side sort that selects MSA
++// rows. The much larger diffusion draws use CUDA's curand_normal4 directly.
++inline std::array<uint32_t, 4> words(uint32_t seed, uint64_t lane, uint64_t offset) {
++  uint32_t x = (uint32_t)(offset >> 2), y = (uint32_t)(offset >> 34);
++  uint32_t z = (uint32_t)lane, w = (uint32_t)(lane >> 32), a = seed, b = 0;
++  for (int j = 0; j < 10; ++j) {
++    uint64_t p = 0xd2511f53ull * x, q = 0xcd9e8d57ull * z;
++    x = (uint32_t)(q >> 32) ^ y ^ a;
++    y = (uint32_t)q;
++    z = (uint32_t)(p >> 32) ^ w ^ b;
++    w = (uint32_t)p;
++    a += 0x9e3779b9u;
++    b += 0xbb67ae85u;
++  }
++  return {x, y, z, w};
++}
++
++struct Rows {
++  std::mt19937 cpu;
++  explicit Rows(uint32_t seed) : cpu(seed) {
++    cpu.discard(2);  // DataLoader iterator seed
++  }
++
++  std::vector<int> select(Stream& gpu, int n, int limit) {
++    if (n <= 0 || limit <= 0) return {};
++    int count = std::min(limit, (int)(cpu() % n) + 1);
++    // Random integer keys, radix sorted on just enough bits to keep
++    // collisions infrequent. Resolve equal keys with a local shuffle.
++    int bits = (int)std::ceil(std::log2(n - (6. * n * n + 1) / (12 * std::log(.9))));
++    uint64_t mask = bits >= 64 ? UINT64_MAX : (1ull << bits) - 1;
++    // Both 32- and 64-bit keys span a wide enough range to draw two
++    // 64-bit integers per thread, packed as (x,y) and (z,w).
++    Draw d = gpu.reserve(n, 2);
++    size_t stride = d.grid * 256;
++    std::vector<uint64_t> key(n);
++    std::vector<int> order(n);
++    for (int i = 0; i < n; ++i) {
++      auto w = words(gpu.seed, i % stride, d.offset + 4 * (i / stride / 2));
++      int j = 2 * ((i / stride) % 2);
++      uint64_t raw = ((uint64_t)w[j] << 32) | w[j + 1];
++      uint64_t v = bits <= 32 ? raw % UINT32_MAX + (1u << 31) : raw % UINT64_MAX + (1ull << 63);
++      // CUB treats the high bit of a full signed key as the sign.
++      if (bits == 32) v ^= 1u << 31;
++      if (bits >= 64) v ^= 1ull << 63;
++      key[i] = v & mask;
++      order[i] = i;
++    }
++    std::stable_sort(order.begin(), order.end(), [&](int i, int j) { return key[i] < key[j]; });
++    for (int i = 0, j; i < n; i = j) {
++      j = i + 1;
++      while (j < n && key[order[j]] == key[order[i]]) ++j;
++      for (int k = j - 1; k > i; --k) {
++        int at = j - 1 - k;
++        uint32_t v = words(gpu.seed, i, gpu.next + 4 * (at / 4))[at % 4];
++        std::swap(order[k], order[i + v % (k - i + 1)]);
++      }
++    }
++    gpu.next += (n + 3ull) & ~3ull;
++    order.resize(count);
++    return order;
++  }
++};
++}  // namespace nucleo
+diff --git a/af3/src/nucleo_sampler.cuh b/af3/src/nucleo_sampler.cuh
+new file mode 100644
+index 0000000000000000000000000000000000000000..d4f827154383a720166e4827c2eb1e76213f1125
+--- /dev/null
++++ b/af3/src/nucleo_sampler.cuh
+@@ -0,0 +1,140 @@
++// Nucleo 1.0, standard RNA. The release uses independent CPU, NumPy and
++// CUDA generators. Every generator is local to one seed of one job.
++#pragma once
++#include "nucleo_draw.cuh"
++
++namespace nucleo {
++struct Inputs {
++  RandomState random{0};
++  Rows rows{0};
++  Stream gpu{0, 1};
++  bool active = false;
++  int chunk = 5;
++
++  bool start(uint64_t seed) {
++    active = false;
++    if (seed > UINT32_MAX || !M.has("batch.numMsa") || !M.has("batch.isRna")) return false;
++    int n = (int)M.meta("batch.tokens"), dense = (int)M.meta("batch.dense");
++    for (int t = 0; t < n; ++t)
++      if (!M.i("batch.isRna")[t] || (M.has("batch.isModified") && M.i("batch.isModified")[t])) return false;
++    random = RandomState((uint32_t)seed);
++    std::vector<float> pos;
++    const float* real = M.f("batch.predDenseAtomMask");
++    if (!reference(random, n, dense, M.i("batch.aatype"), M.i("batch.refAtomNameChars"),
++                   M.f("batch.refMask"), real, pos)) return false;
++    // predict_rna.update_inference_configs serializes large targets.
++    chunk = n > 2560 || std::count(real, real + (size_t)n * dense, 1.f) > 20000 ? 1 : 5;
++    // Only the job's device copy changes. The input file and weight cache are read-only.
++    CK(cudaMemcpyAsync(const_cast<float*>(Fdev("batch.refPos")), pos.data(), pos.size() * sizeof(float),
++                       cudaMemcpyHostToDevice, STREAM));
++    int device, sms, threads;
++    CK(cudaGetDevice(&device));
++    CK(cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, device));
++    CK(cudaDeviceGetAttribute(&threads, cudaDevAttrMaxThreadsPerMultiProcessor, device));
++    rows = Rows((uint32_t)seed);
++    gpu = Stream((uint32_t)seed, sms * (threads / 256));
++    active = true;
++    return true;
++  }
++};
++
++// Keep the four independent accumulators and the reduction order of the
++// strided mean over the compact atom axis. Padding never enters the sum.
++__global__ void centerK(const float* x, const int* slots, int count, size_t dense, float* center) {
++  __shared__ float partial[512];
++  int i = threadIdx.x, c = blockIdx.x % 3;
++  x += blockIdx.x / 3 * dense * 3;
++  float v[4] = {};
++  for (int a = i, j = 0; a < count; a += blockDim.x, ++j)
++    v[j % 4] += x[slots[a] * 3 + c];
++  partial[i] = ((v[0] + v[1]) + v[2]) + v[3];
++  for (int d = blockDim.x / 2; d; d >>= 1) {
++    __syncthreads();
++    if (i < d) partial[i] += partial[i + d];
++  }
++  if (!i) center[blockIdx.x] = partial[0] * __fdiv_rn(1.f, (float)count);
++}
++
++// Elementwise operations round separately in the release. Keep these
++// boundaries even in an AF3 build compiled with --use_fast_math.
++__global__ void augmentK(const float* x, const float* center, const float* rot,
++                         const float* shift, const int* slots, int count, size_t dense,
++                         float* noisy, size_t n) {
++  size_t i = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
++  if (i >= n) return;
++  size_t sample = i / count, at = (sample * dense + slots[i % count]) * 3;
++  float a = x[at] - center[sample * 3];
++  float b = x[at + 1] - center[sample * 3 + 1];
++  float c = x[at + 2] - center[sample * 3 + 2];
++  #pragma unroll
++  for (int j = 0; j < 3; ++j) {
++    const float* r = rot + sample * 9 + 3 * j;
++    float v = __fmul_rn(r[0], a) + __fmul_rn(r[1], b) + __fmul_rn(r[2], c);
++    noisy[at + j] = (v + shift[sample * 3 + j]) + noisy[at + j];
++  }
++}
++
++__global__ void updateK(float* x, const float* noisy, const float* den, float hat, float dt, size_t n) {
++  size_t i = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
++  if (i < n) x[i] = noisy[i] + __fmul_rn(dt, __fdiv_rn(noisy[i] - den[i], hat));
++}
++
++inline void schedule(std::vector<double>& levels, double sigmaMin, double sigmaMax, double rho) {
++  int steps = (int)levels.size() - 1;
++  float* device = scratch<float>("sample.nucleo.levels", steps);
++  karras(STREAM, device, steps, sigmaMin, sigmaMax, rho);
++  auto values = download(device, steps);
++  std::copy(values.begin(), values.end(), levels.begin());
++  levels[steps] = 0;
++}
++
++struct Sampler {
++  int ns = 0, count = 0, height = 0;
++  size_t dense = 0;
++  int* slots = nullptr;
++  float *rot = nullptr, *shift = nullptr;
++  Stream gpu{0, 1};
++
++  void normal(float* out, float scale, bool atoms) {
++    Draw d = gpu.reserve((size_t)ns * (atoms ? count : 1) * 3);
++    normals(STREAM, gpu.seed, d, atoms ? slots : nullptr, count, dense, scale, out);
++  }
++
++  void begin(Inputs& in, const std::vector<float>& mask, int samples, int steps, float scale, float* x) {
++    ns = samples;
++    dense = mask.size();
++    gpu = in.gpu;
++    RandomState& rng = in.random;
++    std::vector<int> real;
++    for (size_t i = 0; i < dense; ++i) if (mask[i]) real.push_back((int)i);
++    count = (int)real.size();
++    int width = 1;
++    while (width < 32 && 2 * width <= 3 * samples) width *= 2;
++    height = 1;
++    while (2 * height <= count && 2 * height * width <= 512) height *= 2;
++    slots = scratch<int>("sample.nucleo.slots", count);
++    CK(cudaMemcpyAsync(slots, real.data(), count * sizeof(int), cudaMemcpyHostToDevice, STREAM));
++    std::vector<float> matrices((size_t)steps * samples * 9);
++    for (size_t i = 0; i < matrices.size(); i += 9) {
++      auto r = rng.rotation();
++      std::copy(r.begin(), r.end(), matrices.begin() + i);
++    }
++    rot = scratch<float>("sample.nucleo.rot", matrices.size());
++    CK(cudaMemcpyAsync(rot, matrices.data(), matrices.size() * sizeof(float), cudaMemcpyHostToDevice, STREAM));
++    shift = scratch<float>("sample.nucleo.shift", (size_t)samples * 3);
++    CK(cudaMemsetAsync(x, 0, ns * dense * 3 * sizeof(float), STREAM));
++    normal(x, scale, true);
++  }
++
++  void augment(int step, float previous, float hat, float scale, const float* x, float* noisy, float* center) {
++    float amplitude = scale * std::sqrt(std::max(0.f, hat * hat - previous * previous));
++    centerK<<<3 * ns, height, 0, STREAM>>>(x, slots, count, dense, center);
++    normal(shift, 1.f, false);
++    // A zero amplitude still consumes its draw.
++    normal(noisy, amplitude, true);
++    size_t items = (size_t)count * ns;
++    augmentK<<<blocks(items), 256, 0, STREAM>>>(x, center, rot + (size_t)step * ns * 9,
++                                                shift, slots, count, dense, noisy, items);
++  }
++};
++}  // namespace nucleo
+diff --git a/af3/src/sampler.cuh b/af3/src/sampler.cuh
+index 37c871fed70a9d9702f5d4ffdd220c720e59e0d4..d4847f16a561f23863b255b5cb7b613751b870bf 100644
+--- a/af3/src/sampler.cuh
++++ b/af3/src/sampler.cuh
+@@ -6,6 +6,7 @@
+ #include "../../cpp/af3/src/rigid.cuh"
+ #include "../../cpp/structure.h"   // (chainLabel: the job's chain ids)
+ #include "frames.cuh"
++#include "nucleo_sampler.cuh"
+ #include <random>
+ #include <condition_variable>
+ #include <deque>
+@@ -315,7 +316,7 @@ inline std::vector<float> sampleChai(int steps, const std::vector<uint64_t>& see
+ //   --schedule-split=<A>:<K>: the geometric schedule in two segments, K steps down to that level and the rest
+ //                below - measured, NOT a default: steps above ~4 A place assemblies and steps below settle ligands,
+ //                and every reallocation of the default's 25 cost one or the other (docs/AF3.md)
+-// The defaults are the exponential update on the geometric schedule with churn - every fold's, the page's too
++// The generic defaults are the exponential update on the geometric schedule with churn
+ // (webgpu/af3/fold.js DIFFUSION_DEFAULTS): 200 Euler steps' ligand geometry at 25, level elsewhere (docs/AF3.md).
+ // --update=euler --schedule=karras is AlphaFold 3's own sampler, for an oracle comparison.
+ struct DiffusionOptions {
+@@ -325,7 +326,9 @@ struct DiffusionOptions {
+   double splitAt = 0; int splitAbove = 0;  // geometric in two segments: splitAbove steps down to splitAt (A), the rest below
+   double stepScale = 0;        // --step-scale=S: the step's scale (0: the model's own - AF3's 1.5, chai-1's 2)
+   bool scheduleGiven = false;  // --schedule= said (chai-1's default schedule is its own, not the geometric one)
++  bool updateGiven = false;
+   bool given = false;          // a flag set one
++  nucleo::Inputs* rna = nullptr;  // a single Nucleo seed, all samples together
+   // 🔴 MOTIF INPAINTING ON THE ANSWER (--motif=<file>, 2026-10-30): each step's denoised estimate has the listed atoms
+   // replaced by their target coordinates, the target rigidly fitted onto the estimate's own atoms first (so the motif
+   // keeps its internal geometry and the fold chooses where it sits); the noisy walk then steps toward that. Lines of
+@@ -345,9 +348,9 @@ inline int diffusionFlag(const char* f, DiffusionOptions& o) {
+     else { fprintf(stderr, "%s takes %s or %s, not %s\n", name, a, b, f + n); bad = true; }
+     return true;
+   };
+-  if (!strcmp(f, "--update=multistep")) { o.exponential = o.multistep = true; o.given = true; return 1; }
++  if (!strcmp(f, "--update=multistep")) { o.exponential = o.multistep = true; o.updateGiven = o.given = true; return 1; }
+   if (value("--schedule=", "karras", "geometric", o.geometric)) { o.scheduleGiven = o.given = true; return bad ? -1 : 1; }
+-  if (value("--update=", "euler", "exponential", o.exponential)) { o.multistep = false; o.given = true; return bad ? -1 : 1; }
++  if (value("--update=", "euler", "exponential", o.exponential)) { o.multistep = false; o.updateGiven = o.given = true; return bad ? -1 : 1; }
+   if (!strcmp(f, "--no-churn")) { o.churn = false; o.given = true; return 1; }
+   if (!strncmp(f, "--step-scale=", 13)) {
+     o.stepScale = atof(f + 13);
+@@ -448,8 +451,10 @@ inline std::vector<float> sample(int steps, const std::vector<uint64_t>& seeds,
+     steps = (int)levels.size() - 1;
+   }
+   if (!opt.churn) gamma0 = 0;
+-  std::vector<float> rot((size_t)steps * ns * 12), tHats(steps);
+-  for (int k = 0; k < ns; ++k) {
++  const bool rna = opt.rna && !opt.multistep;
++  if (rna && !opt.geometric && tail == 2) nucleo::schedule(levels, sigmaMin, sigmaMax, rho);
++  std::vector<float> rot(rna ? 0 : (size_t)steps * ns * 12), tHats(steps);
++  if (!rna) for (int k = 0; k < ns; ++k) {
+     Normal normal(seeds[k]);
+     for (int s = 0; s < steps; ++s) {
+       double v0[3] = {normal(), normal(), normal()}, v1[3] = {normal(), normal(), normal()};
+@@ -467,19 +472,27 @@ inline std::vector<float> sample(int steps, const std::vector<uint64_t>& seeds,
+     }
+   }
+   float* dX = scratch<float>("sample.x", all3);
+-  uint64_t* dSeeds = scratch<uint64_t>("sample.seeds", ns);
+-  CK(cudaMemcpyAsync(dSeeds, seeds.data(), ns * 8, cudaMemcpyHostToDevice, STREAM));
+-  initialNoiseK<<<blocks(all3), 256, 0, STREAM>>>(dX, n3, dSeeds, (float)levels[0], all3);
+-  float* dRot = scratch<float>("sample.rot", rot.size());
+-  CK(cudaMemcpyAsync(dRot, rot.data(), rot.size() * sizeof(float), cudaMemcpyHostToDevice, STREAM));
++  nucleo::Sampler sampler;
++  uint64_t* dSeeds = nullptr;
++  float* dRot = nullptr;
++  if (rna) sampler.begin(*opt.rna, mask, ns, steps, (float)levels[0], dX);
++  else {
++    dSeeds = scratch<uint64_t>("sample.seeds", ns);
++    CK(cudaMemcpyAsync(dSeeds, seeds.data(), ns * 8, cudaMemcpyHostToDevice, STREAM));
++    initialNoiseK<<<blocks(all3), 256, 0, STREAM>>>(dX, n3, dSeeds, (float)levels[0], all3);
++    dRot = scratch<float>("sample.rot", rot.size());
++    CK(cudaMemcpyAsync(dRot, rot.data(), rot.size() * sizeof(float), cudaMemcpyHostToDevice, STREAM));
++  }
+   float* dMask = scratch<float>("sample.mask", atoms);
+   CK(cudaMemcpyAsync(dMask, mask.data(), atoms * sizeof(float), cudaMemcpyHostToDevice, STREAM));
+   float* dNoisy = scratch<float>("sample.noisy", all3); float* dC = scratch<float>("sample.centroid", 3 * ns);
++  if (rna) CK(cudaMemsetAsync(dNoisy, 0, all3 * sizeof(float), STREAM));
+   float* dPrev = opt.multistep ? scratch<float>("sample.prev", all3) : nullptr;
+   if (dPrev) CK(cudaMemsetAsync(dPrev, 0, all3 * 4, STREAM));
+   for (int s = 0; s < steps; ++s) {
+     double previous = levels[s], level = levels[s + 1];
+-    tHats[s] = (float)(previous * (1 + (level > gammaMin ? gamma0 : 0)));
++    double factor = 1 + (level > gammaMin ? gamma0 : 0);
++    tHats[s] = rna ? (float)previous * (float)factor : (float)(previous * factor);
+   }
+   if (onLevels) onLevels(tHats);       // every step's noise level, before the first step
+   float* dLevels = scratch<float>("sample.levels", steps);
+@@ -489,7 +502,8 @@ inline std::vector<float> sample(int steps, const std::vector<uint64_t>& seeds,
+     // Zero nominal churn stays zero after tHat is rounded to float32.
+     double injected = (level > gammaMin && gamma0 != 0)
+         ? noiseScale * std::sqrt(std::max(0.0, tHat * tHat - previous * previous)) : 0.0;
+-    centroidAugmentNoiseK<<<ns, 1024, 0, STREAM>>>(dX, dNoisy, dMask, dC, dRot + (size_t)(step - 1) * ns * 12,
++    if (rna) sampler.augment(step - 1, (float)previous, (float)tHat, (float)noiseScale, dX, dNoisy, dC);
++    else centroidAugmentNoiseK<<<ns, 1024, 0, STREAM>>>(dX, dNoisy, dMask, dC, dRot + (size_t)(step - 1) * ns * 12,
+                                                    dSeeds, (uint32_t)step, (float)injected, atoms);
+     const float* d = denoiseFn(dNoisy, (float)tHat, dLevels + step - 1);
+     if (step == 1 && STAGES) { CK(cudaStreamSynchronize(STREAM)); STAGE_MS.clear(); }
+@@ -510,9 +524,13 @@ inline std::vector<float> sample(int steps, const std::vector<uint64_t>& seeds,
+       multistepK<<<blocks(atoms * ns), 256, 0, STREAM>>>(dX, dNoisy, d, dPrev, dMask, dC,
+                                                           dRot + (size_t)(step - 1) * ns * 12, (float)coef, (float)w,
+                                                           atoms, atoms * ns);
++    else if (rna && !opt.exponential)
++      nucleo::updateK<<<blocks(all3), 256, 0, STREAM>>>(dX, dNoisy, d, (float)tHat,
++                                                       (float)stepScale * ((float)level - (float)tHat), all3);
+     else
+       eulerK<<<blocks(all3), 256, 0, STREAM>>>(dX, dNoisy, d, (float)coef, all3);
+   }
++  if (rna) opt.rna->gpu = sampler.gpu;
+   return download(dX, all3);
+ }
+ 
+@@ -793,11 +811,14 @@ inline void writeConfidences(const std::string& pdbPath, const std::vector<size_
+       fprintf(f, "]");
+     }
+     fprintf(f, "],\n");
+-    if (std::isfinite(iptm)) fprintf(f, "  \"iptm\": %.2f,\n", iptm);
+-    fprintf(f, "  \"ptm\": %.2f,\n  \"ranking_score\": %.2f,\n", ptm, ranking);
+-    if (std::isfinite(ptmRna)) fprintf(f, "  \"ptm_rna\": %.2f,\n", ptmRna);   // (Nucleo's: pTM over the RNA tokens)
+-    fprintf(f, "  \"fraction_disordered\": %.2f,\n  \"has_clash\": %.1f,\n  \"mean_plddt\": %.2f\n}\n",
+-            fractionDisordered, hasClash ? 1.0 : 0.0, meanPlddt);
++    // Keep Nucleo's summary scores precise enough to recover its ranking.
++    bool rna = std::isfinite(ptmRna);
++    if (std::isfinite(iptm)) fprintf(f, "  \"iptm\": %.*f,\n", rna ? 9 : 2, iptm);
++    if (rna) {
++      fprintf(f, "  \"ptm\": %.9g,\n  \"ranking_score\": %.17g,\n  \"ptm_rna\": %.9g,\n", ptm, ranking, ptmRna);
++    } else fprintf(f, "  \"ptm\": %.2f,\n  \"ranking_score\": %.2f,\n", ptm, ranking);
++    fprintf(f, "  \"fraction_disordered\": %.2f,\n  \"has_clash\": %.1f,\n  \"mean_plddt\": %.*f\n}\n",
++            fractionDisordered, hasClash ? 1.0 : 0.0, rna ? 7 : 2, meanPlddt);
+   }
+   fclose(f);
+ }
+diff --git a/af3/test_nucleo_draw.cu b/af3/test_nucleo_draw.cu
+new file mode 100644
+index 0000000000000000000000000000000000000000..39747ff2d00ec82c7527e2a4543327bc3d34ce6f
+--- /dev/null
++++ b/af3/test_nucleo_draw.cu
+@@ -0,0 +1,65 @@
++// nvcc -std=c++17 -arch=native af3/test_nucleo_draw.cu af3/src/nucleo_draw.cu -o test_draw
++// Reference words captured independently on sm_89, CUDA 12.9. Compile without --use_fast_math.
++#include "src/nucleo_draw.cuh"
++#include <cstdio>
++#include <cstdlib>
++
++#define CUDA_OK(call) do { cudaError_t rc = (call); if (rc != cudaSuccess) { \
++  std::fprintf(stderr, "line %d: %s\n", __LINE__, cudaGetErrorString(rc)); std::exit(1); \
++} } while (0)
++
++static void check(size_t n, int i, uint32_t actual, uint32_t expected) {
++  if (actual == expected) return;
++  std::fprintf(stderr, "size %zu, index %d: got %08x, expected %08x\n", n, i, actual, expected);
++  std::exit(1);
++}
++
++int main() {
++  constexpr int sizes[] = {3,15,36,8191,40000,128000};
++  constexpr uint32_t ref[][5] = {
++    {0xbeae7c08,0xc0097755,0x3fb4fb71,0xc0097755,0x3fb4fb71},
++    {0x3ea2f546,0x3f0995f6,0xbf39ae7f,0xbf531ca1,0x3f138b83},
++    {0x3ef6fd05,0x3fd73342,0xbe07db3d,0xbf26e8b2,0x3f839274},
++    {0xbe305ccd,0xc002d9d9,0xbf158334,0xbe9c1018,0xbe983714},
++    {0x401643ae,0xbfc99012,0xbf2ccce7,0x3fa81bee,0x3fe70f47},
++    {0xbfa9ea93,0x40242b8a,0x3ebe3f15,0xbf40307a,0xbf769686},
++  };
++  float* out;
++  int* slots;
++  CUDA_OK(cudaMalloc(&out, 128000*sizeof(float)));
++  CUDA_OK(cudaMalloc(&slots, 2*sizeof(int)));
++  nucleo::Stream gpu(404, 120);
++  gpu.next = 80; // ten randperm(2) calls
++  std::vector<uint32_t> words(128000);
++  for (int j = 0; j < 6; ++j) {
++    int n = sizes[j], idx[] = {0,1,2,n/2,n-1};
++    nucleo::normals(nullptr, gpu.seed, gpu.reserve(n), nullptr, 0, 0, 1.f, out);
++    CUDA_OK(cudaMemcpy(words.data(), out, n*sizeof(float), cudaMemcpyDeviceToHost));
++    for (int i = 0; i < 5; ++i) check(n, idx[i], words[idx[i]], ref[j][i]);
++  }
++  check(0, 0, (uint32_t)gpu.next, 108);
++
++  // Two samples of two atoms. Dense slot 1 must neither consume a draw nor be written.
++  int real[] = {0, 2};
++  auto draw = gpu.reserve(12);
++  CUDA_OK(cudaMemcpy(slots, real, sizeof(real), cudaMemcpyHostToDevice));
++  nucleo::normals(nullptr, gpu.seed, draw, nullptr, 0, 0, 1.f, out);
++  uint32_t compact[12];
++  CUDA_OK(cudaMemcpy(compact, out, sizeof(compact), cudaMemcpyDeviceToHost));
++  CUDA_OK(cudaMemset(out, 0, 18*sizeof(float)));
++  nucleo::normals(nullptr, gpu.seed, draw, slots, 2, 3, 1.f, out);
++  CUDA_OK(cudaMemcpy(words.data(), out, 18*sizeof(float), cudaMemcpyDeviceToHost));
++  for (int i = 0; i < 18; ++i) {
++    int within = i % 9;
++    check(18, i, words[i], within / 3 == 1 ? 0 : compact[i / 9 * 6 + within % 3 + (within >= 6 ? 3 : 0)]);
++  }
++
++  int idx[] = {0,1,2,51,99,117,198,199};
++  uint32_t levels[] = {0x45200000,0x451b5899,0x4516cefd,0x43ebf010,0x426b89a5,0x41b1f390,0x3c16a911,0x3bfbf840};
++  nucleo::karras(nullptr, out, 200, .0004, 160, 7);
++  CUDA_OK(cudaMemcpy(words.data(), out, 200*sizeof(float), cudaMemcpyDeviceToHost));
++  for (int i = 0; i < 8; ++i) check(200, idx[i], words[idx[i]], levels[i]);
++  CUDA_OK(cudaFree(slots));
++  CUDA_OK(cudaFree(out));
++  std::puts("Nucleo Gaussian words, stream offsets, dense scatter and Karras levels passed");
++}
+diff --git a/af3/test_nucleo_jobs.py b/af3/test_nucleo_jobs.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..ad710a5a15630a91893d127d4b583f8cd9df9c50
+--- /dev/null
++++ b/af3/test_nucleo_jobs.py
+@@ -0,0 +1,162 @@
++"""Release stream and seed precedence regression test for a built cf-af3.
++
++python3 -IS af3/test_nucleo_jobs.py WEIGHTS NEW_DIRECTORY
++Short folds exercise the job interface. They are not accuracy measurements.
++"""
++
++from __future__ import annotations
++
++import argparse
++import csv
++import hashlib
++import json
++import re
++import subprocess
++from pathlib import Path
++
++
++def same(a: Path, b: Path) -> None:
++    if a.read_bytes() != b.read_bytes():
++        raise ValueError(f"Expected identical files {a}, {b}")
++
++
++def exercise(binary: Path, weights: Path, work: Path) -> None:
++    work.mkdir(parents=True)
++    job = work / "rna.json"
++    # A short synthetic input exercises all four base types and both ends.
++    job.write_text(
++        json.dumps(
++            {
++                "dialect": "alphafold3",
++                "version": 2,
++                "name": "seed-test",
++                "modelSeeds": [404],
++                "sequences": [
++                    {
++                        "rna": {
++                            "id": "A",
++                            "sequence": "AUGCUACCGAAAGGUAACGUACGAUGCAGCAU",
++                            "unpairedMsa": "",
++                        }
++                    }
++                ],
++            }
++        )
++    )
++    cmd = [
++        str(binary),
++        "--model=nucleo1",
++        f"--weights={weights}",
++        "--defaults",
++        "--f32",
++        "--steps=4",
++        "--recycles=1",
++        "--samples=1",
++    ]
++
++    def launch(
++        name: str, expected: list[int], flags: list[str], lines: list[str] | None = None
++    ) -> Path:
++        directory = work / name
++        directory.mkdir()
++        if lines:
++            (directory / "batch.txt").write_text(
++                "\n".join(
++                    f"case{i}.pdb --job=../rna.json {line}"
++                    for i, line in enumerate(lines)
++                )
++                + "\n"
++            )
++            extra = ["--batch=batch.txt"]
++        else:
++            extra = ["--job=../rna.json", "--out=fold.pdb"]
++        with (directory / "run.log").open("xb") as log:
++            subprocess.run(
++                cmd + flags + extra,
++                cwd=directory,
++                check=True,
++                stdout=log,
++                stderr=subprocess.STDOUT,
++            )
++        labels = re.findall(
++            r"^nucleo1: release RNA conformers, first seed (\d+)$",
++            (directory / "run.log").read_text(),
++            re.M,
++        )
++        if list(map(int, labels)) != expected:
++            raise ValueError(f"{name}: wrong seed stream {labels}")
++        return directory
++
++    first = launch("from-json", [404], [])
++    second = launch("explicit", [919], ["--seed=919"])
++    if (first / "fold.pdb").read_bytes() == (second / "fold.pdb").read_bytes():
++        raise ValueError("Two distinct seeds produced the same structure")
++    batch = launch(
++        "batch",
++        [919, 404, 919, 919, 404, 919, 919],
++        ["--seed=919"],
++        [
++            "",
++            "--seed=404",
++            "",
++            "--schedule=karras --update=euler",
++            "--seeds=404,919",
++            "--samples=5",
++            "--samples=6",
++        ],
++    )
++
++    def compare(directory: Path, label: str, expected: Path, ref: str = "fold") -> None:
++        for suffix in (".pdb", "_summary_confidences.json", "_confidences.json"):
++            same(directory / (label + suffix), expected / (ref + suffix))
++
++    for i, want in enumerate([second, first, second, second]):
++        compare(batch, f"case{i}", want)
++    compare(batch, "case4_seed404_sample0", first)
++    compare(batch, "case4_seed919_sample0", second)
++    with (batch / "case4_ranking_scores.csv").open() as f:
++        if [(r["seed"], r["sample"]) for r in csv.DictReader(f)] != [
++            ("404", "0"),
++            ("919", "0"),
++        ]:
++            raise ValueError("Incorrect labels in a multi-seed job")
++    for i in range(5):
++        compare(batch, f"case6_sample{i}", batch, f"case5_sample{i}")
++    if not (batch / "case6_sample5.pdb").stat().st_size:
++        raise ValueError("Missing second diffusion chunk")
++    inherited = launch(
++        "inherited",
++        [919, 404, 919],
++        ["--seeds=404,919"],
++        ["--seed=919", "", "--seeds=919,404"],
++    )
++    compare(inherited, "case0", second)
++    for i in [1, 2]:
++        compare(inherited, f"case{i}_seed404_sample0", first)
++        compare(inherited, f"case{i}_seed919_sample0", second)
++    different = launch(
++        "alternative",
++        [919],
++        ["--seed=919", "--update=exponential", "--schedule=geometric"],
++    )
++    if (different / "fold.pdb").read_bytes() == (second / "fold.pdb").read_bytes():
++        raise ValueError("Explicit sampler override had no effect")
++    print(
++        "Single, batch, seed precedence, multi-seed, chunking and explicit sampler checks passed"
++    )
++    print("Binary SHA-256", hashlib.sha256(binary.read_bytes()).hexdigest())
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("weights", type=Path)
++    parser.add_argument("output", type=Path)
++    parser.add_argument(
++        "--binary", type=Path, default=Path(__file__).resolve().parents[1] / "cf-af3"
++    )
++    a = parser.parse_args()
++    exercise(
++        a.binary.resolve(strict=True),
++        a.weights.resolve(strict=True),
++        a.output.resolve(),
++    )
+diff --git a/af3/test_nucleo_rng.cpp b/af3/test_nucleo_rng.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..5e20d23c58e9e52bbd57c81dc37df64ba4dcde0d
+--- /dev/null
++++ b/af3/test_nucleo_rng.cpp
+@@ -0,0 +1,72 @@
++// c++ -O2 -std=c++17 -ffp-contract=off af3/test_nucleo_rng.cpp -o test_rng && ./test_rng
++// CPU-only release stream checks. No CUDA, checkpoint or Python required.
++#include "src/nucleo_rng.h"
++#include <cstdio>
++#include <cstdlib>
++
++#define REQUIRE(expr) do { if (!(expr)) { std::fprintf(stderr, "line %d: %s\n", __LINE__, #expr); std::exit(1); } } while (0)
++
++static void conformers() {
++  // Compact [P, C1'] from each base, in a three-slot dense batch with a gap.
++  // The reference is NumPy RandomState(404) and SciPy Rotation.random, four
++  // iterations of float32 centring, uniform translation, then rotation.
++  const float ref[][6] = {
++    {3.16618752f, 0.29781452f, 0.25688872f, -2.66641188f, -0.76189411f, 1.42239463f},
++    {-0.52308351f, -1.80501306f, 0.23060182f, 0.26441935f, 4.19128418f, -0.17016368f},
++    {-0.15855834f, 2.00922823f, 1.48043370f, 1.17317402f, -2.29934454f, -2.00520897f},
++    {-2.42972708f, -1.74651968f, -0.45208666f, 0.37679768f, 3.12180924f, 0.56828910f},
++  };
++  int types[] = {22,23,24,25}, names[48] = {};
++  float mask[12] = {};
++  for (int t = 0; t < 4; ++t) {
++    mask[3*t] = mask[3*t+2] = 1;
++    names[12*t] = 'P'-32;
++    names[12*t+8] = 'C'-32;
++    names[12*t+9] = '1'-32;
++    names[12*t+10] = 7; // apostrophe
++  }
++  std::vector<float> pos;
++  nucleo::RandomState state(404);
++  REQUIRE(nucleo::reference(state, 4, 3, types, names, mask, mask, pos));
++  for (int t = 0; t < 4; ++t) for (int k = 0; k < 3; ++k) {
++    REQUIRE(std::abs(pos[9*t+k] - ref[t][k]) < 5e-7);
++    REQUIRE(pos[9*t+3+k] == 0.f);
++    REQUIRE(std::abs(pos[9*t+6+k] - ref[t][3+k]) < 5e-7);
++  }
++  auto next = state.rotation();
++  REQUIRE(std::abs(next[0]+0.4197790836254243) < 1e-12);
++  REQUIRE(std::abs(next[8]-0.8279694067435597) < 1e-12);
++  types[0] = 26;
++  REQUIRE(!nucleo::reference(state, 4, 3, types, names, mask, mask, pos));
++  types[0] = 22;
++  names[12] = 'Z'-32; // unknown atom, including a full base table
++  REQUIRE(!nucleo::reference(state, 4, 3, types, names, mask, mask, pos));
++}
++
++static void rows(uint32_t seed, uint64_t expected) {
++  // Independent original implementation. One int64 loader draw, then on
++  // each pass randint(1,n+1) on CPU, randperm(n) on the GPU. The digest
++  // includes every selected index, the count, and the full CUDA offset.
++  nucleo::Rows source(seed);
++  nucleo::Stream gpu(seed, 120); // 20 SM, 1536 resident threads per SM
++  uint64_t digest = 14695981039346656037ull;
++  auto add = [&](uint64_t x) { digest = (digest ^ x) * 1099511628211ull; };
++  for (int n : {2,2,2,2,2,2,2,2,2,2,1,4,5,13,32,64,129,255,1024,4096,16384,30100,31000,80000}) {
++    auto chosen = source.select(gpu, n, 512);
++    add(gpu.next);
++    add(chosen.size());
++    for (int i : chosen) add(i);
++  }
++  REQUIRE(digest == expected);
++}
++
++int main() {
++  conformers();
++  rows(0, 0xa115088758ba4a94ull);
++  rows(1, 0xa3865f708496f169ull);
++  rows(17, 0xed3c8e81a5641f5full);
++  rows(404, 0x91fa92a85852b946ull);
++  rows(919, 0x8e59b4c916dafdc6ull);
++  rows(UINT32_MAX, 0x5f65f9137168200full);
++  std::puts("Nucleo conformers, rotations and 144 MSA draws passed");
++}
+diff --git a/af3/test_prepare_nucleo.py b/af3/test_prepare_nucleo.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2e9575d2871d0ce6aeadfd33a9a3c5d3fdfac5e
+--- /dev/null
++++ b/af3/test_prepare_nucleo.py
+@@ -0,0 +1,97 @@
++"""Conversion tests use synthetic 32-bit words. No checkpoint, GPU or installed packages."""
++
++from __future__ import annotations
++
++import hashlib
++import importlib.util
++import io
++import json
++import math
++import struct
++import tempfile
++import unittest
++from array import array
++from pathlib import Path
++
++HERE = Path(__file__).resolve().parent
++spec = importlib.util.spec_from_file_location(
++    "prepare_nucleo", HERE / "prepare_nucleo.py"
++)
++assert spec and spec.loader
++prep = importlib.util.module_from_spec(spec)
++spec.loader.exec_module(prep)
++
++
++class PlanTest(unittest.TestCase):
++    def test_layout(self) -> None:
++        raw = (HERE / "nucleo_layout.json").read_bytes()
++        self.assertEqual(hashlib.sha256(raw).hexdigest(), prep.LAYOUT)
++        records = json.loads(raw)
++        self.assertEqual(len(records), 361)
++        self.assertEqual(len({(r[0], r[1]) for r in records}), 361)
++        self.assertEqual(sum(math.prod(r[2]) for r in records), 368134321)
++        self.assertEqual(sum(r[3] for r in records), 62976)
++        for scope, name, shape, pad, layout in records:
++            with self.subTest(scope=scope, name=name):
++                if pad:
++                    self.assertIn("/msa_stack/", scope)
++                    self.assertEqual(pad * 4, math.prod(shape))
++                if isinstance(layout, list):
++                    count, last, offsets = 1, 0, layout
++                else:
++                    self.assertIn(layout["lanes"], (1, 2))
++                    count = layout["count"]
++                    last = (count - 1) * layout["stride"]
++                    offsets = list(prep.offsets(layout["starts"]))
++                    self.assertEqual(len(offsets) % layout["lanes"], 0)
++                self.assertEqual(len(offsets) * count + pad, math.prod(shape))
++                self.assertGreaterEqual(min(offsets), 750912 // 4)
++                self.assertLess(max(offsets) + last, 1600317487 // 4)
++
++    def test_transpose_interleave_padding(self) -> None:
++        # Two 3x2 arrays. Transpose, then interleave corresponding columns.
++        starts = dict(count=2, stride=1, lanes=2, starts=[0, 6])
++        plan = dict(count=3, stride=2, lanes=2, starts=starts)
++        with memoryview(array("I", range(12))) as src:
++            result = prep.tensor(src, 15, 3, plan)
++            self.assertEqual(
++                list(memoryview(result).cast("I")),
++                [0, 6, 2, 8, 4, 10, 1, 7, 3, 9, 5, 11, 0, 0, 0],
++            )
++            with self.assertRaises(ValueError):
++                prep.tensor(src, 15, 2, plan)
++
++    def test_preserve_bits(self) -> None:
++        words = [0xFFC12345, 0x80000000, 0x00000001]
++        with memoryview(array("I", words)) as src:
++            self.assertEqual(
++                prep.tensor(src, 3, 0, [1, 0, 2]),
++                array("I", [words[1], words[0], words[2]]).tobytes(),
++            )
++
++    def test_wire_format(self) -> None:
++        out = io.BytesIO()
++        prep.record(out, "a", "bc", "float32", [1, 2], b"12345678")
++        self.assertEqual(
++            out.getvalue(),
++            struct.pack("<5i", 1, 2, 7, 2, 8)
++            + b"abcfloat32"
++            + struct.pack("<2i", 1, 2)
++            + b"12345678",
++        )
++
++    def test_reject_other_checkpoints_and_existing_output(self) -> None:
++        with tempfile.TemporaryDirectory() as work:
++            out, checkpoint = Path(work) / "out", Path(work) / "wrong.pt"
++            checkpoint.write_bytes(b"not the Nucleo release")
++            with self.assertRaisesRegex(ValueError, "SHA-256"):
++                prep.convert(checkpoint, out)
++            self.assertFalse(out.exists())
++            out.mkdir()
++            with self.assertRaises(FileExistsError):
++                prep.convert(checkpoint, out)
++            self.assertEqual(list(out.iterdir()), [])
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/build.sh b/build.sh
+index 9d8f92532cf46a866d6daad686e089d114c01862..84408f9bfd1474e89c369828f2745f37efc3ce65 100644
+--- a/build.sh
++++ b/build.sh
+@@ -147,6 +147,7 @@ for port in "${ports[@]}"; do
+   # (the object a port links, and the stamp file that says it is the current one: the link waits
+   # for that stamp, so a featuriser compiling beside it is never linked half-built or stale)
+   extra=(); link=("$sobj"); linkstamp="$sobj.stamp"; linkwant="$fstamp"
++  [ "$port" != af3 ] || extra=("$here/af3/src/nucleo_rng.h" "$here/af3/src/nucleo_rna.inc")
+   [ "$port" != plm ] || { extra=("$here"/ef2/src/*.cuh); link=(); }
+   [ "$port" != msap ] || { extra=("$here"/ef2/src/*.cuh "$here"/ef2/src/fp8tri.cu); link=(); }
+   # (mfold is Qwen3 on ef2's gemm and swiglu, so their headers are its sources too; it links no featuriser)
+@@ -180,7 +181,9 @@ for port in "${ports[@]}"; do
+   ( cd "$here/$port" && $prio nvcc -O1 -std=c++17 $archflags --split-compile $nvccsplit --default-stream per-thread $fast "${cupti[@]}" ${defines[@]+"${defines[@]}"} -c src/$port.cu \
+       -o "$out.o" >> "$log" 2>&1 \
+     && for x in ${others[@]+"${others[@]}"}; do inc=(); [ "$(basename "$x")" != relax_lib.cu ] || inc=(-I"$here/omm/relax" -I"$here/cpp/relax"); \
+-         $prio nvcc -O1 -std=c++17 $archflags --split-compile $nvccsplit --default-stream per-thread $fast "${cupti[@]}" \
++         # Nucleo's Gaussian draws and noise levels require the ordinary CUDA math functions.
++         math="$fast"; [ "$(basename "$x")" != nucleo_draw.cu ] || math=""; \
++         $prio nvcc -O1 -std=c++17 $archflags --split-compile $nvccsplit --default-stream per-thread $math "${cupti[@]}" \
+          ${defines[@]+"${defines[@]}"} ${inc[@]+"${inc[@]}"} -c "$x" -o "$out.$(basename "$x" .cu).o" >> "$log" 2>&1 || exit 1; done \
+     && until [ ${#link[@]} = 0 ] || [ "$(cat "$linkstamp" 2>/dev/null)" = "$linkwant" ]; do
+          [ "$(cat "$linkstamp" 2>/dev/null)" != failed ] || { echo "FAILED $port: no featuriser object" >> "$log"; exit 1; }

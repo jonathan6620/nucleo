@@ -9,6 +9,11 @@ contain the patch series and their reproducible checks.
 | [CUDA PR 47](colabfold-cuda-47/README.md) | Correct the profiling path, tune two attention kernels, group conditioning projections on a tested laptop GPU and convert the released weights without PyTorch. |
 | [Native Nucleo inference](nucleo-parity/README.md) | Run unconditioned RNA predictions without PyTorch, reproduce the release's seeded sampling and check FP32 agreement draw by draw. |
 
+For the [rebased PR at `35b3a59`](nucleo-parity/contribution/README.md#apply-changes-to-the-rebased-nucleo-pr),
+the [reproducibility patch](nucleo-parity/contribution/pr47/parity.patch) and
+[performance patch](nucleo-parity/contribution/pr47/performance.patch)
+apply independently and keep the PR's C++ pointer unchanged.
+
 See the [handoff for collaborating agents](nucleo-parity/README.md#for-collaborating-agents).
 For a quick change check, use the [two-target CASP17 evaluation](nucleo-parity/casp17/README.md).
 On the Dell it takes about 20 seconds with cached weights. The original

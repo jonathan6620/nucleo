@@ -1,0 +1,646 @@
+diff --git a/af3/src/af3.cu b/af3/src/af3.cu
+index 0e1acd52e750ce46566cfcdbed886c5d6a01e214..da7898356d9d5f5d357544e99f8bfc14c6a1c8be 100644
+--- a/af3/src/af3.cu
++++ b/af3/src/af3.cu
+@@ -932,7 +932,7 @@ static int foldMain(int argc, char** argv) {
+     if (structural && c0 > 0) swapBatch();     // the structural tokens again, for this batch's diffusion
+     if (c0 > 0) {
+       if (keptLo >= 0) { fprintf(stderr, "several GPUs: ten seed x sample runs at most yet\n"); return 1; }
+-      if (df.graph) CK(cudaGraphExecDestroy(df.graph));
++      df.clearGraphs();
+       if (!structural) {             // (the trunk's pair as the first batch's preparation read it: parked again where it was)
+         if (pairParked && t.pair) parkToHost(t.pair, pairs * t.C * (TRUNK_PAIR16 ? 2 : 4));
+         dP = t.pair;
+@@ -941,6 +941,7 @@ static int foldMain(int argc, char** argv) {
+     }
+     auto s0 = clock();
+     NS = (int)cn;
++    df.tile.enabled = family == "nucleo1" && (cn == 1 || cn == 5) && CondTile::supported(df.n);
+     std::vector<uint64_t> seeds;
+     for (size_t k = 0; k < cn; ++k) seeds.push_back(sampleSeed(runs[c0 + k].first, runs[c0 + k].second));
+     if (!framesDir.empty() && c0 == 0 && gi == 0) {          // (the first seed's first batch's first sample)
+@@ -1360,7 +1361,7 @@ static int foldMain(int argc, char** argv) {
+            seedList.size() > 1 ? (" x " + std::to_string(seedList.size()) + " seeds").c_str() : "", confMs, ms(foldStart, f3));
+     if (profiling) prof::stop(40);
+     }
+-    if (df.graph) CK(cudaGraphExecDestroy(df.graph));
++    df.clearGraphs();
+     df.preSingle = df.preSnProj = nullptr;
+     releaseScratch();      // the next fold's trunk starts from the card it had
+     // (and rf3's chirality index, whose arrays were scratch: kept, the next fold read freed memory in chiralGradK - an
+diff --git a/af3/src/diffusion.cuh b/af3/src/diffusion.cuh
+index eba9c0659ecf06bc7edb7e3e7d6b4158e6df07a3..9611a23e7cf086ef3bd8d56ddede1f5888a76c38 100644
+--- a/af3/src/diffusion.cuh
++++ b/af3/src/diffusion.cuh
+@@ -1278,7 +1278,8 @@ inline void diffusionSharedBuffers(int n) {
+   mg::shared("sh.dn.upd", (size_t)n * (int)M.meta("batch.dense") * 3 * 4);
+ }
+ template <class T>
+-void diffusionTransformer(float* act, const float* cond, const float* mask, int n) {
++void diffusionTransformer(float* act, const float* cond, const float* mask, int n,
++                          T* normTile = nullptr, T* rawTile = nullptr) {
+   const std::string Tn = "diffusion.transformer";
+   TransformerCache& tc = TCACHE;
+   int C = (int)M.meta(Tn + ".channels"), Cc = (int)M.meta(Tn + ".condChannels");
+@@ -1298,9 +1299,9 @@ void diffusionTransformer(float* act, const float* cond, const float* mask, int
+   int tlo = 0, thi = n; if (tok) sh::rowsOf(n, mg::RANK, tlo, thi);
+   const int held = tok ? sh::DROWS : n;              // this rank's real rows
+   auto at = [&](auto* p, size_t ld) { return tok ? p + (size_t)tlo * ld : p; };
+-  T* gNorm = scratch<T>("dt.gNorm", (size_t)n * ldn);
+-  T* gRaw = scratch<T>("dt.gRaw", (size_t)n * ldr);
+-  if (held) {
++  T* gNorm = normTile ? normTile : scratch<T>("dt.gNorm", (size_t)n * ldn);
++  T* gRaw = rawTile ? rawTile : scratch<T>("dt.gRaw", (size_t)n * ldr);
++  if (!normTile && held) {
+     T* cn = scratch<T>("dt.cn", (size_t)n * Ca);
+     T* condT = scratch<T>("dt.condT", (size_t)n * Ca);
+     layerNormPlainOnesK<T><<<(unsigned)((held + 7) / 8), 256, 0, STREAM>>>(at(cond, Cc), at(cn, Ca), at(condT, Ca), held, Cc, Ca);
+@@ -1725,12 +1726,76 @@ __global__ void denoiseOutK(const float* __restrict__ x, const float* __restrict
+   o[i + 2] = (skip * x[i + 2] + out * upd[i + 2]) * m;
+ }
+ 
++// The time-dependent AdaLN projections read only the precomputed single conditioning.
++// Keep four steps at once and use a fixed pointer per graph. A whole schedule would
++// cost 2.6 GB even at 59 tokens. Discard the tile with this fold's pre.* scratch.
++struct CondTile {
++  static constexpr int steps = 4, C = 768, Cc = 384, blocks = 24, K = 392;
++  static constexpr int ln = blocks * 4 * C, lr = blocks * 2 * C;
++  bool enabled = false;
++  int start = -1, slot = 0;
++  half *norm = nullptr, *raw = nullptr;
++  const half *wn = nullptr, *wr = nullptr;
++
++  // Changing the GEMM row count can change the accumulation order. Only the
++  // screened shapes and library on this device take the grouped path.
++  static bool supported(int n) {
++    if (!DIFF_HALF || ADA_RAW || mg::WORLD != 1 || n < 32 || n > 160 || !flashAda20() ||
++        TCACHE.nblocks != blocks || M.meta("diffusion.transformer.channels") != C ||
++        M.meta("diffusion.transformer.condChannels") != Cc || M.meta("diffusion.seqChannels") != Cc) return false;
++    int version;
++    CB(cublasGetVersion(H, &version));
++    return version == 120902;
++  }
++
++  void select(const float* single, int n, int s) {
++    const int rows = steps * n, ca = n <= 64 ? 416 : K;
++    slot = s % steps;
++    if (start == s - slot) return;
++    if (start < 0) {
++      // Up to 64 tokens the next 32-channel boundary keeps the short
++      // projection's reduction order. Both extra tails contain only zeros.
++      size_t bytes = (size_t)(rows + (ca == K ? 0 : ca)) * (ln + lr) * 2 + (size_t)rows * ca * 4;
++      if (!lever("diff.condTile", bytes)) { enabled = false; slot = 0; return; }
++      auto weight = [&](const std::string& name, int cols) -> const half* {
++        if (ca == K) return Wh(name);
++        half* w = scratch<half>("pre." + name, (size_t)ca * cols);
++        CK(cudaMemcpyAsync(w, Wh(name), (size_t)K * cols * sizeof(half), cudaMemcpyDeviceToDevice, STREAM));
++        CK(cudaMemsetAsync(w + (size_t)K * cols, 0, (size_t)(ca - K) * cols * sizeof(half), STREAM));
++        return w;
++      };
++      wn = weight(TCACHE.wNorm, ln);
++      wr = weight(TCACHE.wRaw, lr);
++      norm = scratch<half>("dt.gNorm", (size_t)rows * ln);
++      raw = scratch<half>("dt.gRaw", (size_t)rows * lr);
++    }
++    start = s - slot;
++    half* cn = scratch<half>("dt.cn", (size_t)rows * ca);
++    half* cr = scratch<half>("dt.condT", (size_t)rows * ca);
++    layerNormPlainOnesK<half><<<(unsigned)((rows + 7) / 8), 256, 0, STREAM>>>(
++        single + (size_t)start * n * Cc, cn, cr, rows, Cc, ca);
++    auto project = [&](const half* w, const half* x, half* y, int cols) {
++      const float one = 1.f, zero = 0.f;
++      CB(cublasGemmEx(H, CUBLAS_OP_N, CUBLAS_OP_N, cols, rows, ca, &one,
++                      w, CUDA_R_16F, cols, x, CUDA_R_16F, ca, &zero, y, CUDA_R_16F, cols,
++                      CUBLAS_COMPUTE_32F, CUBLAS_GEMM_DEFAULT_TENSOR_OP));
++    };
++    project(wn, cn, norm, ln);
++    project(wr, cr, raw, lr);
++  }
++};
++
+ // Everything the denoiser computes once per fold.
+ struct DiffusionFold {
+   const float *trunkSingle, *trunkPair, *targetFeat, *seqMask;
+   int n;
+   EncoderOut enc; DecoderCache dec;
+-  cudaGraphExec_t graph = nullptr; const float* graphInput = nullptr; int calls = 0, graphNs = 0;
++  CondTile tile;
++  cudaGraphExec_t graphs[CondTile::steps] = {};
++  const float* graphInput = nullptr; int calls = 0, graphNs = 0;
++  void clearGraphs() {
++    for (auto& g : graphs) if (g) { CK(cudaGraphExecDestroy(g)); g = nullptr; }
++  }
+   const float* eagerInput = nullptr; int eagerNs = 0;   // the shape the last eager (allocating) call ran at
+   // every step's single conditioning and its embedding projection, computed in one batch before
+   // sampling (precomputeConditioning) - a step only copies its slices in
+@@ -1948,7 +2013,12 @@ inline float* denoiseCore(DiffusionFold& f, const float* positionsNoisy, float n
+     copyAddBroadcastK<<<blocks((np & 3) == 0 ? (rp >> 2) : rp), 256, 0, STREAM>>>(f.enc.tokenAct, snProj, act, np, rp);
+   }
+   dtap("transformer.act", act, rp);
+-  if (DIFF_HALF) diffusionTransformer<half>(act, cond.single, f.seqMask, n);
++  if (DIFF_HALF) {
++    size_t offset = (size_t)f.tile.slot * n;
++    diffusionTransformer<half>(act, cond.single, f.seqMask, n,
++        f.tile.norm ? f.tile.norm + offset * CondTile::ln : nullptr,
++        f.tile.raw ? f.tile.raw + offset * CondTile::lr : nullptr);
++  }
+   else diffusionTransformer<float>(act, cond.single, f.seqMask, n);
+   stage("d.transformer");
+   dtap("transformer.out", act, rows * perToken);
+@@ -1996,6 +2066,8 @@ inline float* denoiseStep(DiffusionFold& f, const float* positionsNoisy, float n
+     auto at = std::find(f.preLevels.begin(), f.preLevels.end(), noiseLevel);
+     if (at == f.preLevels.end()) { fprintf(stderr, "noise level %g was not precomputed\n", noiseLevel); lfExit(1); }
+     size_t s = at - f.preLevels.begin(), n = f.n;
++    if (f.tile.enabled && f.preLevels.size() >= 2 * CondTile::steps && f.preLevels.size() % CondTile::steps == 0)
++      f.tile.select(f.preSingle, f.n, (int)s);
+     int Cs = (int)M.meta("diffusion.conditioning.seqChannels"), perToken = (int)M.meta("diffusion.perTokenChannels");
+     size_t nSingle = n * Cs, nSnProj = n * perToken;
+     float* dcSingle = scratch<float>("dc.single", nSingle);
+@@ -2023,21 +2095,24 @@ inline float* denoiseStep(DiffusionFold& f, const float* positionsNoisy, float n
+   // neither grow a buffer nor make one (12 samples over three seeds came as batches of two sizes, and the second
+   // size's capture died asking for dn.scaled)
+   const bool newShape = positionsNoisy != f.eagerInput || NS != f.eagerNs;
+-  if (!GRAPHS || STAGES || f.calls++ == 0 || (newShape && (!f.graph || positionsNoisy != f.graphInput || NS != f.graphNs))) {
++  // --stages runs eagerly but still counts the first call. Otherwise preWanted never
++  // runs and profiling changes the conditioning GEMMs (and the fold) after step one.
++  auto& graph = f.graphs[f.tile.slot];
++  if (!GRAPHS || f.calls++ == 0 || STAGES || (newShape && (!graph || positionsNoisy != f.graphInput || NS != f.graphNs))) {
+     f.eagerInput = positionsNoisy; f.eagerNs = NS;
+     return denoiseCore(f, positionsNoisy, noiseLevel);
+   }
+-  if (!f.graph || positionsNoisy != f.graphInput || NS != f.graphNs) {     // (a batch of another size: its own graph)
+-    if (f.graph) CK(cudaGraphExecDestroy(f.graph));
++  if (!graph || positionsNoisy != f.graphInput || NS != f.graphNs) {
++    if (positionsNoisy != f.graphInput || NS != f.graphNs) f.clearGraphs();
+     cudaGraph_t g;
+     CK(cudaStreamBeginCapture(STREAM, cudaStreamCaptureModeThreadLocal));
+     denoiseCore(f, positionsNoisy, noiseLevel);
+     CK(cudaStreamEndCapture(STREAM, &g));
+-    CK(cudaGraphInstantiate(&f.graph, g, 0));
++    CK(cudaGraphInstantiate(&graph, g, 0));
+     CK(cudaGraphDestroy(g));
+     f.graphInput = positionsNoisy; f.graphNs = NS;
+   }
+-  CK(cudaGraphLaunch(f.graph, STREAM));
++  CK(cudaGraphLaunch(graph, STREAM));
+   return scratch<float>("dn.out", (size_t)f.n * (int)M.meta("batch.dense") * 3 * NS);
+ }
+ inline float* denoise(const float* trunkSingle, const float* trunkPair, const float* targetFeat,
+diff --git a/af3/src/flash.cuh b/af3/src/flash.cuh
+index e30a2c21e0261d875aa49202e46155250362fc2a..268aa758ef49c9f2823e9310736772e97a203d4d 100644
+--- a/af3/src/flash.cuh
++++ b/af3/src/flash.cuh
+@@ -223,7 +223,20 @@ __device__ __forceinline__ void ldsm4t(uint32_t* r, const void* p) {
+ #endif
+ }
+ 
++inline bool flashAda20() {
++  static LF_TLS const bool enabled = [] {
++    if (ccOf() != 89) return false;
++    int dev, sms; CK(cudaGetDevice(&dev));
++    CK(cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, dev));
++    return sms == 20;
++  }();
++  return enabled;
++}
++
+ constexpr int FA_BK = 64;
++// On this card an unmasked 48-wide head fits three blocks per SM by omitting
++// the unused mask and the padding in K and V. Keep the bias stride unchanged.
++constexpr size_t COMPACT48_STAGE = 2 * 48 * 48 * sizeof(half) + 64 * (48 + 8) * sizeof(half);
+ template <int D> __host__ __device__ constexpr int fa2Ldk() { return D == 32 || D == 8 ? D : D + 8; }
+ template <int D> __device__ __forceinline__ int fa2Kv(int r, int c) {
+   if constexpr (D == 32) return r * D + (c ^ (((r >> 1) & 3) << 3));
+@@ -258,16 +271,17 @@ constexpr uint32_t ONES_H2 = 0x3C003C00u;      // half2(1, 1)
+ // copy; af2 runs it. Without it the addressing is the dense [rows][positions][4W] layout's, in the
+ // same 32-bit arithmetic as always (the strides would cost registers the dense form has none to spare).
+ template <int D, int WARPS, bool MASKED = true, int BK = FA_BK, bool REG = false,
+-          int MINB = (D == 48 && WARPS == 4 && BK == 48 && !REG) ? 4 : 1, bool STRIDED = false>
++          int MINB = (D == 48 && WARPS == 4 && BK == 48 && !REG) ? 4 : 1, bool STRIDED = false, bool COMPACT = false>
+ __global__ void __launch_bounds__(WARPS * 32, MINB) flashGridHalf(const half* __restrict__ qkvg, const half* __restrict__ bias,
+     int biasStride, const float* __restrict__ mask, half* __restrict__ out, int n, int heads, size_t r0, bool tr, float scale,
+     const float* qBias, size_t rowStride = 0, size_t posStride = 0, size_t outRowStride = 0, size_t outPosStride = 0,
+     int qlo = 0, int qhi = 0, int biasRows = 0) {
+   // [qlo, qhi): the queries this launch computes (qhi 0: all n) - several GPUs, each its own query rows; biasRows: the
+   // rows a head's bias plane holds (0: n), its first being query qlo's
+-  constexpr int BQ = 16 * WARPS, LDK = fa2Ldk<D>(), LDB = BK + 8, NT = WARPS * 32;
++  static_assert(!COMPACT || (D == 48 && BK == 48 && WARPS == 4 && !MASKED && !REG && !STRIDED));
++  constexpr int BQ = 16 * WARPS, LDK = COMPACT ? D : fa2Ldk<D>(), LDB = BK + 8, NT = WARPS * 32;
+   static_assert(BK % 16 == 0, "a key tile is whole k16 steps of the PV product");
+-  constexpr size_t STAGE = faStage<D, WARPS, BK>();
++  constexpr size_t STAGE = COMPACT ? COMPACT48_STAGE : faStage<D, WARPS, BK>();
+   extern __shared__ __align__(16) unsigned char smem[];
+   auto Kst = [&](int s) { return (half*)(smem + s * STAGE); };
+   auto Vst = [&](int s) { return Kst(s) + BK * LDK; };
+@@ -299,12 +313,16 @@ __global__ void __launch_bounds__(WARPS * 32, MINB) flashGridHalf(const half* __
+   // per-thread running pointers, advanced by a constant each tile (the bounds matter only on the
+   // last tile, which the `last` flag takes through the checked path)
+   constexpr int KV_PER = (KV_CHUNKS + NT - 1) / NT, B_PER = B_CHUNKS / NT;
++  auto kvAt = [](int r, int c) {
++    if constexpr (COMPACT) return r * D + c;
++    else return fa2Kv<D>(r, c);
++  };
+   const half* kvCur[KV_PER]; int kvMeta[KV_PER];
+ #pragma unroll
+   for (int k = 0; k < KV_PER; ++k) {
+     int u = k * NT + threadIdx.x, jj = u / (D / 8), c = (u % (D / 8)) * 8;
+     int kj = (KV_CHUNKS % NT == 0 || u < KV_CHUNKS) ? jj : 0x7FFF;
+-    kvMeta[k] = fa2Kv<D>(jj, c) | (kj << 16);
++    kvMeta[k] = kvAt(jj, c) | (kj << 16);
+     kvCur[k] = base + pos(jj) + Wd + c;
+   }
+   const half* bCur[B_PER]; int bMeta[B_PER];
+@@ -500,13 +518,13 @@ __global__ void __launch_bounds__(WARPS * 32, MINB) flashGridHalf(const half* __
+               if constexpr (D % 32 != 0) {
+                 if (k2 * 2 + 1 >= D / 16) {
+                   uint32_t kb[2];
+-                  ldsm2(kb, K + fa2Kv<D>((nt + s) * 8 + (lane & 7), k2 * 32 + ((lane >> 3) & 1) * 8));
++                  ldsm2(kb, K + kvAt((nt + s) * 8 + (lane & 7), k2 * 32 + ((lane >> 3) & 1) * 8));
+                   mma16816(sv[nt + s], qa[k2 * 2], kb[0], kb[1]);
+                   continue;
+                 }
+               }
+               uint32_t kb[4];
+-              ldsm4(kb, K + fa2Kv<D>((nt + s) * 8 + (lane & 7), k2 * 32 + (lane >> 3) * 8));
++              ldsm4(kb, K + kvAt((nt + s) * 8 + (lane & 7), k2 * 32 + (lane >> 3) * 8));
+               mma16816(sv[nt + s], qa[k2 * 2], kb[0], kb[1]);
+               if (k2 * 2 + 1 < D / 16) mma16816(sv[nt + s], qa[k2 * 2 + 1], kb[2], kb[3]);
+             }
+@@ -527,7 +545,7 @@ __global__ void __launch_bounds__(WARPS * 32, MINB) flashGridHalf(const half* __
+       t0 = fmaxf(t0, __shfl_xor_sync(~0u, t0, 1)); t0 = fmaxf(t0, __shfl_xor_sync(~0u, t0, 2));
+       t1 = fmaxf(t1, __shfl_xor_sync(~0u, t1, 1)); t1 = fmaxf(t1, __shfl_xor_sync(~0u, t1, 2));
+       uint32_t vb[2][4];
+-      ldsm4t(vb[0], V + fa2Kv<D>(((lane >> 3) & 1) * 8 + (lane & 7), (lane >> 4) * 8));
++      ldsm4t(vb[0], V + kvAt(((lane >> 3) & 1) * 8 + (lane & 7), (lane >> 4) * 8));
+       float n0, n1;
+       if (tile == 0) {
+         n0 = t0; n1 = t1;
+@@ -554,8 +572,8 @@ __global__ void __launch_bounds__(WARPS * 32, MINB) flashGridHalf(const half* __
+ #pragma unroll
+         for (int et = 0; et < D / 8; et += 2) {
+           const int cur = (t * (D / 16) + (et >> 1)) & 1;
+-          if (et + 2 < D / 8) ldsm4t(vb[cur ^ 1], V + fa2Kv<D>(t * 16 + ((lane >> 3) & 1) * 8 + (lane & 7), (et + 2 + (lane >> 4)) * 8));
+-          else if (t + 1 < BK / 16) ldsm4t(vb[cur ^ 1], V + fa2Kv<D>((t + 1) * 16 + ((lane >> 3) & 1) * 8 + (lane & 7), (lane >> 4) * 8));
++          if (et + 2 < D / 8) ldsm4t(vb[cur ^ 1], V + kvAt(t * 16 + ((lane >> 3) & 1) * 8 + (lane & 7), (et + 2 + (lane >> 4)) * 8));
++          else if (t + 1 < BK / 16) ldsm4t(vb[cur ^ 1], V + kvAt((t + 1) * 16 + ((lane >> 3) & 1) * 8 + (lane & 7), (lane >> 4) * 8));
+           mma16816(o[et], pa, vb[cur][0], vb[cur][1]);
+           mma16816(o[et + 1], pa, vb[cur][2], vb[cur][3]);
+         }
+@@ -617,18 +635,22 @@ __global__ void __launch_bounds__(WARPS * 32, MINB) flashGridHalf(const half* __
+ // streaming every KS-th key tile through its own double buffer, merged at the end
+ // (flash-decoding's split over keys, inside a block).
+ constexpr int FS_BK = 32;
+-template <int D> __host__ __device__ constexpr size_t fsStage() {
+-  return (size_t)2 * FS_BK * (D + 8) * 2 + (size_t)16 * (FS_BK + 8) * 2 + FS_BK * 4;
++// On the 20-SM Ada, four 48-wide warps with two stages occupy 68,608 bytes:
++// only one block fits on an SM. With one stage and unpadded K/V rows, three
++// fit in shared memory. Each warp reuses its own tile after the last V read.
++template <int D, bool ONE = false> __host__ __device__ constexpr size_t fsStage() {
++  return (size_t)2 * FS_BK * (ONE ? D : D + 8) * 2 + (size_t)16 * (FS_BK + 8) * 2 + FS_BK * 4;
+ }
+-template <int D, int KS, bool MASKED = true>
++template <int D, int KS, bool MASKED = true, bool ONE = false>
+ __global__ void __launch_bounds__(KS * 32, (D == 48 && KS == 4) ? 2 : 1) flashSplitHalf(const half* __restrict__ qkvg, const half* __restrict__ bias,
+     int biasStride, const float* __restrict__ mask, half* __restrict__ out, int n, int heads, size_t r0, bool tr, float scale,
+     const float* qBias) {
+-  constexpr int BK = FS_BK, LDK = D + 8, LDB = BK + 8, LDO = D + 4;
+-  constexpr size_t STAGE = fsStage<D>();
++  static_assert(!ONE || (D == 48 && KS == 4));
++  constexpr int BK = FS_BK, LDK = ONE ? D : D + 8, LDB = BK + 8, LDO = D + 4;
++  constexpr size_t STAGE = fsStage<D, ONE>(), PER_WARP = (ONE ? 1 : 2) * STAGE;
+   extern __shared__ __align__(16) unsigned char smem[];
+   int warp = threadIdx.x >> 5, lane = threadIdx.x & 31, g = lane >> 2, tig = lane & 3;
+-  unsigned char* mine = smem + (size_t)warp * 2 * STAGE;
++  unsigned char* mine = smem + (size_t)warp * PER_WARP;
+   auto Kst = [&](int s) { return (half*)(mine + s * STAGE); };
+   auto Vst = [&](int s) { return Kst(s) + BK * LDK; };
+   auto Bst = [&](int s) { return Vst(s) + BK * LDK; };
+@@ -718,10 +740,10 @@ __global__ void __launch_bounds__(KS * 32, (D == 48 && KS == 4) ? 2 : 1) flashSp
+   float o[D / 8][4] = {};
+   float m0 = -INFINITY, m1 = -INFINITY, l0 = 0.f, l1 = 0.f;
+   for (int tile = warp, it = 0; tile < tiles; tile += KS, ++it) {
+-    int st = it & 1;
++    int st = ONE ? 0 : (it & 1);
+     cpWait<0>();
+     __syncwarp();
+-    if (tile + KS < tiles) issue((tile + KS) * BK, st ^ 1);
++    if (!ONE && tile + KS < tiles) issue((tile + KS) * BK, st ^ 1);
+     const half *K = Kst(st), *V = Vst(st), *B = Bst(st); const float* Ms = Mst(st);
+     const half* rowp = B + ((lane & 7) + ((lane >> 3) & 1) * 8) * LDB + (lane >> 4) * 8;
+     float sv[BK / 8][4];
+@@ -821,6 +843,10 @@ __global__ void __launch_bounds__(KS * 32, (D == 48 && KS == 4) ? 2 : 1) flashSp
+         mma16816(o[et + 1], pa, vb[cur][2], vb[cur][3]);
+       }
+     }
++    if (ONE && tile + KS < tiles) {
++      __syncwarp();
++      issue((tile + KS) * BK, 0);
++    }
+   }
+   __shared__ float Mx[KS * 16], Ls[KS * 16];
+   if (tig == 0) { Mx[warp * 16 + g] = m0; Mx[warp * 16 + g + 8] = m1; Ls[warp * 16 + g] = l0; Ls[warp * 16 + g + 8] = l1; }
+@@ -862,7 +888,7 @@ __global__ void __launch_bounds__(KS * 32, (D == 48 && KS == 4) ? 2 : 1) flashSp
+       float O0 = 0.f, O1 = 0.f;
+ #pragma unroll
+       for (int ks = 0; ks < KS; ++ks) {
+-        const float* ksOs = (const float*)(smem + (size_t)ks * 2 * STAGE);
++        const float* ksOs = (const float*)(smem + (size_t)ks * PER_WARP);
+         float2 ov = *reinterpret_cast<const float2*>(ksOs + row * LDO + e);
+         O0 += ov.x * c[ks]; O1 += ov.y * c[ks];
+       }
+@@ -920,19 +946,19 @@ __global__ void __launch_bounds__(KS * 32, (D == 48 && KS == 4) ? 2 : 1) flashSp
+         __floats2half2_rn(O0 * invL * sigm(gv.x), O1 * invL * sigm(gv.y));
+   }
+ }
+-template <int D, int KS>
++template <int D, int KS, bool ONE = false>
+ void flashSplitHalfAt(const half* qkvg, const half* bias, int stride, const float* mask, half* out,
+                       int n, int heads, size_t r0, size_t rows, bool tr, float scale, const float* qBias) {
+-  size_t smem = std::max((size_t)KS * 2 * fsStage<D>(), (size_t)KS * 16 * (D + 6) * 4);
++  size_t smem = std::max((size_t)KS * (ONE ? 1 : 2) * fsStage<D, ONE>(), (size_t)KS * 16 * (D + 6) * 4);
+   if (mask) {
+     static LF_TLS bool done = false;
+-    if (!done) { smemAttr((flashSplitHalf<D, KS, true>), (int)smem); done = true; }
+-    flashSplitHalf<D, KS, true><<<dim3((n + 15) / 16, (unsigned)(rows * heads)), 32 * KS, smem, STREAM>>>(
++    if (!done) { smemAttr((flashSplitHalf<D, KS, true, ONE>), (int)smem); done = true; }
++    flashSplitHalf<D, KS, true, ONE><<<dim3((n + 15) / 16, (unsigned)(rows * heads)), 32 * KS, smem, STREAM>>>(
+       qkvg, bias, stride, mask, out, n, heads, r0, tr, scale, qBias);
+   } else {
+     static LF_TLS bool done = false;
+-    if (!done) { smemAttr((flashSplitHalf<D, KS, false>), (int)smem); done = true; }
+-    flashSplitHalf<D, KS, false><<<dim3((n + 15) / 16, (unsigned)(rows * heads)), 32 * KS, smem, STREAM>>>(
++    if (!done) { smemAttr((flashSplitHalf<D, KS, false, ONE>), (int)smem); done = true; }
++    flashSplitHalf<D, KS, false, ONE><<<dim3((n + 15) / 16, (unsigned)(rows * heads)), 32 * KS, smem, STREAM>>>(
+       qkvg, bias, stride, mask, out, n, heads, r0, tr, scale, qBias);
+   }
+ }
+@@ -1969,9 +1995,21 @@ void flashGridHalfLaunch(const half* qkvg, const half* bias, int stride, const f
+   }
+   if (!FLASH_QHI && rows == 1 && n <= 192 && heads * ((n + 63) / 64) < 4 * 108 &&
+       fitsSmem(4 * 2 * fsStage<D>() + 4 * 16 * 8)) {        // (the split's four warps' own buffers: 67 KB at D 48, past a T4's 64)
++    if constexpr (D == 48) {
++      if (flashAda20()) return flashSplitHalfAt<D, 4, true>(qkvg, bias, stride, mask, out, n, heads, r0, rows, tr, scale, qBias);
++    }
+     flashSplitHalfAt<D, 4>(qkvg, bias, stride, mask, out, n, heads, r0, rows, tr, scale, qBias);
+     return;
+   }
++  if constexpr (D == 48) {
++    if (!mask && !FLASH_QHI && !tr && !r0 && heads == 16 && (rows == 1 || rows == 5) &&
++        n >= 32 && n <= 384 && flashAda20()) {
++      dim3 grid((n + 63) / 64, (unsigned)(rows * heads));
++      flashGridHalf<48, 4, false, 48, false, 3, false, true><<<grid, 128, 2 * COMPACT48_STAGE, STREAM>>>(
++        qkvg, bias, stride, nullptr, out, n, heads, 0, false, scale, qBias);
++      return;
++    }
++  }
+   // the denoiser's 48-wide heads in 48-key tiles: with 64 a 4-warp block takes 47.6 KB of shared
+   // memory and three fit an SM where the registers allow four - 23.1 against 32.8 us at 261 tokens
+   // and five samples, 44.0 against 45.9 at 400, level at 150 and one sample
+diff --git a/af3/test_compact_attention.cu b/af3/test_compact_attention.cu
+new file mode 100644
+index 0000000000000000000000000000000000000000..e8fa871764e390bdca8d648f5d86c0e03664d98b
+--- /dev/null
++++ b/af3/test_compact_attention.cu
+@@ -0,0 +1,56 @@
++// Byte-compare the packed and original 48-wide grid attention, including
++// padding, last tiles, large single inputs and layouts for five samples.
++// Compile as for test_split_attention.cu.
++#include "src/flash.cuh"
++#include <random>
++
++int main() {
++  if (!flashAda20()) { fprintf(stderr, "test-compact needs 20-SM Ada\n"); return 77; }
++  constexpr int N = 384, H = 16, W = 48 * H;
++  std::mt19937 gen(2951);
++  auto allocate = [&](size_t count) {
++    std::vector<half> values(count);
++    for (auto& v : values) v = __float2half(std::uniform_real_distribution<float>(-2, 2)(gen));
++    half* p;
++    CK(cudaMalloc(&p, count * sizeof(half)));
++    CK(cudaMemcpy(p, values.data(), count * sizeof(half), cudaMemcpyHostToDevice));
++    return p;
++  };
++  half *q = allocate(5 * N * 4 * W), *b = allocate(N * N * H), *out = allocate(5 * N * W);
++  std::vector<float> bias(W);
++  for (auto& v : bias) v = std::uniform_real_distribution<float>(-1, 1)(gen);
++  float* qb;
++  CK(cudaMalloc(&qb, W * sizeof(float)));
++  CK(cudaMemcpy(qb, bias.data(), W * sizeof(float), cudaMemcpyHostToDevice));
++  int tests = 0;
++  const float scale = 1.f / sqrtf(48.f);
++  for (int samples : {1, 5}) for (int n = samples == 1 ? 193 : 32; n <= N; ++n) {
++    size_t count = (size_t)n * samples * W, bytes = count * sizeof(half);
++    int stride = (n + 7) / 8 * 8;
++    std::vector<half> ref(count), got(count);
++    for (int mode = 0; mode < 2; ++mode) {
++      const float* add = mode ? qb : nullptr;
++      CK(cudaMemsetAsync(out, 0, bytes, STREAM));
++      flashGridHalfRun<48, 4, 48>(q, b, stride, nullptr, out, n, H, 0, samples, false, scale, add);
++      CK(cudaStreamSynchronize(STREAM));
++      CK(cudaMemcpy(ref.data(), out, bytes, cudaMemcpyDeviceToHost));
++      CK(cudaMemsetAsync(out, 0xff, bytes, STREAM));
++      flashGridHalfLaunch<48>(q, b, stride, nullptr, out, n, H, 0, samples, false, scale, add);
++      CK(cudaStreamSynchronize(STREAM));
++      CK(cudaMemcpy(got.data(), out, bytes, cudaMemcpyDeviceToHost));
++      if (memcmp(ref.data(), got.data(), bytes)) {
++        fprintf(stderr, "compact attention differs at n=%d, samples=%d, bias=%d\n", n, samples, mode);
++        return 1;
++      }
++      ++tests;
++    }
++  }
++  int oldBlocks, newBlocks;
++  CK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&oldBlocks,
++      flashGridHalf<48, 4, false, 48>, 128, 2 * faStage<48, 4, 48>()));
++  CK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&newBlocks,
++      flashGridHalf<48, 4, false, 48, false, 3, false, true>, 128, 2 * COMPACT48_STAGE));
++  printf("%d exact comparisons, %d -> %d resident blocks per SM\n", tests, oldBlocks, newBlocks);
++  CK(cudaFree(q)); CK(cudaFree(b)); CK(cudaFree(out)); CK(cudaFree(qb));
++  return 0;
++}
+diff --git a/af3/test_conditioning.cu b/af3/test_conditioning.cu
+new file mode 100644
+index 0000000000000000000000000000000000000000..bf7351211b62198e3b6d97e1580c6c21a07e4302
+--- /dev/null
++++ b/af3/test_conditioning.cu
+@@ -0,0 +1,92 @@
++// Verify the accumulation order assumed by CondTile, without a checkpoint.
++// Compile as for test_split_attention.cu. Exercise both output widths, the bias
++// row, the short-input zero extension and all enabled token counts.
++#include <cuda_fp16.h>
++#include <cublas_v2.h>
++#include <cstdio>
++#include <cstdlib>
++#include <initializer_list>
++
++#define CHECK(call) do { int error = int(call); if (error) { \
++  fprintf(stderr, "%s failed on line %d (%d)\n", #call, __LINE__, error); exit(1); \
++} } while (0)
++
++constexpr int K = 392, Pad = 416, Rows = 4 * 160, Width = 24 * 4 * 768;
++
++__global__ void fill(half* x, int count, unsigned seed, bool bias) {
++  for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < count; i += gridDim.x * blockDim.x) {
++    unsigned r = i + seed;
++    r ^= r >> 16; r *= 0x7feb352d; r ^= r >> 15; r *= 0x846ca68b; r ^= r >> 16;
++    float v = (int(r & 0xffffff) - 8388608) * 0x1.p-24f;
++    if (bias && i % K >= 384) v = (i % K == 384) ? 1.f : 0.f;
++    x[i] = __float2half(v);
++  }
++}
++
++__global__ void compare(const half* a, const half* b, int count, int* different) {
++  for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < count; i += gridDim.x * blockDim.x) {
++    if (__half_as_ushort(a[i]) != __half_as_ushort(b[i])) { atomicExch(different, 1); return; }
++  }
++}
++
++int main() {
++  cudaDeviceProp dev{};
++  CHECK(cudaGetDeviceProperties(&dev, 0));
++  cublasHandle_t h;
++  CHECK(cublasCreate(&h));
++  int version;
++  CHECK(cublasGetVersion(h, &version));
++  if (dev.major != 8 || dev.minor != 9 || dev.multiProcessorCount != 20 || version != 120902) {
++    fprintf(stderr, "test-conditioning needs 20-SM Ada with cuBLAS 120902\n");
++    CHECK(cublasDestroy(h));
++    return 77;
++  }
++  cudaStream_t stream;
++  CHECK(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking));
++  CHECK(cublasSetStream(h, stream));
++  void* workspace;
++  CHECK(cudaMalloc(&workspace, 64 << 20));
++  CHECK(cublasSetWorkspace(h, workspace, 64 << 20));
++  half *input, *padded, *weight, *ref, *got;
++  int* different;
++  CHECK(cudaMalloc(&different, sizeof(int)));
++  CHECK(cudaMalloc(&input, Rows * K * sizeof(half)));
++  CHECK(cudaMalloc(&padded, Rows * Pad * sizeof(half)));
++  CHECK(cudaMalloc(&weight, Pad * Width * sizeof(half)));
++  CHECK(cudaMalloc(&ref, Rows * Width * sizeof(half)));
++  CHECK(cudaMalloc(&got, Rows * Width * sizeof(half)));
++  CHECK(cudaMemsetAsync(padded, 0, Rows * Pad * sizeof(half), stream));
++  int checks = 0;
++  for (int cols : {Width, Width / 2}) for (int trial = 0; trial < 4; ++trial) {
++    fill<<<256, 256, 0, stream>>>(weight, K * cols, 2371 + trial, false);
++    fill<<<256, 256, 0, stream>>>(input, Rows * K, 991 + trial, true);
++    CHECK(cudaGetLastError());
++    CHECK(cudaMemsetAsync(weight + K * cols, 0, (Pad - K) * cols * sizeof(half), stream));
++    CHECK(cudaMemcpy2DAsync(padded, Pad * sizeof(half), input, K * sizeof(half), K * sizeof(half),
++                            Rows, cudaMemcpyDeviceToDevice, stream));
++    auto project = [&](half* x, int rows, int k, half* y) {
++      const float one = 1.f, zero = 0.f;
++      CHECK(cublasGemmEx(h, CUBLAS_OP_N, CUBLAS_OP_N, cols, rows, k, &one,
++                         weight, CUDA_R_16F, cols, x, CUDA_R_16F, k, &zero, y, CUDA_R_16F, cols,
++                         CUBLAS_COMPUTE_32F, CUBLAS_GEMM_DEFAULT_TENSOR_OP));
++    };
++    for (int n = 32; n <= 160; ++n) {
++      for (int i = 0; i < 4; ++i) project(input + i * n * K, n, K, ref + i * n * cols);
++      project(n <= 64 ? padded : input, 4 * n, n <= 64 ? Pad : K, got);
++      CHECK(cudaMemsetAsync(different, 0, sizeof(int), stream));
++      compare<<<256, 256, 0, stream>>>(ref, got, 4 * n * cols, different);
++      CHECK(cudaGetLastError());
++      int bad;
++      CHECK(cudaMemcpyAsync(&bad, different, sizeof(int), cudaMemcpyDeviceToHost, stream));
++      CHECK(cudaStreamSynchronize(stream));
++      if (bad) { fprintf(stderr, "conditioning differs at n=%d cols=%d trial=%d\n", n, cols, trial); return 1; }
++      ++checks;
++    }
++  }
++  printf("%d exact comparisons of four conditioning steps\n", checks);
++  CHECK(cublasDestroy(h));
++  CHECK(cudaFree(workspace)); CHECK(cudaFree(different));
++  for (auto p : {input, padded, weight, ref, got}) CHECK(cudaFree(p));
++  CHECK(cudaStreamDestroy(stream));
++  return 0;
++}
+diff --git a/af3/test_split_attention.cu b/af3/test_split_attention.cu
+new file mode 100644
+index 0000000000000000000000000000000000000000..d32b15421003b7a8feda0a29f60302e6df9aaa4a
+--- /dev/null
++++ b/af3/test_split_attention.cu
+@@ -0,0 +1,82 @@
++// The 48-wide, single-row diffusion attention on 20-SM Ada.
++// nvcc -O2 -std=c++17 -arch=sm_89 --default-stream per-thread --use_fast_math
++//   af3/test_split_attention.cu -lcublas -lcublasLt -ldl -o test-split
++#include "src/flash.cuh"
++#include <algorithm>
++#include <random>
++
++template<class T> static T* upload(const std::vector<T>& host) {
++  T* p;
++  CK(cudaMalloc(&p, host.size() * sizeof(T)));
++  CK(cudaMemcpy(p, host.data(), host.size() * sizeof(T), cudaMemcpyHostToDevice));
++  return p;
++}
++
++int main() {
++  constexpr int N = 192, H = 16, D = 48, W = D * H, sets = 8;
++  if (ccOf() != 89) { fprintf(stderr, "test-split needs Ada\n"); return 77; }
++  std::mt19937 gen(7471);
++  auto randomHalf = [&](size_t count) {
++    std::vector<half> x(count);
++    for (auto& i : x) i = __float2half(std::uniform_real_distribution<float>(-2, 2)(gen));
++    return upload(x);
++  };
++  half* q = randomHalf(sets * N * 4 * W);
++  half* b = randomHalf(sets * N * N * H);
++  std::vector<float> mask(N * N, 1.f), bias(W);
++  for (int i = 5; i < N * N; i += 11) mask[i] = 0;
++  for (auto& i : bias) i = std::uniform_real_distribution<float>(-1, 1)(gen);
++  float *m = upload(mask), *qb = upload(bias);
++  half* out;
++  CK(cudaMalloc(&out, N * W * sizeof(half)));
++  cudaEvent_t start, stop;
++  CK(cudaEventCreate(&start)); CK(cudaEventCreate(&stop));
++  const float scale = 1.f / sqrtf(float(D));
++  // Exercise both launchers directly. A different kernel for another head width,
++  // or another number of samples, does not use this split.
++  for (int n = 1; n <= N; ++n) {
++    const int stride = (n + 7) / 8 * 8;
++    for (int mode = 0; mode < 8; ++mode) {
++      auto call = [&](bool one, int j) {
++        const half *qkvg = q + j * N * 4 * W, *pair = b + j * N * N * H;
++        const float *mk = mode & 2 ? m : nullptr, *add = mode & 1 ? qb : nullptr;
++        const bool tr = (mode & 4) != 0;
++        if (one) flashSplitHalfAt<D, 4, true>(qkvg, pair, stride, mk, out, n, H, n / 2, 1, tr, scale, add);
++        else flashSplitHalfAt<D, 4>(qkvg, pair, stride, mk, out, n, H, n / 2, 1, tr, scale, add);
++      };
++      std::vector<half> ref(n * W), got(n * W);
++      for (int arm = 0; arm < 2; ++arm) {
++        CK(cudaMemsetAsync(out, arm ? 0xff : 0, n * W * sizeof(half), STREAM));
++        call(arm != 0, (n + mode) % sets);
++        CK(cudaStreamSynchronize(STREAM));
++        CK(cudaMemcpy(arm ? got.data() : ref.data(), out, n * W * sizeof(half), cudaMemcpyDeviceToHost));
++      }
++      if (memcmp(ref.data(), got.data(), n * W * sizeof(half))) {
++        fprintf(stderr, "split attention differs at n=%d mode=%d\n", n, mode);
++        return 1;
++      }
++      if (mode != 1 || (n % 32 && n != 59 && n != 129 && n != 165)) continue;
++      std::vector<float> us[2];
++      for (int r = 0; r < 10; ++r) for (int k = 0; k < 2; ++k) {
++        int arm = (k + r) % 2;
++        call(arm, 0);
++        CK(cudaEventRecord(start, STREAM));
++        for (int j = 0; j < 128; ++j) call(arm, j % sets);
++        CK(cudaEventRecord(stop, STREAM));
++        CK(cudaEventSynchronize(stop));
++        float ms;
++        CK(cudaEventElapsedTime(&ms, start, stop));
++        us[arm].push_back(ms * 1000 / 128);
++      }
++      for (auto& a : us) std::sort(a.begin(), a.end());
++      printf("%d tokens, two stages %.2f us, one %.2f us\n", n, (us[0][4] + us[0][5]) * .5, (us[1][4] + us[1][5]) * .5);
++    }
++  }
++  int oldBlocks, newBlocks;
++  CK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&oldBlocks, flashSplitHalf<D, 4, false>, 128, 8 * fsStage<D>()));
++  CK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&newBlocks, flashSplitHalf<D, 4, false, true>, 128, 4 * fsStage<D, true>()));
++  printf("%d exact comparisons, %d -> %d resident blocks per SM\n", N * 8, oldBlocks, newBlocks);
++  CK(cudaEventDestroy(start)); CK(cudaEventDestroy(stop));
++  CK(cudaFree(out)); CK(cudaFree(q)); CK(cudaFree(b)); CK(cudaFree(qb)); CK(cudaFree(m));
++  return 0;
++}
