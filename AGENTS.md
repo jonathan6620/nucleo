@@ -78,8 +78,14 @@ coordinates.
   structure of the complex exists, co-slot its chains in one `template_cif` (`template_slot_groups`) as its own arm
   (`docs/conditioning.md`; predict-and-select step 5.6).
 - **Commits only when asked.** No commit, push or tag unprompted.
-- **Never upload or publish predictions, reports or web pages without asking first**, each time: a user's targets
-  may be unreleased.
+- **Public benchmarks.** A requested benchmark push covers code, run instructions, source revisions, checksums
+  and compact per-target or aggregate metrics on the requested branch when the inputs, model and references are
+  already public. Public code and released weights may be shared under their licenses. Prefer the publisher's
+  pinned download link and SHA-256 for large weights. Check the staged diff for credentials, private paths and
+  unreleased data. Keep raw predictions, coordinates and logs out of the handoff.
+- **Other publications.** Ask each time before uploading or publishing predictions, other reports or web pages,
+  or sharing anything whose public status is unclear. A benchmark push grants no permission to open a pull
+  request, post a comment or publish elsewhere.
 
 ## Skills
 

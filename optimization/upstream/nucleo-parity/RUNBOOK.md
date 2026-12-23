@@ -13,11 +13,26 @@ both are already available, pass the CUDA checkout as the first argument to
 `assemble.sh`, with an optional separate C++ checkout as the third. Assembly
 reads Git objects and refuses to reuse the output directory.
 
+The [publisher's checkpoint](https://huggingface.co/RNA-Structure-AI-HHMI/nucleo/blob/eba79155dbc6ba2e9923ac7112e42dfaeeaf1d2b/nucleo_post_casp.pt)
+is the public [Apache 2.0 release](https://huggingface.co/RNA-Structure-AI-HHMI/nucleo).
+If the checkpoint is missing locally, the commands below download only this
+file (1.60 GB) to the fresh scratch directory. The checksum comes from
+[the release manifest](../../../release_data/checkpoints/SHA256SUMS).
+
 ```bash
 set -euo pipefail
 repo=$PWD
 kit=$repo/optimization/upstream/nucleo-parity
 work=$(mktemp -d)
+checkpoint="$repo/release_data/checkpoints/nucleo_post_casp.pt"
+if [ ! -s "$checkpoint" ]; then
+  checkpoint="$work/nucleo_post_casp.pt"
+  revision=eba79155dbc6ba2e9923ac7112e42dfaeeaf1d2b
+  curl --fail --location --output "$checkpoint" \
+    "https://huggingface.co/RNA-Structure-AI-HHMI/nucleo/resolve/$revision/nucleo_post_casp.pt"
+fi
+expected=$(awk '$2 == "nucleo_post_casp.pt" {print $1}' "$repo/release_data/checkpoints/SHA256SUMS")
+printf '%s  %s\n' "$expected" "$checkpoint" | sha256sum --check
 git clone --branch nucleo1-dell-optimizations --recursive \
   https://github.com/jonathan6620/colabfold-cuda "$work/cuda"
 bash "$kit/assemble.sh" "$work/cuda" "$work/native"
@@ -25,8 +40,7 @@ cd "$work/native"
 bash build.sh af3
 bash build.sh af3
 ldd ./cf-af3
-python3 -BIS af3/prepare_nucleo.py \
-  "$repo/release_data/checkpoints/nucleo_post_casp.pt" "$work/weights"
+python3 -BIS af3/prepare_nucleo.py "$checkpoint" "$work/weights"
 ```
 
 The second build checks the incremental build stamp. The manifest in
