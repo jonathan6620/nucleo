@@ -20,6 +20,24 @@ def strict_geometry(pair: Row) -> bool:
     return bool(0.9999 <= pair["tm"] <= 1 and 0 <= pair["c1p"] <= 0.05)
 
 
+def relax_inputs(case: Campaign, selected: Path, reference: Path) -> Row:
+    """Measure PDB rounding differences at the input to OpenMM, before alignment."""
+    labels, p = atoms(selected)
+    expected, q = atoms(reference)
+    require(
+        labels == expected
+        and len(labels) == case.atoms + 1
+        and np.array_equal(p[:, 4], q[:, 4]),
+        "Mismatched input atoms for relaxation",
+    )
+    delta = np.abs(p[:, :3] - q[:, :3])
+    return dict(
+        atoms=len(labels),
+        changed_atoms=int(np.count_nonzero(np.any(delta != 0, axis=1))),
+        max_coordinate_delta=round(float(delta.max()), 6),
+    )
+
+
 def direct(
     case: Campaign, candidates: list[Prediction], oracle: list[Prediction]
 ) -> Row:
@@ -80,39 +98,57 @@ def fingerprint(case: Campaign, candidates: list[Prediction], archived: Path) ->
         name=case.name,
         seed=case.seed,
         msa_sha256=case.msa_sha,
+        **(
+            {
+                "template_sha256": case.template_sha,
+                "checkpoint_sha256": case.checkpoint_sha,
+            }
+            if case.member != "Distilled-2"
+            else {}
+        ),
         archived_sha256=sha(archived),
         rows=rows,
     )
 
 
-def smoke(case: Campaign, report: Row, reference: Row) -> Row:
-    """Triage only. Agreement of two scores to a third structure cannot prove parity."""
-    for key in ("name", "seed", "msa_sha256", "archived_sha256"):
-        require(report[key] == reference[key], f"Wrong smoke reference {key}")
-    rows = report["rows"]
-    refs = reference["rows"]
-    require(len(rows) == len(refs) == case.samples, "Incomplete smoke report")
+def validate_scores(case: Campaign, scores: Row, archived_sha: str) -> None:
+    """Validate an archive comparison without assuming a particular precision."""
     require(
-        all(
-            sorted(r["rank"] for r in group) == list(range(case.samples))
-            for group in (rows, refs)
-        ),
-        "Invalid smoke ranks",
+        scores["name"] == case.name
+        and scores["seed"] == case.seed
+        and scores["msa_sha256"] == case.msa_sha
+        and scores["archived_sha256"] == archived_sha
+        and scores.get("template_sha256") == case.template_sha
+        and scores.get(
+            "checkpoint_sha256",
+            case.checkpoint_sha if case.member == "Distilled-2" else None,
+        )
+        == case.checkpoint_sha,
+        "Wrong selection, archive, checkpoint or template",
+    )
+    rows = scores["rows"]
+    indices = list(range(case.samples))
+    require(
+        sorted(r["rank"] for r in rows) == indices
+        and [r["draw"] for r in rows] == indices,
+        "Invalid score ranks or draw order",
     )
     require(
         all(
             0 <= r["tm"] <= 1
             and 0 <= r["c1p"] < math.inf
             and all(math.isfinite(r["confidence"][k]) for k in CONFIDENCE)
-            for r in [*rows, *refs]
+            for r in rows
         ),
-        "Invalid smoke measurement",
+        "Invalid archive measurement",
     )
-    pairs = list(zip(rows, refs, strict=True))
-    require(
-        all(a["draw"] == b["draw"] == i for i, (a, b) in enumerate(pairs)),
-        "Wrong smoke draw order",
-    )
+
+
+def smoke(case: Campaign, report: Row, reference: Row) -> Row:
+    """Triage only. Agreement of two scores to a third structure cannot prove parity."""
+    for scores in (report, reference):
+        validate_scores(case, scores, reference["archived_sha256"])
+    pairs = list(zip(report["rows"], reference["rows"], strict=True))
     fields = {
         k: max(abs(p["confidence"][k] - r["confidence"][k]) for p, r in pairs)
         for k in CONFIDENCE

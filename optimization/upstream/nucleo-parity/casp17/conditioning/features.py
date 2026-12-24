@@ -12,7 +12,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from cases import Case, SEED  # noqa: E402
+from cases import Case, slots  # noqa: E402
 from panel import Row, require, sha, write  # noqa: E402
 
 Array = np.ndarray[Any, Any]
@@ -30,7 +30,8 @@ def export(exe: Path, case: Case, directory: Path) -> dict[str, Array]:
             str(dst),
             "--no-weights",
             "--family=nucleo1",
-            f"--seed={SEED}",
+            f"--seed={case.seed}",
+            *(["--max-msa=1"] if case.single_query else []),
             f"--job={job}",
         ],
         cwd=directory,
@@ -128,7 +129,9 @@ def compare(case: Case, original: dict[str, Array], native: dict[str, Array]) ->
         max_delta = max(max_delta, float(np.max(np.abs(native[base + "distance"] - d))))
         wrong_bins += int(np.count_nonzero(native[base + "bin"] != b))
     expected_slots = (
-        [] if case.template is None else [13] * 3 if case.name == "R2454T" else [46] * 4
+        [s.count("ATOM  ") for s in slots(case.template, case.seq)]
+        if case.template
+        else []
     )
     checks = dict(
         contacts=ncontacts == expected and contact_diff == mask_diff == 0,

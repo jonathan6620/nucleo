@@ -13,7 +13,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE.parents[1])]
 import predict  # noqa: E402
-from campaigns import CAMPAIGNS  # noqa: E402
+from campaigns import CAMPAIGNS, CORE, REGA, Campaign  # noqa: E402
 from panel import Row, require, sha  # noqa: E402
 
 # HAIRPIN, KNOT, DUPLEX and the five signed pairs are fixtures in
@@ -23,20 +23,7 @@ KNOT = "GGCCGAAGCGCACGGCCAAUAAGCGCAA"
 DUPLEX = "GGCACUUC"
 CONTACTS = ((1, 8, -1.0), (2, 6, -1.0), (7, 3, 0.0), (4, 5, 0.25), (2, 5, 1.0))
 SEED = 101
-TEMPLATES = {
-    "R2454": (
-        "R2454_regA.templates.csv",
-        "341c8dc6aa70c3ea10f1139ddd9ef037e79ae3ff351171843929f35df1228d9e",
-        3,
-        13,
-    ),
-    "R2452": (
-        "multi_core.templates.csv",
-        "6772d945bca9139364beda3b304f0554684766913a1120c181719983a0ff9916",
-        4,
-        46,
-    ),
-}
+TEMPLATES = {"R2454": REGA, "R2452": CORE}
 
 
 def slots(path: Path, sequence: str) -> list[str]:
@@ -95,6 +82,8 @@ class Case:
     template: Path | None = None
     ss: str = ""
     contacts: bool = False
+    seed: int = SEED
+    single_query: bool = False
 
     def native(self) -> ConditionedJob:
         data: Row = {}
@@ -110,7 +99,11 @@ class Case:
                 dict(text=t, chain="A") for t in slots(self.template, self.seq)
             ]
         return ConditionedJob(
-            self.name, (self.seq,), SEED, self.msa.read_text() if self.msa else "", data
+            self.name,
+            (self.seq,),
+            self.seed,
+            self.msa.read_text() if self.msa else "",
+            data,
         )
 
     def original(self) -> Row:
@@ -142,17 +135,40 @@ class Case:
         return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
 
 
+def campaign_case(spec: Campaign, records: Path) -> Case:
+    """Use the archived input with the campaign's own seed and MSA policy."""
+    (job,) = json.loads(spec.input(records).read_bytes())
+    seq = job["sequences"][0]["rnaSequence"]["sequence"]
+    template = spec.template_path(records)
+    if spec.template and template:
+        texts = slots(template, seq)
+        require(
+            [s.count("ATOM  ") for s in texts]
+            == [spec.template.points] * spec.template.slots,
+            "Wrong campaign slot coverage",
+        )
+    return Case(
+        spec.target,
+        seq,
+        msa=spec.msa(records),
+        template=template,
+        seed=spec.seed,
+        single_query=not spec.msa_sha,
+    )
+
+
 def panel(records: Path) -> dict[str, Case]:
     seqs = {}
     files = {}
-    for name, (filename, digest, nslots, points) in TEMPLATES.items():
+    for name, spec in TEMPLATES.items():
         (job,) = json.loads(CAMPAIGNS[name].input(records).read_bytes())
         seqs[name] = job["sequences"][0]["rnaSequence"]["sequence"]
-        path = records / name / "inputs/templates" / filename
-        require(sha(path) == digest, "Wrong public template")
+        path = records / name / "inputs/templates" / f"{spec.register}.templates.csv"
+        require(sha(path) == spec.digest, "Wrong public template")
         pdb = slots(path, seqs[name])
         require(
-            len(pdb) == nslots and all(t.count("ATOM  ") == points for t in pdb),
+            len(pdb) == spec.slots
+            and all(t.count("ATOM  ") == spec.points for t in pdb),
             "Wrong slot coverage",
         )
         files[name] = path

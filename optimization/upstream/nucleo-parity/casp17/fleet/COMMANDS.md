@@ -1,4 +1,10 @@
-# Distilled-2 run log, 23 December 2026
+# CASP17 fleet commands
+
+For the [seven-case panel](#seven-selections-on-24-december-2026),
+start with the full panel instructions below. The earlier Distilled-2
+commands reproduce the two original cases.
+
+## Distilled-2 run log, 23 December 2026
 
 All commands run in Bash on a Linux GPU host. Start at the root of
 Nucleo. The [one-command Dell check](README.md#run-on-dell-xps) already
@@ -201,4 +207,262 @@ scorer gave TM 0.99304 at worst, maximum C1′ RMSD 0.050875 Å, and
 maximum pLDDT difference 0.068146. All ranks matched. The first mismatch
 in an intermediate trace occurred in the MSA outer product. The original
 MSA-off path used one dummy row on every pass. Setting the one-row cap
-only on R2454 restored the [paired results](README.md#what-the-measurements-say).
+only on R2454 restored the [paired results](README.md#earlier-distilled-2-controls).
+
+## Seven selections on 24 December 2026
+
+Use Bash in a Nucleo checkout with the kit under
+`optimization/upstream/nucleo-parity`. For an existing Dell installation
+use the [locked launcher](README.md#run-on-dell-xps). The commands below
+are for a fresh directory on a dedicated Linux host. They leave the
+tracked control files untouched.
+
+### Native executable and weights
+
+Build `tippar/cf-af3` and its companion featuriser following the
+[CUDA f9e9868 instructions](../conditioning/COMMANDS.md#cuda-update-at-f9e9868).
+Use the published Nucleo v1.0.4 records and USalign 20241108.
+Set `binary` and `NUCLEO_USALIGN` to the absolute paths. The Dell used
+`b1c27d83d1d4683f98528efdb168a84167eee9a594d422af65119521997b2366`
+for the executable.
+
+```bash
+set -euo pipefail
+repo=$PWD
+kit="$repo/optimization/upstream/nucleo-parity"
+check="$kit/casp17"
+fleet="$check/fleet"
+work=$(mktemp -d "$HOME/nucleo-fleet-panel.XXXXXXXX")
+printf 'New results directory %s\n' "$work"
+mkdir "$work/ckpt" "$work/diagnostics"
+test -x "$binary"
+test -x "$(dirname "$binary")/cpp/featurise/featurise"
+test -x "$NUCLEO_USALIGN"
+export NUCLEO_USALIGN OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+uv sync --frozen --project "$check" --python 3.12
+uv sync --frozen --project "$fleet" --python 3.12
+py="$check/.venv/bin/python"
+relax_py="$fleet/.venv/bin/python"
+"$py" -IB "$fleet/test_fleet.py"
+python3 -BIS "$kit/native/af3/test_prepare_nucleo.py"
+for member in PDB-1 PDB-2 Distilled-2; do
+  src="$repo/release_data/checkpoints/casp_fleet/$member.pt"
+  if [[ ! -f $src ]]; then
+    src="$work/ckpt/$member.pt"
+    curl -fsSL --retry 3 -o "$src" \
+      "https://huggingface.co/RNA-Structure-AI-HHMI/nucleo/resolve/v1.0.1/casp_fleet/$member.pt"
+  fi
+  digest=$(awk -v name="casp_fleet/$member.pt" '$2 == name {print $1}' \
+    "$repo/release_data/checkpoints/SHA256SUMS")
+  printf '%s  %s\n' "$digest" "$src" | sha256sum -c -
+  case "$member" in
+    PDB-1) flag=--pdb1 ;;
+    PDB-2) flag=--pdb2-templates ;;
+    Distilled-2) flag=--distilled2-no-templates ;;
+  esac
+  python3 -BIS "$kit/native/af3/prepare_nucleo.py" "$flag" "$src" "$work/$member"
+done
+```
+
+The two PDB archives have 4,470 tensor descriptors in common with the
+post-CASP release, without its 242 contact-module tensors. The verified
+copy plan shifts the corresponding source offsets by 9,840 and
+12,598,832 four-byte words in two regions. PDB-1 uses 361 core records.
+PDB-2 also uses 58 RNA template records. Do not use the PDB-2 conversion
+for jobs with empty templates. The checkpoint's empty-template behavior
+differs from the CUDA implementation. Each conversion verifies the
+uncompressed model before writing a receipt.
+
+### Run without original predictions
+
+The following loop uses only the seven compact score fixtures and the
+public submissions. The case names and settings are checked against the
+[selection tables](../campaigns.py). Use a new output directory on each run.
+
+```bash
+cases=(R2454 R2452 R2454RegA R2452Core R2452Ext R2454Base R2452Base)
+profile_for() {
+  case "$1" in
+    R2454)     member=Distilled-2; flag=--distilled2; seed=101; draws=8 ;;
+    R2452)     member=Distilled-2; flag=--distilled2; seed=202; draws=10 ;;
+    R2452Ext)  member=PDB-2; flag=--pdb2; seed=202; draws=10 ;;
+    R2452Base) member=PDB-1; flag=--pdb1; seed=303; draws=15 ;;
+    R2454RegA|R2452Core|R2454Base) member=PDB-2; flag=--pdb2; seed=101; draws=15 ;;
+    *) return 2 ;;
+  esac
+}
+run=("$py" -IB "$fleet/check.py" --repo "$repo")
+for name in "${cases[@]}"; do
+  profile_for "$name"
+  "${run[@]}" --target "$name" --gate smoke --binary "$binary" \
+    --weights "$work/$member" --out "$work/smoke/$name"
+done
+```
+
+### Create independent original references
+
+This step alone requires the original PyTorch environment. Use the
+[reference setup](../../VALIDATION.md#capture-the-original-runner) for
+`base`, `lock`, `pause` and the `capture_release` function definition.
+Keep the variables from above. Use the pristine source and the embedded
+checkpoint settings. The capture explicitly restores the recorded four
+passes, keeps dropout off and checks MSA depth. It only accepts a
+nonempty verified template on PDB-2.
+
+```bash
+rev=c48a9cb3f3f8977841b53160efa7352deb462c3e
+mkdir "$work/pristine"
+git -C "$repo" archive "$rev" -- nucleo runner | tar -xf - -C "$work/pristine"
+(cd "$work/pristine" && find nucleo runner -type f | LC_ALL=C sort | xargs sha256sum > sources.sha256)
+for name in "${cases[@]}"; do
+  profile_for "$name"
+  pt="$repo/release_data/checkpoints/casp_fleet/$member.pt"
+  if [[ ! -f $pt ]]; then pt="$work/ckpt/$member.pt"; fi
+  for tag in primary repeat bf16a; do
+    dtype=fp32
+    if [[ $tag = bf16a ]]; then dtype=bf16; fi
+    source_root="$work/pristine" capture_release "$tag-$name" "$seed" "$name" "$draws" "$dtype" \
+      "$flag" "$pt" --inputs "$repo/casp17" --source-v104 "$work/pristine"
+  done
+done
+```
+
+The original Dell runs used the same commands in stages, with previously
+verified Distilled-2 captures. During setup an incorrect profile passed
+PDB-1 for the R2454RegA BF16 control. The checkpoint check aborted
+before prediction. The corrected run used PDB-2 for all four template
+cases. The first three PDB-2 server captures and the earlier
+Distilled-2 runs retain their original capture-script hashes.
+
+### Compare and audit
+
+The comparison function accepts a complete numerical failure so the
+other cases can run. A missing report or an execution error stops the
+loop. Capture the original control in a fresh directory. Newly generated
+scores do not replace the checked score fixtures.
+
+```bash
+live="$work/live"
+prod="$work/production"
+compare_selection() {
+  local dest=$1 rc=0
+  shift
+  "${run[@]}" --target "$name" --out "$dest" "$@" || rc=$?
+  printf '%s exit %d\n' "$dest" "$rc"
+  if (( rc > 1 )) || [[ ! -s $dest/report.json ]]; then return 2; fi
+}
+for name in "${cases[@]}"; do
+  profile_for "$name"
+  ref="$work/diagnostics/primary-$name"
+  other="$work/diagnostics/repeat-$name"
+  replay=(--replay "$live/$name/native")
+  final=(--gate relaxed --relax-python "$relax_py")
+  compare_selection "$work/control/$name" --gate capture --original "$ref"
+  compare_selection "$live/$name" --gate raw --oracle "$ref" --binary "$binary" --weights "$work/$member"
+  compare_selection "$work/screen/$name" --gate smoke "${replay[@]}"
+  compare_selection "$work/replay/$name" "${final[@]}" "${replay[@]}" --oracle "$ref"
+  compare_selection "$work/repeated/$name" "${final[@]}" --original "$other" --oracle "$ref"
+  compare_selection "$work/alternate/$name" "${final[@]}" "${replay[@]}" --oracle "$other"
+  compare_selection "$prod/$name" --gate archive --relax-python "$relax_py" \
+    --original "$work/diagnostics/bf16a-$name" --precision bf16
+done
+"$py" -IB "$fleet/audit.py" --expanded --live "$live" --replay "$work/replay" \
+  --repeat "$work/repeated" --alternate "$work/alternate" --production "$prod" \
+  --out "$work/casp17-fleet-expanded.json"
+```
+
+The audit checks the same native executable, replayed scores, selected
+draws and identical finalizations on repeated inputs. It recomputes the
+raw and relaxed verdicts and records the number of changed atoms before
+OpenMM. An audit success means the reports agree internally. Inspect the
+individual results for the acceptance decision. All comparison scores use
+the pinned benchmark. The optional BF16 control scores an original model
+against the CASP submission, independently of the FP32 checks.
+
+### Isolate the file rank on R2452Core
+
+Run the [shared pool check](shared_pool.py) after the preceding comparison.
+It reuses the 15 draws for R2452Core, takes rank 0 as specified by the
+base submission and checks both original precisions independently
+against that file. It also verifies the duplicate R2454 submission by
+comparing all ATOM records.
+
+```bash
+"$py" -IB "$fleet/shared_pool.py" --repo "$repo" \
+  --replay "$live/R2452Core/native" \
+  --oracle "$work/diagnostics/primary-R2452Core" \
+  --repeat "$work/diagnostics/repeat-R2452Core" \
+  --production "$work/diagnostics/bf16a-R2452Core" \
+  --relax-python "$relax_py" --out "$work/shared"
+```
+
+The command verifies the native receipt and three distinct original
+captures. It writes `shared-pools.json` with the rank-0 comparisons and
+any R2452 base sensitivity result. For each selection where changing
+precision changes the draw, it also relaxes the BF16 draw from both
+FP32 pools. The extra rank-9 diagnostic goes in `fixed-draw.json`.
+Both fixed-draw comparisons are post hoc. The seven primary checks keep
+their recorded ranks. A successful diagnostic command means it produced
+measurements. Check `archive_match` for the acceptance decision.
+
+To check the R2454Base sensitivity independently, repeat each original
+relaxation from the exact same CIF and compare the three emitted PDBs.
+
+```bash
+for pair in primary:reference repeat:selected; do
+  tag=${pair%:*}
+  side=${pair#*:}
+  src="$work/diagnostics/$tag-R2454Base/output/R2454/seed_101/predictions/R2454_seed_101_sample_0.cif"
+  "$relax_py" -IB "$fleet/relax.py" "$repo" R2454Base "$src" "$work/$tag-rerelax"
+  for item in raw relax100 final; do
+    cmp "$work/$tag-rerelax/$item.pdb" "$work/repeated/R2454Base/$side/$item.pdb"
+  done
+done
+```
+
+### Expanded panel on the Dell
+
+From `~/code/colabfold-cuda-nucleo-20261223/parity/fleet-panel-20261224`,
+the working directories were as follows. The original checkpoints,
+traces and prediction files stay local.
+
+| Evidence | Path relative to the working directory |
+|---|---|
+| Scoring and input files | `capture/` |
+| PDB-1 and PDB-2 release files and converted weights | `ckpt/`, `pdb1/`, `pdb2/` |
+| Earlier Distilled-2 weights and captures | `../fleet2454/d2/`, `../fleet2454/{fp32,bf16}-r245{2,4}{a,b}/` |
+| PDB-1 and PDB-2 captures | `primary-*`, `repeat-*`, `bf16a-*` |
+| Native executable | `../condition-976bfe4-20261224/tippar/cf-af3` |
+| Live paired predictions | `runs/20261224T101929Z-CbFb4rYs` |
+| Portable smoke replay | `runs/20261224T102215Z-nPfaetcA` |
+| Paired replay with relaxation | `runs/20261224T102213Z-LP3od5DB` |
+| Second reference, replay against the second reference, BF16 original | `repeated/`, `alternate/`, `bf16_archive/` |
+| Precision and relaxation checks | `fixed-draw/fixed-draw.json`, `primary-rerelax/`, `repeat-rerelax/` |
+| Other selections from the same pools | `shared01-evidence/shared-pools.json`, `shared01-evidence/fixed-draw.json` |
+
+The reference capture, native live run and replay used the wrappers
+above with these site paths. The Dell command `bash check.sh --target all`
+runs seven separate jobs. Sum each per-case `elapsed_s` for the reported
+time, excluding the wrapper's environment check. The portable smoke
+timing is a CPU replay of saved outputs. A fresh portable prediction
+also runs the native binary.
+
+To rerun the shared-pool diagnostic on the Dell from a login shell, use
+the reference run below or substitute a new full run for `live`.
+
+```bash
+set -euo pipefail
+cd "$HOME/code/colabfold-cuda-nucleo-20261223/parity/fleet-panel-20261224"
+live="$PWD/runs/20261224T101929Z-CbFb4rYs"
+fleet=$(dirname "$(readlink -f check.sh)")
+dest=$(mktemp -d "$PWD/runs/shared-XXXXXXXX")
+export NUCLEO_USALIGN="$PWD/../../rebased/quality/bin/USalign"
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+unset PYTHONPATH PYTHONHOME LD_PRELOAD
+../casp1/casp-scorer/.venv/bin/python -IB "$fleet/shared_pool.py" \
+  --repo "$PWD/capture" --replay "$live/R2452Core/native" \
+  --oracle "$PWD/primary-R2452Core" --repeat "$PWD/repeat-R2452Core" \
+  --production "$PWD/bf16a-R2452Core" \
+  --relax-python "$PWD/../fleet2454/relax01/.venv/bin/python" \
+  --out "$dest/result"
+```

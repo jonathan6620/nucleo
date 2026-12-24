@@ -1,4 +1,4 @@
-"""Validation shared by live and offline Distilled-2 evaluations."""
+"""Validation shared by live and offline CASP17 base and server evaluations."""
 
 from __future__ import annotations
 
@@ -11,18 +11,29 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 KIT = HERE.parents[1]
-sys.path[:0] = [str(HERE.parent), str(KIT / "validation")]
-from campaigns import DISTILLED2, RAW, Campaign  # noqa: E402
-from candidate import Prediction, read_batch, release_files  # noqa: E402
+sys.path[:0] = [str(HERE.parent), str(KIT / "validation"), str(KIT)]
+from campaigns import MEMBERS, Campaign  # noqa: E402
+from candidate import Prediction, read_prepared, release_files  # noqa: E402
 from panel import CONFIDENCE, SOURCE, Row, require, sha, write  # noqa: E402
+from predict import Job  # noqa: E402
 
 # A different zstd version can compress the same records differently.
 COMPRESSED = "b7e740ec22ff00097eb70077a0e1527581abf562c7c976201fcd5589a7c57a9c"
+PDB1_COMPRESSED = "26157d999917d676686c099496f50e304f82f22e6e006f6c46d92376597172f0"
+PDB2_COMPRESSED = "fd8c8d9ed96e548a173e9d1248a39d03f933d448012494daf93c9c3980466216"
 RUNNER = "e4596f5379535c3ad12e7e700cfafbe3442b11baafab5b8bc64cc00c295894c8"
 # The original Distilled-2 captures predate the optional conditioning panel.
 FLEET_PROBE = "7640f632feabd251221dcce56aca4332fcac4e1ea17f3bcfdc1fdc2e10f8752a"
+# Each saved reference can use only a probe that implemented that profile.
+PDB2_SERVER_PROBE = "448e5a5ba3cf825ab008142493e925a9d58bee6e3e2498ad29ff84335d13224d"
+CONDITION_PROBE = "43cbc28df701177adf6adc5636eca1783e2413844263b26c81a4d1078c125c7d"
 SCORER = "42fa579004f07997d1753bb409fa16bb9c446b8f9ed63e0421d8150460a42d50"
 SMOKE = {
+    "R2452Base": "1698d43c46e5938232b78ad5526fa929c22d2fe8e8aa85437520eb1b3246758a",
+    "R2454Base": "cdb6736d512f9900b7fad95b9f67d15e8a18e0d6ba5d78840a4e3d23e1446841",
+    "R2454RegA": "b3d895ccb6073907901620dd92d3e8c640b61292f93e5d5340697fa145dbec1f",
+    "R2452Core": "e05a171f074a5172bdadeb22f9e9236c1dd55d93f90cb6251f9fb1b467e4c809",
+    "R2452Ext": "1f3542956e2a49fc7a9fcb6b857c4d06bba198dfd430e39855a6955a001019cb",
     "R2454": "12ec32b62e91029cf0f52cb278b63edf02737ca56bad8c3318907a7451daa352",
     "R2452": "c9cfaff7dba41783a2ce5de491c59763fbc2713de4ca311e4ffd130d7b98b431",
 }
@@ -36,8 +47,8 @@ def read(path: Path) -> Row:
 
 
 def score_fixture(case: Campaign) -> Row:
-    path = HERE / f"{case.target}.json"
-    require(sha(path) == SMOKE[case.target], "Score-only control changed")
+    path = HERE / f"{case.key}.json"
+    require(sha(path) == SMOKE[case.key], "Score-only control changed")
     return read(path)
 
 
@@ -52,22 +63,33 @@ def check_scorer(repo: Path) -> str:
     return SCORER
 
 
-def check_weights(weights: Path) -> str:
-    info = read(weights / "distilled2.json")
+def check_weights(weights: Path, case: Campaign) -> str:
+    expected = case.weight_receipt
+    require(
+        [m.receipt for m in MEMBERS.values() if (weights / m.receipt).exists()]
+        == [expected],
+        f"Need only the {case.member} weight receipt",
+    )
+    info = read(weights / expected)
     blob = weights / "nucleo1.bin.zst"
     compressed = sha(blob)
     require(
         info
         == dict(
-            checkpoint_sha256=DISTILLED2,
-            raw_sha256=RAW,
+            checkpoint_sha256=case.checkpoint_sha,
+            raw_sha256=case.raw_sha,
             compressed_sha256=compressed,
-            templates=False,
+            templates=bool(case.template),
         ),
-        "Distilled-2 weight receipt or blob differs",
+        f"{case.member} weight receipt or blob differs",
     )
-    if compressed != COMPRESSED:
-        verify_blob(blob, RAW)
+    known = {
+        "PDB-1": PDB1_COMPRESSED,
+        "PDB-2": PDB2_COMPRESSED,
+        "Distilled-2": COMPRESSED,
+    }
+    if compressed != known[case.member]:
+        verify_blob(blob, case.raw_sha)
     return compressed
 
 
@@ -117,13 +139,18 @@ def validate_draws(samples: int, predictions: list[Prediction]) -> None:
 
 def check_reference(case: Campaign, run: Row, dtype: str) -> None:
     guard = run["guard"]
+    probes = {sha(KIT / "validation/reference.py")}
+    if case.member == "Distilled-2":
+        probes.update((FLEET_PROBE, CONDITION_PROBE))
+    if case.member == "PDB-2" and case.group == "server":
+        probes.add(PDB2_SERVER_PROBE)
     require(
         dtype in ("fp32", "bf16")
         and run["status"] == "passed"
         and run["runner"] == RUNNER
         and run["source_digest"] == SOURCE
-        and run["probe"] in {FLEET_PROBE, sha(KIT / "validation/reference.py")}
-        and run["checkpoint_sha256"] == DISTILLED2
+        and run["probe"] in probes
+        and run["checkpoint_sha256"] == case.checkpoint_sha
         and run["seed"] == case.seed
         and run["samples"] == case.samples
         and run["campaign"] == case.name
@@ -132,6 +159,7 @@ def check_reference(case: Campaign, run: Row, dtype: str) -> None:
         and (dtype != "fp32" or not run["cudnn_tf32"])
         and run["sources"] == {case.target: case.input_sha}
         and run["msa_sha256"] == case.msa_sha
+        and run.get("template_sha256") == case.template_sha
         and set(run["cases"]) == {case.target}
         and not guard["failure"]
         and not guard["other_compute_pids"]
@@ -150,7 +178,7 @@ def check_reference(case: Campaign, run: Row, dtype: str) -> None:
     for path in ("--load_checkpoint_dir", "--input_json_path", "--dump_dir"):
         require(bool(options.pop(path)), "Missing capture path")
     expected = {
-        "--model_name": "Distilled-2",
+        "--model_name": case.member,
         "--use_wandb": "False",
         "--load_strict": "True",
         "--seeds": str(case.seed),
@@ -158,7 +186,7 @@ def check_reference(case: Campaign, run: Row, dtype: str) -> None:
         "--model.N_cycle": "4",
         "--override_ckpt_config": "true",
         "--use_msa": str(bool(case.msa_sha)),
-        "--data.template.enable_3D": "False",
+        "--data.template.enable_3D": str(bool(case.template)),
         "--num_workers": "0",
         "--ranking.top_n": "0",
         "--postprocess.recipe": "none",
@@ -179,6 +207,14 @@ def original(case: Campaign, root: Path, dtype: str = "fp32") -> list[Prediction
     folder = root / str(case.seed)
     run = read(folder / "result.json")
     check_reference(case, run, dtype)
+    info = run["cases"][case.target]
+    if case.member != "Distilled-2" or "msa_rows" in info:
+        require(info["msa_rows"] == case.msa_rows, "Wrong MSA depth")
+    if case.template:
+        require(
+            sha(folder / "trace" / case.target / "features.npz") == info["features"],
+            "Changed template features",
+        )
     return load_draws(
         folder, run["cases"][case.target], case.target, case.samples, case.seed
     )
@@ -239,8 +275,9 @@ def record(case: Campaign, directory: Path, process: Row, weights: str) -> None:
         directory / "receipt.json",
         dict(
             name=case.name,
-            checkpoint_sha256=DISTILLED2,
-            raw_sha256=RAW,
+            checkpoint_sha256=case.checkpoint_sha,
+            raw_sha256=case.raw_sha,
+            template_sha256=case.template_sha,
             process=process,
             files=batch_hashes(directory),
         ),
@@ -248,13 +285,14 @@ def record(case: Campaign, directory: Path, process: Row, weights: str) -> None:
 
 
 def replay(
-    case: Campaign, directory: Path, jobs: list[Row], alignment: str
+    case: Campaign, directory: Path, jobs: list[Job]
 ) -> tuple[list[Prediction], Row]:
     info = read(directory / "receipt.json")
     require(
         info["name"] == case.name
-        and info["checkpoint_sha256"] == DISTILLED2
-        and info["raw_sha256"] == RAW,
+        and info["checkpoint_sha256"] == case.checkpoint_sha
+        and info["raw_sha256"] == case.raw_sha
+        and info.get("template_sha256") == case.template_sha,
         "Wrong replay profile",
     )
     process = info["process"]
@@ -268,5 +306,5 @@ def replay(
         == 1,
         "Replay data changed",
     )
-    data = read_batch(directory, jobs, campaign=case, alignment=alignment)
+    data = read_prepared(directory, jobs, case.samples)
     return data[case.target], process

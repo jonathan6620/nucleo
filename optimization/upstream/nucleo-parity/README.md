@@ -24,11 +24,14 @@ matched all 35 original ranks across the seven RNA targets. The official
 TM check passed 34 of 35 draws. The [separate formatting control](casp17/README.md#coordinate-format-check)
 explains the remaining discrepancy.
 
-For a production change, also run the [two Distilled-2 server checks](casp17/fleet/README.md).
-They exercise the archived MSA-off and MSA-on settings. Both patched CUDA
-builds matched 18/18 FP32 draws and ranks. Neither final structure matched
-the submission. Repeated runs of the original model also failed the strict
-post-relaxation comparison.
+For a production change, run the [seven recorded fleet cases](casp17/fleet/README.md).
+On R2454 and R2452 the patched CUDA build matched all 88 FP32 draws and
+ranks against each of two original captures across Distilled-2, PDB-1
+and PDB-2. Only one selected structure met the strict relaxed comparison
+against both originals. The [CPU follow-up](casp17/fleet/README.md#two-more-files-from-the-same-pools)
+checks a second rank from one pool and identifies a duplicate. None
+of the eight distinct selections reproduced its archived submission.
+The two-case Distilled-2 command remains available as a shorter check.
 
 The separate [conditioning branch check](casp17/conditioning/README.md)
 tests archived templates and an MSA, secondary structure and signed

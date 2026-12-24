@@ -211,8 +211,11 @@ def main() -> None:
     )
     if not (weights / "nucleo1.bin.zst").is_file():
         parser.error("missing nucleo1.bin.zst in the supplied weights directory")
-    if (weights / "distilled2.json").exists():
-        parser.error("Distilled-2 requires the dedicated campaign evaluator")
+    if any(
+        (weights / name).exists()
+        for name in ("distilled2.json", "pdb2.json", "pdb1.json")
+    ):
+        parser.error("Fleet weights require the dedicated campaign evaluator")
     output: Path = args.dump_dir
     data = args.input_json_path.read_bytes()
     cases = jobs(data, args.seeds)

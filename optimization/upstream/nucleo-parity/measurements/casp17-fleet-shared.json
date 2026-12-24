@@ -1,0 +1,118 @@
+{
+  "release": "c48a9cb3f3f8977841b53160efa7352deb462c3e",
+  "scorer_sha256": "42fa579004f07997d1753bb409fa16bb9c446b8f9ed63e0421d8150460a42d50",
+  "usalign": "20241108",
+  "binary_sha256": "b1c27d83d1d4683f98528efdb168a84167eee9a594d422af65119521997b2366",
+  "captures": {
+    "original": "abdb6de488d5d24ec09f7305d6dafbdda0ebbdc08b92c30ef61300149d6caff6",
+    "repeat": "af34675510218fa9f21142aa76dda4e5c17cac8c071695dc6c872f61fc54e5df",
+    "bf16": "ed13c451c63398f53a7f381bb9b2b95ba40b0c37e0cae037366c8df7480fa0dd"
+  },
+  "duplicate": {
+    "base": "R2454TS488_1",
+    "server": "R2454TS859_5",
+    "identical_atoms": 482
+  },
+  "pool": "R2452Core",
+  "submission": "R2452TS488_1",
+  "archived_sha256": "d58aa0b86c18a4a104783d5a219dc9e8f95fbd78b251e615722caa372fdc8544",
+  "file_rank": 0,
+  "measured": {
+    "native": {
+      "rank": 0,
+      "draw": 12,
+      "raw": {
+        "tm": 0.79808,
+        "c1p": 1.523676
+      },
+      "final": {
+        "tm": 0.7926,
+        "c1p": 1.599427
+      }
+    },
+    "original": {
+      "rank": 0,
+      "draw": 12,
+      "raw": {
+        "tm": 0.79806,
+        "c1p": 1.523566
+      },
+      "final": {
+        "tm": 0.79362,
+        "c1p": 1.592934
+      }
+    },
+    "repeat": {
+      "rank": 0,
+      "draw": 12,
+      "raw": {
+        "tm": 0.79806,
+        "c1p": 1.523686
+      },
+      "final": {
+        "tm": 0.79258,
+        "c1p": 1.599156
+      }
+    },
+    "bf16": {
+      "rank": 0,
+      "draw": 13,
+      "raw": {
+        "tm": 0.98523,
+        "c1p": 0.219053
+      },
+      "final": {
+        "tm": 0.98816,
+        "c1p": 0.242942
+      }
+    },
+    "paired_final": {
+      "tm": 0.99988,
+      "c1p": 0.018958
+    },
+    "native_to_repeat": {
+      "tm": 1.0,
+      "c1p": 0.003354
+    },
+    "repeat_to_original": {
+      "tm": 0.99989,
+      "c1p": 0.018532
+    }
+  },
+  "archive_match": {
+    "native": false,
+    "original": false,
+    "repeat": false,
+    "bf16": false
+  },
+  "fixed_base_draw": {
+    "original": {
+      "rank": 2,
+      "draw": 13,
+      "raw": {
+        "tm": 0.9846,
+        "c1p": 0.224048
+      },
+      "final": {
+        "tm": 0.99441,
+        "c1p": 0.13575
+      }
+    },
+    "native": {
+      "rank": 2,
+      "draw": 13,
+      "raw": {
+        "tm": 0.9846,
+        "c1p": 0.224076
+      },
+      "final": {
+        "tm": 0.9935,
+        "c1p": 0.15084
+      }
+    },
+    "paired_final": {
+      "tm": 0.99727,
+      "c1p": 0.093582
+    }
+  }
+}

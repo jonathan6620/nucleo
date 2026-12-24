@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from campaigns import Campaign, CAMPAIGNS  # noqa: E402
+from campaigns import Campaign, SELECTIONS  # noqa: E402
 from panel import TARGETS  # noqa: E402
 
 PINS = {
@@ -145,6 +145,7 @@ def run(repo: Path, case: Campaign, raw: Path, out: Path) -> None:
                 hydrogen_seed=101,
                 cpu_threads=1,
                 input_sha256=digest(raw),
+                pdb_sha256=digest(pdb),
                 final_sha256=digest(final),
             ),
             stream,
@@ -156,8 +157,8 @@ def run(repo: Path, case: Campaign, raw: Path, out: Path) -> None:
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("repo", type=Path)
-    p.add_argument("target", choices=tuple(CAMPAIGNS))
+    p.add_argument("target", choices=tuple(SELECTIONS))
     p.add_argument("raw", type=Path)
     p.add_argument("out", type=Path)
     a = p.parse_args()
-    run(a.repo.resolve(), CAMPAIGNS[a.target], a.raw.resolve(), a.out.resolve())
+    run(a.repo.resolve(), SELECTIONS[a.target], a.raw.resolve(), a.out.resolve())

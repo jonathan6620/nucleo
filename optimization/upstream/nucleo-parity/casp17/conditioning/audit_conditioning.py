@@ -23,7 +23,7 @@ from panel import (  # noqa: E402
     write,
 )
 from prepare_nucleo import CONDITION_RAW  # noqa: E402
-from receipts import SCORER, batch_hashes, read  # noqa: E402
+from receipts import CONDITION_PROBE, SCORER, batch_hashes, read  # noqa: E402
 from summarize import limits  # noqa: E402
 
 
@@ -137,7 +137,12 @@ def audit(runs: Path, records: Path) -> Row:
         scorer_sha256=SCORER,
         usalign=live["usalign"],
         reference_sha256=live["reference_sha256"],
-        reference_source_sha256=sha(check.KIT / "validation/reference.py"),
+        reference_source_sha256=live["reference_source_sha256"],
+    )
+    require(
+        live["reference_source_sha256"]
+        in {CONDITION_PROBE, sha(check.KIT / "validation/reference.py")},
+        "Unrecognized original capture version",
     )
     for run in (live, rev, stock, replay, repeat):
         require(

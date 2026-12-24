@@ -1,50 +1,161 @@
-# Two CASP17 server predictions as regression tests
+# Seven CASP17 selections as regression tests
 
-Run these checks in Nucleo when changing a native inference build. They use
-the released Distilled-2 checkpoint, one public RNA with MSA disabled and
-one with a real alignment. The native checks run without PyTorch. The
-original runner is needed once to create a local paired reference.
+**The patched native build matched all 88 raw FP32 draws and ranks against
+each of two independent Nucleo v1.0.4 captures.** After relaxation, one
+of seven selections passed against both original runs. None reproduced
+the archived submission. These comparisons measure reproducibility on
+two short public RNAs. They say nothing about accuracy against experiment.
 
-**The tested builds reproduce the original FP32 draws. Neither case
-reproduces the archived submission.** The results cover a single fleet
-member with templates disabled. They do not establish equivalence for
-template inputs, other checkpoints, the full selection process, or
-accuracy against an experimental structure.
+Use the [recorded cases](#recorded-cases) to test a new CUDA build. Each
+case reconstructs the pool that produced a particular ranked filename
+at one seed. The test fixes the file rank before scoring. Full fleet
+ranking, expert selection, complexes and atom templates remain outside
+this check. Native inference and CPU replay run without PyTorch.
 
 ## Run on dell-xps
 
-From a machine configured for the Dell, run the paired check on both
-targets. The default uses the prepared CUDA build, local weights and
-verified FP32 captures. The wrapper takes the existing GPU lock, checks
-pause markers, power and GPU use, then writes a fresh directory under
-`parity/fleet2454/runs/`. It prints the path before running.
+The full check takes about 2½ minutes on the laptop GPU. The wrapper
+uses local converted weights and verified FP32 captures. It checks
+the GPU lock, pause markers, power and memory, and prints a fresh
+directory under `parity/fleet-panel-20261224/runs/`.
+
+```bash
+ssh dell-xps 'bash ~/code/colabfold-cuda-nucleo-20261223/parity/fleet-panel-20261224/check.sh --target all'
+```
+
+Use `--target server` for five selections, `--target base` for two,
+or pass any case key below. A checkpoint name runs only its cases.
+For a new build, pass `--binary /absolute/path/to/cf-af3` and keep
+`cpp/featurise/featurise` beside it in the same build tree. The original
+two-case Distilled-2 command and its earlier binary remain available.
 
 ```bash
 ssh dell-xps 'bash ~/code/colabfold-cuda-nucleo-20261223/parity/fleet2454/check.sh'
 ```
 
-Append `--target R2454` for the short case or `--binary /absolute/path/to/cf-af3`
-for another build. Each target writes its own `report.json`. Use
-`--replay /path/to/previous/run` with the printed parent directory to
-score the same native outputs on CPU. No files are uploaded.
+For a CPU check, use the printed directory from a complete run as
+`live` on the Dell. Each case writes its own `report.json`. The smoke
+replay took about eight seconds and the relaxed check returned 1.
+
+```bash
+cd "$HOME/code/colabfold-cuda-nucleo-20261223/parity/fleet-panel-20261224"
+bash check.sh --target all --replay "$live" --gate smoke
+bash check.sh --target all --replay "$live" --gate relaxed
+```
 
 | Option | What exit 0 means |
 |---|---|
 | `--gate smoke` | Ranks, confidence and per-draw scores against a fixed submission agree with a small checked score file. Useful for triage on a new GPU without original outputs. |
 | `--gate raw` (default) | Every draw passes direct FP32 comparisons with the cached original. |
 | `--gate relaxed` | The paired raw check passes and the selected model matches the independently relaxed original. |
-| `--gate archive` | The final model matches the recorded server submission. The Dell wrapper also requires raw parity. |
+| `--gate archive` | The final model matches the recorded base or server submission. The Dell wrapper also requires raw parity. |
 
 Exit 1 means a numerical comparison failed. Invalid or incomplete input
 returns 2. Add `--relax` to the raw check to report final comparisons
 without including them in its exit status. Both final checks currently
 exit 1. Keep those failures visible when deciding whether to deploy.
 
-See [the run log](COMMANDS.md) for a fresh installation, the original
-reference capture, negative control and audit. For a different checkpoint
-or a larger target, start with the [post-CASP panel](../README.md).
+See [the run log](COMMANDS.md#seven-selections-on-24-december-2026)
+for a fresh installation, original capture and audit. For larger RNAs
+use the [post-CASP panel](../README.md).
 
-## What the measurements say
+## Recorded cases
+
+Each row uses four trunk passes, 200 diffusion steps and chunks of
+five samples. R2454 is 22 nt, R2452 is 51 nt. Each has the benchmark's
+`SHORT_TARGET` warning. The MSA column counts supplied sequences, including
+the query. With an alignment, the original runner adds another query.
+With MSA disabled it uses one row. Template coverage is given per slot.
+
+| Case key | Submission | Checkpoint | MSA | Template coverage | Seed | Draws | File rank | Original FP32 draw |
+|---|---|---|---:|---|---:|---:|---:|---:|
+| R2454 | R2454TS859_2 | Distilled-2 | Off | None | 101 | 8 | 6 | 7 |
+| R2452 | R2452TS859_5 | Distilled-2 | 13 | None | 202 | 10 | 2 | 0 |
+| R2454RegA | R2454TS859_5 | PDB-2 | Off | 3 × 13 | 101 | 15 | 0 | 12 |
+| R2452Core | R2452TS859_3 | PDB-2 | 13 | 4 × 46 | 101 | 15 | 9 | 4 |
+| R2452Ext | R2452TS859_1 | PDB-2 | 13 | 4 × 50 | 202 | 10 | 0 | 5 |
+| R2454Base | R2454TS488_2 | PDB-2 | 1,018 | 3 × 13 | 101 | 15 | 0 | 9 |
+| R2452Base | R2452TS488_5 | PDB-1 | 13 | None | 303 | 15 | 1 | 13 |
+
+The [checkpoint aliases](../../../../../casp17/README.md#reading-the-records)
+identify the released weights. The [case definitions](../campaigns.py)
+validate the archived tables, sequence, alignment, template map and
+settings. File rank and draw are zero-based. The original traces establish
+the draw for the current release. The historical draw was never logged.
+
+## Results on 24 December 2026
+
+The [integrated build](../conditioning/COMMANDS.md#cuda-update-at-f9e9868)
+combines CUDA `f9e9868`, its C++ pin, the Nucleo changes and the release
+sampler. The [measurements](../../measurements/casp17-fleet-expanded.json)
+use the same binary throughout. All direct raw TM scores printed as
+1.00000. Against the first original capture the largest C1′ RMSD was
+0.000734 Å and the largest all-atom RMSD was 0.000868 Å. The C++ export
+matched all 14 template slots, including distances and bin indices.
+
+The table shows **TM after relaxation** from Nucleo's benchmark scorer.
+A and B are independent original FP32 captures. Each of the first
+three columns compares the same selected file across runs. The last
+column uses the corresponding CASP submission as reference.
+
+| Case | Native vs A | Native vs B | B vs A | Native vs submission |
+|---|---:|---:|---:|---:|
+| R2454 | 0.99900 | 0.99981 | 0.99873 | 0.89214 |
+| R2452 | 0.99882 | 0.99740 | 0.99407 | 0.65970 |
+| R2454RegA | 0.99665 | 0.99884 | 0.99858 | 0.88242 |
+| R2452Core | 0.99882 | 0.99911 | 0.99996 | 0.87175 |
+| R2452Ext | 0.99988 | 0.99997 | 0.99992 | 0.99852 |
+| R2454Base | 0.70787 | 0.99944 | 0.71464 | 0.78586 |
+| R2452Base | 0.99999 | 0.99995 | 0.99992 | 0.99346 |
+
+With the [strict limits](#acceptance-criteria), native passed 1/7 against
+A and 2/7 against B. The original runs passed 3/7 against each other.
+R2452Base was the only case that passed all three comparisons. The native
+run, both FP32 originals and a separate original BF16 run each matched
+0/7 submissions.
+
+### Sensitivity to relaxation and ranking
+
+On R2454Base, eight atoms out of 483 differed at the PDB input to
+OpenMM. Each changed by 0.001 Å in one coordinate. Repeating each exact
+input produced identical bytes at all three stages, including the final
+PDB. The two originals differed by 0.575493 Å C1′ RMSD after relaxation.
+Their raw draws had a maximum C1′ RMSD of 0.000033 Å. This case makes
+the sensitivity of finalization visible independently of CUDA.
+
+Of the seven primary cases, only R2452Core changed its selected draw
+when the original runner switched from FP32 to BF16. Rank 9
+selected draw 4 in both FP32 implementations and draw 3 in BF16. Against
+the archived submission the final TM was 0.87175 for native FP32,
+0.87132 for original FP32 A and 0.99691 for original BF16.
+
+In a separate [fixed-draw diagnostic](../../measurements/casp17-fleet-fixed-draw.json),
+we relaxed draw 3 at its FP32 rank of 10. The final TM to the submission
+rose to 0.99651 for native and 0.99676 for original A. Both still missed
+the archive thresholds. This [post hoc check](COMMANDS.md#isolate-the-file-rank-on-r2452core)
+helps explain the difference on this case. All seven regression checks
+keep their recorded file ranks.
+
+### Two more files from the same pools
+
+The [CPU follow-up](COMMANDS.md#isolate-the-file-rank-on-r2452core)
+checks two base submissions using the same 88 draws. The
+[measurements](../../measurements/casp17-fleet-shared.json) cover both.
+
+* `R2454TS488_1` repeats `R2454TS859_5`. All 482 ATOM records match.
+* `R2452TS488_1` took rank 0 of the same pool as `R2452TS859_3`.
+  FP32 selected draw 12. After relaxation its native TM was 0.99988
+  against A, 1.00000 against B and 0.79260 against the submission.
+  Original BF16 selected draw 13 and reached 0.98816 against the
+  submission. Holding draw 13 fixed raised the native score to 0.99350,
+  but that draw occupied zero-based rank 2 in FP32.
+
+Across the nine base and server files there are eight distinct selections.
+Only R2452Base passed against both relaxed originals, and none met the
+archive thresholds. Both observed changes of draw came from the same
+R2452Core pool, so they give one example of sensitivity to precision.
+
+## Earlier Distilled-2 controls
 
 The [R2454 recipe](https://github.com/RNA-Structure-AI-HHMI/nucleo/blob/c48a9cb3f3f8977841b53160efa7352deb462c3e/casp17/R2454/server/RECIPE.md)
 and [R2452 recipe](https://github.com/RNA-Structure-AI-HHMI/nucleo/blob/c48a9cb3f3f8977841b53160efa7352deb462c3e/casp17/R2452/server/RECIPE.md)
@@ -107,6 +218,6 @@ A matching pair of scores cannot prove two structures coincide.
 One observed failure justifies both score and rank checks. Without
 `--max-msa=1` on the MSA-off recipe, all eight R2454 ranks matched, but
 minimum TM fell to 0.99304 and maximum all-atom RMSD rose to 0.101559 Å.
-Both checks caught the error. The cap applies only to the MSA-off recipe.
-R2452 retains the full alignment. The older post-CASP panel retains
+Both checks caught the error. The cap applies to R2454 and R2454RegA.
+All other fleet cases retain their full alignments. The older post-CASP panel retains
 its default query-only MSA behavior.

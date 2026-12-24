@@ -168,8 +168,9 @@ These six input variants still use one post-CASP checkpoint. The recorded
 [R2454](https://github.com/RNA-Structure-AI-HHMI/nucleo/blob/c48a9cb3f3f8977841b53160efa7352deb462c3e/casp17/R2454/server/models.tsv)
 and [R2452](https://github.com/RNA-Structure-AI-HHMI/nucleo/blob/c48a9cb3f3f8977841b53160efa7352deb462c3e/casp17/R2452/server/models.tsv)
 selections span different checkpoints, seeds, sample counts, selection
-rules and relaxation. The [Distilled-2 checks](../fleet/README.md)
-cover two individual historical settings. Full fleet selection, specialists,
+rules and relaxation. The [fleet checks](../fleet/README.md)
+cover seven historical settings, including these two template maps and
+the extended R2452 map with PDB-2. Full fleet selection, specialists,
 complexes, larger conditioned inputs and final submission equivalence
 remain unverified here. The standard [prediction adapter](../../predict.py)
 still accepts only its documented unconditioned inputs.

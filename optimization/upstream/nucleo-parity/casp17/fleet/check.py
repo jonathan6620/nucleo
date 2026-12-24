@@ -1,4 +1,4 @@
-"""Replay one recorded CASP17 server prediction and test same-precision parity."""
+"""Replay a recorded CASP17 base or server selection and test same-precision parity."""
 
 from __future__ import annotations
 
@@ -6,17 +6,27 @@ import argparse
 import json
 import subprocess
 import sys
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import numpy as np
+
 HERE = Path(__file__).resolve().parent
 KIT = HERE.parents[1]
-sys.path[:0] = [str(HERE), str(HERE.parent), str(KIT / "validation")]
-from campaigns import CAMPAIGNS, DISTILLED2, Campaign  # noqa: E402
-from candidate import Prediction, run_native  # noqa: E402
+sys.path[:0] = [
+    str(HERE),
+    str(HERE.parent),
+    str(HERE.parent / "conditioning"),
+    str(KIT / "validation"),
+]
+from campaigns import SELECTIONS, Campaign  # noqa: E402
+from candidate import Prediction, run_jobs  # noqa: E402
+from cases import Case, campaign_case  # noqa: E402
 from evaluate import geometry  # noqa: E402
-from metrics import direct, fingerprint, smoke, strict_geometry  # noqa: E402
+from features import compare, export  # noqa: E402
+from metrics import direct, fingerprint, relax_inputs, smoke, strict_geometry  # noqa: E402
 from panel import RELEASE, TARGETS, Row, load_panel, require, sha, write  # noqa: E402
 from receipts import (  # noqa: E402
     check_scorer,
@@ -28,6 +38,17 @@ from receipts import (  # noqa: E402
     score_fixture,
     validate_predictions,
 )
+from verify import notation  # noqa: E402
+
+
+def compare_inputs(case: Case, native: Path, oracle: Path) -> Row:
+    """Check the companion CPU export against the captured production tensors."""
+    trace = oracle / str(case.seed) / "trace" / case.name / "features.npz"
+    with (
+        np.load(trace, allow_pickle=False) as ref,
+        np.load(native / "features.npz", allow_pickle=False) as observed,
+    ):
+        return compare(case, dict(ref), dict(observed))
 
 
 def finalize(exe: Path, repo: Path, case: Campaign, pred: Prediction, out: Path) -> Row:
@@ -38,7 +59,7 @@ def finalize(exe: Path, repo: Path, case: Campaign, pred: Prediction, out: Path)
             "-IB",
             str(HERE / "relax.py"),
             str(repo),
-            case.target,
+            case.key,
             str(pred.path),
             str(out),
         ],
@@ -48,6 +69,7 @@ def finalize(exe: Path, repo: Path, case: Campaign, pred: Prediction, out: Path)
     receipt = read(out / "receipt.json")
     require(
         receipt["input_sha256"] == sha(pred.path)
+        and receipt["pdb_sha256"] == sha(out / "raw.pdb")
         and receipt["final_sha256"] == sha(out / "final.pdb")
         and receipt["iterations"] == case.iterations
         and receipt["atom_count"] == case.atoms,
@@ -65,7 +87,7 @@ def select(case: Campaign, results: list[Prediction]) -> Prediction:
 def options() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--repo", type=Path, default=KIT.parents[2])
-    p.add_argument("--target", choices=tuple(CAMPAIGNS), default="R2454")
+    p.add_argument("--target", choices=tuple(SELECTIONS), default="R2454")
     p.add_argument("--out", type=Path, required=True, help="Fresh result directory")
     mode = p.add_mutually_exclusive_group(required=True)
     mode.add_argument("--binary", type=Path, help="Patched cf-af3")
@@ -110,7 +132,7 @@ def options() -> argparse.Namespace:
     if a.gate == "capture" and (not a.original or a.oracle):
         p.error("Capture is only for one verified release run")
     if a.original and a.oracle:
-        receipt = Path(str(CAMPAIGNS[a.target].seed)) / "result.json"
+        receipt = Path(str(SELECTIONS[a.target].seed)) / "result.json"
         if a.original.resolve() == a.oracle.resolve() or sha(
             a.original / receipt
         ) == sha(a.oracle / receipt):
@@ -129,15 +151,14 @@ def main() -> int:
     from scoring import tools
     from scoring.score import SHORT_TARGET_N
 
-    case = CAMPAIGNS[a.target]
-    jobs, submitted = load_panel(repo, (case.target,))
+    case = SELECTIONS[a.target]
+    _, submitted = load_panel(repo, (case.target,))
     records = repo / "casp17"
     case.verify_record(records)
-    case.input(records)
-    msa = case.msa(records)
-    alignment = msa.read_text() if msa is not None else ""
-    case.check_alignment(alignment)
-    held = submitted[case.target]["server"][case.model - 1]
+    recipe = campaign_case(case, records)
+    job = recipe.native()
+    case.check_alignment(job.alignment)
+    held = submitted[case.target][case.group][case.model - 1]
     require(held.name == case.name, "Wrong archive selection")
     length = TARGETS[case.target]
     out = a.out.resolve()
@@ -147,21 +168,26 @@ def main() -> int:
     out.mkdir(parents=True)
     process = None
     if a.binary:
-        weights = check_weights(a.weights)
-        outputs, process = run_native(
-            jobs,
+        weights = check_weights(a.weights, case)
+        outputs, process = run_jobs(
+            [job],
             a.binary,
             a.weights,
             out / "native",
             a.lock,
             a.pause,
             campaign=case,
-            alignment=alignment,
         )
         preds = outputs[case.target]
+        if case.template:
+            exe = a.binary.resolve().parent / "cpp/featurise/featurise"
+            process["featurise_sha256"] = sha(exe)
+            with tempfile.TemporaryDirectory() as tmp:
+                fields = export(exe, recipe, Path(tmp))
+            np.savez(out / "native/features.npz", allow_pickle=False, **fields)
         record(case, out / "native", process, weights)
     elif a.replay:
-        preds, process = replay(case, a.replay, jobs, alignment)
+        preds, process = replay(case, a.replay, [job])
     else:
         preds = original(case, a.original, a.precision)
     validate_predictions(case, preds)
@@ -169,8 +195,11 @@ def main() -> int:
     scores = fingerprint(case, preds, held)
     info: Row = dict(
         name=case.name,
+        group=case.group,
         release=RELEASE,
-        checkpoint_sha256=DISTILLED2,
+        checkpoint_sha256=case.checkpoint_sha,
+        member=case.member,
+        template_sha256=case.template_sha,
         input_sha256=case.input_sha,
         table_sha256=case.table_sha,
         msa_sha256=case.msa_sha,
@@ -205,8 +234,16 @@ def main() -> int:
         info["smoke"] = smoke(case, scores, control)
         checks["smoke"] = info["smoke"]["passed"]
     if oracle:
+        if case.template and not a.original:
+            info["features"] = compare_inputs(
+                recipe, a.replay or out / "native", a.oracle
+            )
+            checks["features"] = info["features"]["passed"]
         info["raw_parity"] = direct(case, preds, oracle)
         checks["raw"] = info["raw_parity"]["passed"]
+        info["notation_control"] = notation(
+            recipe, info["raw_parity"], {case.target: preds}, {case.target: oracle}
+        )
     if a.relax_python:
         with ThreadPoolExecutor(max_workers=2) as pool:
             trial = pool.submit(
@@ -228,6 +265,9 @@ def main() -> int:
         info["archive_match"] = strict_geometry(archive)
         if oracle:
             ref_final = out / "reference/final.pdb"
+            info["relax_inputs"] = relax_inputs(
+                case, out / "selected/raw.pdb", out / "reference/raw.pdb"
+            )
             pair = geometry(final, ref_final, length)
             info["relaxed_parity"] = dict(passed=strict_geometry(pair), **pair)
             info["reference_to_archive"] = geometry(ref_final, held, length)
@@ -264,6 +304,8 @@ def main() -> int:
             length,
             "nt. Archive scores measure agreement with a submitted prediction.",
         )
+    if "features" in info:
+        print("Template features", json.dumps(info["features"]))
     if info["raw_parity"]:
         print("Paired raw FP32", json.dumps(info["raw_parity"]["summary"]))
         if not info["raw_parity"]["passed"]:

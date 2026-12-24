@@ -23,6 +23,37 @@ spec.loader.exec_module(prep)
 
 
 class PlanTest(unittest.TestCase):
+    def test_pdb_profiles(self) -> None:
+        base = prep.pdb_layout(False)
+        full = prep.pdb_layout(True)
+        self.assertEqual((len(base), len(full)), (361, 419))
+        self.assertEqual(
+            base, [r for r in full if "/rna_template_embedding/" not in r[0]]
+        )
+        self.assertFalse(any("/contact_map_module/" in r[0] for r in full))
+        src = [r for r in prep.layouts(True) if "/contact_map_module/" not in r[0]]
+        for original, moved in zip(src, full, strict=True):
+            self.assertEqual(original[:4], moved[:4])
+            a, b = original[4], moved[4]
+            while isinstance(a, dict):
+                for k in ("stride", "count", "lanes"):
+                    self.assertEqual(a[k], b[k])
+                a, b = a["starts"], b["starts"]
+            shift = 9840 if min(a) < 13906048 else 12598832
+            self.assertEqual([i - shift for i in a], b)
+        with self.assertRaisesRegex(ValueError, "boundary"):
+            prep.relocate([1317023, 13906048], prep.PDB_REGIONS)
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for options in (
+                {"pdb1": True, "pdb2_templates": True},
+                {"pdb1": True, "conditioning": True},
+                {"distilled2_no_templates": True, "pdb2_templates": True},
+            ):
+                with self.assertRaisesRegex(ValueError, "profile"):
+                    prep.convert(root / "wrong.pt", root / "unused", **options)
+            self.assertFalse((root / "unused").exists())
+
     def test_conditioning_only_adds_the_two_extra_modules(self) -> None:
         old = prep.layouts(False)
         current = prep.layouts(True)

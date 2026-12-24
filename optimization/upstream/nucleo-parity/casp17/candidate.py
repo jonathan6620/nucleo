@@ -12,7 +12,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from campaigns import Campaign
+from campaigns import MEMBERS, Campaign
 from panel import N, SEED, Row, require, sha
 
 KIT = Path(__file__).resolve().parents[1]
@@ -101,6 +101,7 @@ def native_jobs(
     if not campaign:
         require(not alignment, "Unrequested alignment")
         return predict.jobs(json.dumps(jobs).encode(), [SEED])
+    require(not campaign.template, "Use the fleet evaluator for archived templates")
     (case,) = predict.jobs(json.dumps(jobs).encode(), [campaign.seed])
     require(
         case.name == campaign.target and len(case.sequences) == 1,
@@ -181,9 +182,20 @@ def run_jobs(
     model = weights.resolve(strict=True)
     require((model / "nucleo1.bin.zst").is_file(), "Expected converted Nucleo weights")
     require(
-        (model / "distilled2.json").exists() == (campaign is not None),
+        {m.receipt for m in MEMBERS.values() if (model / m.receipt).exists()}
+        == ({campaign.weight_receipt} if campaign else set()),
         "Wrong weights for this evaluation profile",
     )
+    if campaign:
+        (job,) = cases
+        campaign.check_alignment(job.alignment)
+        require(
+            job.name == campaign.target
+            and job.seed == campaign.seed
+            and bool(job.af3().get("nucleo", {}).get("templates"))
+            == bool(campaign.template),
+            "Incorrect fleet job, seed or template settings",
+        )
     predict.prepare(work, cases)
     flags = (
         campaign.native_flags()
