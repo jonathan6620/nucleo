@@ -24,6 +24,21 @@ matched all 35 original ranks across the seven RNA targets. The official
 TM check passed 34 of 35 draws. The [separate formatting control](casp17/README.md#coordinate-format-check)
 explains the remaining discrepancy.
 
+For a production change, also run the [two Distilled-2 server checks](casp17/fleet/README.md).
+They exercise the archived MSA-off and MSA-on settings. Both patched CUDA
+builds matched 18/18 FP32 draws and ranks. Neither final structure matched
+the submission. Repeated runs of the original model also failed the strict
+post-relaxation comparison.
+
+The separate [conditioning branch check](casp17/conditioning/README.md)
+tests archived templates and an MSA, secondary structure and signed
+contacts. With the release sampler it matched all 65 FP32 ranks and
+passed 64 of 65 strict draw checks. An exponent-form coordinate also
+caused the original repeat to fail the same official TM comparison.
+For each sampler, the [preview on CUDA main](casp17/conditioning/README.md#preview-on-cuda-main)
+reproduced the corresponding branch's outputs byte for byte. These checks
+are independent of the standard adapter below.
+
 ## For collaborating agents
 
 Start with the [CUDA handoff](https://github.com/jonathan6620/colabfold-cuda/blob/nucleo1-dell-optimizations/dev/nucleo-handoff.md)

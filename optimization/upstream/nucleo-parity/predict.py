@@ -21,6 +21,7 @@ class Job:
     name: str
     sequences: tuple[str, ...]
     seed: int
+    alignment: str = ""
 
     def directory(self) -> Path:
         return Path("_native") / self.name / str(self.seed)
@@ -32,7 +33,13 @@ class Job:
             "version": 2,
             "modelSeeds": [self.seed],
             "sequences": [
-                {"rna": {"id": chain, "sequence": sequence, "unpairedMsa": ""}}
+                {
+                    "rna": {
+                        "id": chain,
+                        "sequence": sequence,
+                        "unpairedMsa": self.alignment,
+                    }
+                }
                 for chain, sequence in zip("AB", self.sequences)
             ],
         }
@@ -204,6 +211,8 @@ def main() -> None:
     )
     if not (weights / "nucleo1.bin.zst").is_file():
         parser.error("missing nucleo1.bin.zst in the supplied weights directory")
+    if (weights / "distilled2.json").exists():
+        parser.error("Distilled-2 requires the dedicated campaign evaluator")
     output: Path = args.dump_dir
     data = args.input_json_path.read_bytes()
     cases = jobs(data, args.seeds)

@@ -17,6 +17,17 @@ a large difference.** The submissions used different checkpoints, templates,
 alignment data, selection and relaxation. Matching a bare post-CASP checkpoint
 does not reproduce the campaign.
 
+For the two historical server cases, use the separate
+[Distilled-2 regression check](fleet/README.md). It includes a portable
+score check, paired raw comparisons, CPU relaxation, and independent
+original-runner controls. The commands below still use the post-CASP
+checkpoint.
+
+For the [conditioning branch](conditioning/README.md), use its own build
+and expanded post-CASP weights. The 13-case check compares archived
+templates, alignment data, secondary structure and contact inputs.
+It includes a reversed batch, a CPU replay and an original repeat control.
+
 ## Run it on dell-xps
 
 No environment activation or download is needed. Run from a machine with

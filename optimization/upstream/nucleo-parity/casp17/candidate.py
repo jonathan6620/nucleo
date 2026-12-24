@@ -12,6 +12,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from campaigns import Campaign
 from panel import N, SEED, Row, require, sha
 
 KIT = Path(__file__).resolve().parents[1]
@@ -27,13 +28,15 @@ class Prediction:
     confidence: Row
 
 
-def release_files(root: Path, target: str) -> list[Prediction]:
-    folder = root / target / f"seed_{SEED}" / "predictions"
-    prefix = f"{target}_seed_{SEED}_"
-    paths = [folder / f"{prefix}sample_{i}.cif" for i in range(N)]
+def release_files(
+    root: Path, target: str, samples: int = N, seed: int = SEED
+) -> list[Prediction]:
+    folder = root / target / f"seed_{seed}" / "predictions"
+    prefix = f"{target}_seed_{seed}_"
+    paths = [folder / f"{prefix}sample_{i}.cif" for i in range(samples)]
     require(
         set(folder.glob(f"{prefix}sample_*.cif")) == set(paths),
-        f"Need five CIFs for {target}",
+        f"Need {samples} CIFs for {target}",
     )
     rows = []
     for rank, path in enumerate(paths):
@@ -58,22 +61,27 @@ def same_selection(selected: Path, sample: Path) -> bool:
     return content(selected) == content(sample)
 
 
-def read_native(work: Path, name: str) -> list[Prediction]:
-    base = work / "_native" / name / str(SEED)
+def read_native(
+    work: Path, name: str, samples: int = N, seed: int = SEED
+) -> list[Prediction]:
+    base = work / "_native" / name / str(seed)
     scores: dict[int, float] = {}
     with (base / "fold_ranking_scores.csv").open() as f:
         for row in csv.DictReader(f):
             draw = int(row["sample"])
             require(
-                draw not in scores and int(row["seed"]) == SEED,
+                draw not in scores and int(row["seed"]) == seed,
                 f"Duplicate draw or wrong seed on {name}",
             )
             score = float(row["ranking_score"])
             require(math.isfinite(score), "Non-finite ranking score")
             scores[draw] = score
-    require(set(scores) == set(range(N)), f"Expected draws 0 to 4 on {name}")
+    require(
+        set(scores) == set(range(samples)),
+        f"Expected draws 0 to {samples - 1} on {name}",
+    )
     rows = []
-    for rank, draw in enumerate(sorted(range(N), key=lambda i: -scores[i])):
+    for rank, draw in enumerate(sorted(range(samples), key=lambda i: -scores[i])):
         stem = f"fold_sample{draw}"
         summary = json.loads((base / f"{stem}_summary_confidences.json").read_bytes())
         # Old ports round the summary. The CSV is the native ranking authority.
@@ -87,22 +95,56 @@ def read_native(work: Path, name: str) -> list[Prediction]:
     return rows
 
 
-def read_batch(work: Path, jobs: list[Row]) -> dict[str, list[Prediction]]:
+def native_jobs(
+    jobs: list[Row], campaign: Campaign | None, alignment: str
+) -> list[predict.Job]:
+    if not campaign:
+        require(not alignment, "Unrequested alignment")
+        return predict.jobs(json.dumps(jobs).encode(), [SEED])
+    (case,) = predict.jobs(json.dumps(jobs).encode(), [campaign.seed])
+    require(
+        case.name == campaign.target and len(case.sequences) == 1,
+        "Wrong campaign input",
+    )
+    campaign.check_alignment(alignment)
+    return [predict.Job(case.name, case.sequences, case.seed, alignment)]
+
+
+def read_batch(
+    work: Path,
+    jobs: list[Row],
+    *,
+    campaign: Campaign | None = None,
+    alignment: str = "",
+) -> dict[str, list[Prediction]]:
     """Require the exact requested inputs and draw seeds, including on replay."""
-    cases = predict.jobs(json.dumps(jobs).encode(), [SEED])
+    cases = native_jobs(jobs, campaign, alignment)
+    samples = campaign.samples if campaign else N
+    return read_prepared(work, cases, samples)
+
+
+def read_prepared(
+    work: Path, cases: list[predict.Job], samples: int = N
+) -> dict[str, list[Prediction]]:
+    require(
+        cases and len({case.name for case in cases}) == len(cases),
+        "Missing or duplicate native jobs",
+    )
     expected = []
     for case in cases:
         relative = case.directory()
         actual = json.loads((work / relative / "input.json").read_bytes())
         require(actual == case.af3(), f"Wrong input for {case.name}")
         expected.append(
-            f"{relative}/fold.cif --job={relative}/input.json --seed={SEED}"
+            f"{relative}/fold.cif --job={relative}/input.json --seed={case.seed}"
         )
     require(
         (work / "batch.txt").read_text().splitlines() == expected,
         "Unexpected batch or seed",
     )
-    return {case.name: read_native(work, case.name) for case in cases}
+    return {
+        case.name: read_native(work, case.name, samples, case.seed) for case in cases
+    }
 
 
 def run_native(
@@ -112,25 +154,51 @@ def run_native(
     work: Path,
     lock: Path | None,
     pauses: list[Path],
+    *,
+    campaign: Campaign | None = None,
+    alignment: str = "",
 ) -> tuple[dict[str, list[Prediction]], Row]:
+    cases = native_jobs(jobs, campaign, alignment)
+    return run_jobs(cases, binary, weights, work, lock, pauses, campaign=campaign)
+
+
+def run_jobs(
+    cases: list[predict.Job],
+    binary: Path,
+    weights: Path,
+    work: Path,
+    lock: Path | None,
+    pauses: list[Path],
+    *,
+    campaign: Campaign | None = None,
+) -> tuple[dict[str, list[Prediction]], Row]:
+    require(
+        cases and len({case.name for case in cases}) == len(cases),
+        "Missing or duplicate native jobs",
+    )
     exe = binary.resolve(strict=True)
     binary_digest = sha(exe)
     model = weights.resolve(strict=True)
     require((model / "nucleo1.bin.zst").is_file(), "Expected converted Nucleo weights")
-    cases = predict.jobs(json.dumps(jobs).encode(), [SEED])
+    require(
+        (model / "distilled2.json").exists() == (campaign is not None),
+        "Wrong weights for this evaluation profile",
+    )
     predict.prepare(work, cases)
-    args = [
-        str(exe),
-        "--model=nucleo1",
-        f"--weights={model}",
-        "--defaults",
-        "--f32",
-        "--recycles=9",
-        "--steps=200",
-        f"--samples={N}",
-        "--batch=batch.txt",
-    ]
-    timeout = 300 * len(jobs)
+    flags = (
+        campaign.native_flags()
+        if campaign
+        else [
+            "--defaults",
+            "--f32",
+            "--recycles=9",
+            "--steps=200",
+            f"--samples={N}",
+            "--batch=batch.txt",
+        ]
+    )
+    args = [str(exe), "--model=nucleo1", f"--weights={model}", *flags]
+    timeout = 300 * len(cases)
     guard_data = None
     if lock is not None:
         import fcntl
@@ -139,10 +207,10 @@ def run_native(
         import bench
 
         # Use the same lock, pause files and live process checks as the Dell tests.
-        flags = [p.resolve() for p in pauses]
+        pause_paths = [p.resolve() for p in pauses]
         with lock.open("a") as f:
             fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            guard = bench.Guard(flags)
+            guard = bench.Guard(pause_paths)
             try:
                 here = Path.cwd()
                 try:
@@ -166,7 +234,7 @@ def run_native(
                 stderr=subprocess.STDOUT,
             )
             seconds = time.monotonic() - start
-    outputs = read_batch(work, jobs)
+    outputs = read_prepared(work, cases, campaign.samples if campaign else N)
     require(sha(exe) == binary_digest, "The binary changed during evaluation")
     log = (work / "log").read_text()
     return outputs, dict(
@@ -176,7 +244,7 @@ def run_native(
         process_s=round(seconds, 4),
         guard=guard_data,
         sampler_confirmations=log.count(
-            f"nucleo1: release RNA conformers, first seed {SEED}\n"
+            f"nucleo1: release RNA conformers, first seed {campaign.seed if campaign else SEED}\n"
         ),
         log_sha256=sha(work / "log"),
     )

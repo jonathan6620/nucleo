@@ -1,0 +1,90 @@
+--- a/featurise/templates.h
++++ b/featurise/templates.h
+@@ -211,4 +211,5 @@
+   std::string name, altLoc, resName, chain, labelChain, entity, number, key;
+   double labelSeq, x, y, z, occupancy;
++  double authSeq;  // Nucleo's integer residue map excludes the insertion code.
+ };
+ inline std::vector<CifAtom> parseCifAtoms(const std::string& text) {
+@@ -218,4 +219,6 @@
+   static const std::regex TOKEN(R"('[^']*'|"[^"]*"|\S+)");
+   size_t i = 0;
++  bool haveFirst = false;
++  std::string firstModel;
+   while (i < lines.size()) {
+     if (trimWs(lines[i]) != "loop_") { ++i; continue; }
+@@ -235,6 +238,4 @@
+       col[c] = k;
+     }
+-    bool haveFirst = false;
+-    std::string firstModel;
+     for (; j < lines.size(); ++j) {
+       std::string line = trimWs(lines[j]);
+@@ -247,9 +248,10 @@
+       auto pick = [&](const std::string& key, const std::string& fallback) { auto it = col.find(key); return it == col.end() ? fallback : row[it->second]; };
+       std::string model = pick("pdbx_PDB_model_num", "1");
++      if (model == "." || model == "?") model = "1";
+       if (!haveFirst) { firstModel = model; haveFirst = true; }
+-      if (model != firstModel) break;
++      if (model != firstModel) continue;
+       CifAtom a;
+       std::string iCode = pick("pdbx_PDB_ins_code", ""), altLoc = pick("label_alt_id", "");
+-      a.hetero = pick("group_PDB", "ATOM") == "HETATM";
++      a.hetero = upper(pick("group_PDB", "ATOM")) != "ATOM";
+       a.name = pick("auth_atom_id", pick("label_atom_id", ""));
+       a.altLoc = altLoc == "." || altLoc == "?" ? "" : altLoc;
+@@ -262,4 +264,5 @@
+       if (iCode == "." || iCode == "?") iCode.clear();
+       a.number = auth + iCode;
++      a.authSeq = jsParseInt(auth);
+       a.labelSeq = jsParseInt(label);
+       // A label position is local to its label chain. Without it, keep the full author id
+--- a/featurise/nucleo_cond.h
++++ b/featurise/nucleo_cond.h
+@@ -34,4 +34,5 @@
+ #include <string>
+ #include <vector>
++#include "af3_extras.h"
+ #include "ccd.h"
+ #include "constraints.h"
+@@ -178,5 +179,12 @@
+ // the batch's contactMap and contactMapMask, and a line saying what they hold; neither, and "", when nothing is known
+ inline std::string nucleoContactMap(Batch& b, const NucleoInput& in, const std::vector<std::string>* chainIds = nullptr) {
+-  ConstraintTokens t = constraintTokens(b.tokens, b.dense, b.asymId, b.residueIndex, b.refMask, b.refAtomNameChars, b.chains, b.chainKinds);
++  const ConstraintTokens t = constraintTokens(b);
++  auto namesAtom = [&](int i, const ResolvedEnd& end) {
++    if (!end.hasAtom || end.atom.empty()) return true;
++    if (end.asym >= t.polymerChains) return t.ligandAtom[i] == end.atom;
++    for (int slot = 0; slot < b.dense; ++slot)
++      if (b.refMask[(size_t)i * b.dense + slot] && atomNameAt(b, i, slot) == end.atom) return true;
++    return false;
++  };
+   const int n = t.tokens;
+   const size_t N = (size_t)n;
+@@ -208,5 +216,5 @@
+       int picked = -1;      // (the LAST token of the residue: a modified one's is its last atom)
+       for (int i = 0; i < n; ++i)
+-        if (t.asym[i] == end.asym && t.residue[i] == end.residue && (!end.hasAtom || end.atom.empty() || t.names[i].count(end.atom))) picked = i;
++        if (t.asym[i] == end.asym && t.residue[i] == end.residue && namesAtom(i, end)) picked = i;
+       if (picked < 0) throw std::runtime_error(where + " " + which + " " + describeEnd(end) + " names no token of the input");
+       return picked;
+@@ -307,9 +315,9 @@
+       if (a.hetero) continue;
+       if (!isRnaTemplateResidue(a.resName)) continue;
+-      if (!std::isfinite(a.x) || !std::isfinite(a.y) || !std::isfinite(a.z) || !std::isfinite(a.resSeq)
+-          || a.resSeq < -2147483648.0 || a.resSeq > 2147483647.0) continue;
++      if (!std::isfinite(a.x) || !std::isfinite(a.y) || !std::isfinite(a.z) || !std::isfinite(a.authSeq)
++          || a.authSeq < -2147483648.0 || a.authSeq > 2147483647.0) continue;
+       kept.push_back(&a);
+     }
+-    auto residueKey = [](const CifAtom& a) { return a.chain + ":" + std::to_string((long long)a.resSeq) + a.iCode; };
++    auto residueKey = [](const CifAtom& a) { return a.chain + ":" + a.key; };
+     std::vector<AltAtom> alts;
+     alts.reserve(kept.size());
+@@ -318,5 +326,5 @@
+     for (auto* a : kept) {
+       if (auto k = keep.find(residueKey(*a)); !a->altLoc.empty() && (k == keep.end() || k->second != a->altLoc)) continue;
+-      record(a->chain, (long long)a->resSeq, a->name, {a->x, a->y, a->z});
++      record(a->chain, (long long)a->authSeq, a->name, {a->x, a->y, a->z});
+     }
+     return out;

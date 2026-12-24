@@ -69,6 +69,16 @@ parser.add_argument("samples", type=int)
 parser.add_argument("precision", choices=("fp32", "bf16"))
 parser.add_argument("--ordered", action="store_true")
 parser.add_argument(
+    "--conditioning",
+    action="store_true",
+    help="Use the pinned post-CASP conditioning cases. Point --inputs to casp17/.",
+)
+parser.add_argument(
+    "--distilled2",
+    type=Path,
+    help="Distilled-2.pt for a campaign replay. Set --inputs to the casp17 folder.",
+)
+parser.add_argument(
     "--chunk-size",
     type=int,
     choices=(64, 128, 256),
@@ -112,8 +122,35 @@ assert gate.digest(source / "sources.sha256") == source_digest
 for line in (source / "sources.sha256").read_text().splitlines():
     digest, filename = line.split()
     assert gate.digest(source / filename) == digest, filename
-checkpoint = base / "release_data/checkpoints/nucleo_post_casp.pt"
-assert gate.digest(checkpoint) == gate.CHECKPOINT_SHA
+campaign = None
+alignment = None
+conditioned = {}
+if opt.conditioning:
+    assert opt.source_v104 and not opt.distilled2 and not ordered
+    assert opt.chunk_size is None and opt.allocator_mib is None
+    assert precision == "fp32" and samples == 5 and seeds == [101]
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "casp17/conditioning"))
+    from cases import panel
+
+    conditioned = panel(opt.inputs)
+    assert all(name in conditioned for name in targets)
+if opt.distilled2:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "casp17"))
+    from campaigns import CAMPAIGNS, DISTILLED2
+
+    checkpoint = opt.distilled2.resolve()
+    checkpoint_sha = DISTILLED2
+    assert checkpoint.name == "Distilled-2.pt"
+    assert opt.source_v104 and not ordered and opt.chunk_size is None
+    assert len(targets) == 1
+    campaign = CAMPAIGNS[targets[0]]
+    campaign.verify_record(opt.inputs)
+    alignment = campaign.msa(opt.inputs)
+    assert seeds == [campaign.seed] and samples == campaign.samples
+else:
+    checkpoint = base / "release_data/checkpoints/nucleo_post_casp.pt"
+    checkpoint_sha = gate.CHECKPOINT_SHA
+assert gate.digest(checkpoint) == checkpoint_sha
 if opt.allocator_mib is not None:
     total = torch.cuda.get_device_properties(0).total_memory
     fraction = opt.allocator_mib * 2**20 / total
@@ -122,10 +159,21 @@ if opt.allocator_mib is not None:
     torch.cuda.set_per_process_memory_fraction(fraction, 0)
 out.mkdir()
 inputs = out / "inputs.json"
-paths = {name: opt.inputs / name / "input.json" for name in targets}
+paths = {
+    name: campaign.input(opt.inputs) if campaign else opt.inputs / name / "input.json"
+    for name in targets
+}
 data = []
 lengths: dict[str, int] = {}
+sources: dict[str, str] = {}
 for name, p in paths.items():
+    if conditioned:
+        recipe = conditioned[name]
+        data.append(recipe.original())
+        lengths[name] = len(recipe.seq)
+        sources[name] = recipe.identity()
+        continue
+    sources[name] = gate.digest(p)
     (job,) = json.loads(p.read_bytes())
     assert job["name"] == name and set(job) == {"sequences", "name"}
     assert len(job["sequences"]) in (1, 2)
@@ -136,12 +184,14 @@ for name, p in paths.items():
         assert rna["count"] == 1 and set(rna) == {"sequence", "count"}
         assert rna["sequence"] and not set(rna["sequence"]) - set("ACGU")
         lengths[name] += len(rna["sequence"])
+    if alignment:
+        job["sequences"][0]["rnaSequence"]["unpairedMsaPath"] = str(alignment.resolve())
     data.append(job)
 gate.save(inputs, data)
 argv = [
     "predict_rna.py",
     "--model_name",
-    "nucleo_post_casp",
+    checkpoint.stem,
     "--load_checkpoint_dir",
     str(checkpoint.parent),
     "--input_json_path",
@@ -157,6 +207,38 @@ argv = [
     "--sample_diffusion.N_sample",
     str(samples),
 ]
+if conditioned:
+    argv += [
+        "--data.template.enable_3D",
+        "True",
+        "--use_msa",
+        "True",
+        "--num_workers",
+        "0",
+        "--ranking.top_n",
+        "0",
+        "--postprocess.recipe",
+        "none",
+    ]
+if campaign:
+    # The July fleet passed its own model ID and used four passes. The
+    # published checkpoint now pins ten, so explicitly restore the recipe.
+    argv += [
+        "--model.N_cycle",
+        "4",
+        "--override_ckpt_config",
+        "true",
+        "--use_msa",
+        str(bool(alignment)),
+        "--data.template.enable_3D",
+        "False",
+        "--num_workers",
+        "0",
+        "--ranking.top_n",
+        "0",
+        "--postprocess.recipe",
+        "none",
+    ]
 if opt.chunk_size is not None:
     argv += ["--infer_setting.chunk_size", str(opt.chunk_size)]
 if precision == "fp32":
@@ -176,16 +258,19 @@ common = dict(
     ordered=ordered,
     runner=gate.digest(Path(release.__file__)),
     probe=gate.digest(Path(__file__)),
-    checkpoint_sha256=gate.CHECKPOINT_SHA,
-    sources={name: gate.digest(p) for name, p in paths.items()},
+    checkpoint_sha256=checkpoint_sha,
+    sources=sources,
     cudnn_tf32=torch.backends.cudnn.allow_tf32,
     samples=samples,
     dtype=precision,
-    cmd=argv,
+    cmd=list(argv),
     torch=str(torch.__version__),
     allocator_mib=opt.allocator_mib,
     chunk_size=opt.chunk_size,
 )
+if campaign:
+    common["campaign"] = campaign.name
+    common["msa_sha256"] = gate.digest(alignment) if alignment else None
 seen: dict[tuple[int, str], dict[str, Any]] = {}
 guard = gate.DeviceGuard()
 predict = release.NucleoInferenceRunner.predict
@@ -202,6 +287,44 @@ def capture(runner: Any, data: Any) -> Any:
         assert runner.configs.infer_setting.chunk_size == opt.chunk_size
         assert runner.configs.infer_setting.sample_diffusion_chunk_size == 5
     assert runner.configs.dtype == precision and not runner.configs.inference_dropout
+    features = {}
+    if conditioned:
+        cfg = runner.configs
+        assert cfg.model.N_cycle == 10 and cfg.sample_diffusion.N_step == 200
+        assert (
+            cfg.sample_diffusion.N_sample
+            == cfg.infer_setting.sample_diffusion_chunk_size
+            == 5
+        )
+        assert cfg.sorted_by_ranking_score and cfg.use_msa
+        assert (
+            cfg.data.template.enable_3D
+            and cfg.model.template_embedder.empty_returns_zero
+        )
+        assert cfg.model.contact_map_module.enable
+        for key in (
+            "contact_map",
+            "contact_map_mask",
+            "template_coords",
+            "template_coords_mask",
+        ):
+            value = data["input_feature_dict"].get(key)
+            if value is not None:
+                features[key] = value.detach().cpu().float().numpy().copy()
+    if campaign:
+        cfg = runner.configs
+        assert cfg.model.N_cycle == 4 and cfg.sample_diffusion.N_step == 200
+        assert (
+            cfg.sample_diffusion.N_sample == campaign.samples
+            and cfg.infer_setting.sample_diffusion_chunk_size == 5
+        )
+        assert cfg.sorted_by_ranking_score and cfg.use_msa == bool(alignment)
+        assert not cfg.model.template_embedder.empty_returns_zero
+        assert not cfg.model.contact_map_module.enable
+        assert not any(
+            getattr(cfg.data.template, f"enable_{k}", False)
+            for k in ("1D", "2D", "3D", "contact", "atom_template")
+        )
     assert torch.initial_seed() == seed and torch.cuda.initial_seed() == seed
     if precision == "fp32":
         assert not torch.backends.cudnn.allow_tf32
@@ -244,6 +367,11 @@ def capture(runner: Any, data: Any) -> Any:
         peak_allocated_bytes=torch.cuda.max_memory_allocated(),
         peak_reserved_bytes=torch.cuda.max_memory_reserved(),
     )
+    if conditioned:
+        with (path / "features.npz").open("xb") as f:
+            np.savez(f, **features)
+        seen[seed, name]["features"] = gate.digest(path / "features.npz")
+        seen[seed, name]["msa_rows"] = int(data["N_msa"])
     print("checked", seed, name, samples, precision, flush=True)
     return result
 

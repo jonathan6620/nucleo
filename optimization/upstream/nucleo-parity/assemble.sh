@@ -19,7 +19,7 @@ mkdir -p "$dest/cpp"
 git -C "$cpp" archive "$pin" | tar -xf - -C "$dest/cpp"
 cd "$dest"
 patch -s -p1 -F 0 < "$here/af3.patch"
-for file in "$here"/native/af3/{prepare_nucleo.py,nucleo_layout.json,test_prepare_nucleo.py,test_nucleo_draw.cu,test_nucleo_rng.cpp,test_nucleo_jobs.py,src/nucleo*}; do
+for file in "$here"/native/af3/{prepare_nucleo.py,nucleo_layout.json,nucleo_conditioning.json,test_prepare_nucleo.py,test_nucleo_draw.cu,test_nucleo_rng.cpp,test_nucleo_jobs.py,src/nucleo*}; do
   relative=${file#"$here/native/"}
   test ! -e "$relative"
   cp "$file" "$relative"

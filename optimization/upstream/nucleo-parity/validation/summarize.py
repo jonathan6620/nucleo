@@ -58,11 +58,16 @@ def stats(rows: list[Row]) -> dict[str, Any]:
 
 
 def limits(summary: dict[str, Any]) -> dict[str, bool]:
-    c = summary["max_abs_confidence_delta"]
     return dict(
         tm=summary["min_tm"] >= 0.9999,
         c1p=summary["max_c1p_rmsd"] <= 0.05,
         ranks=summary["matched_ranks"] == summary["pairs"],
+        **confidence_limits(summary["max_abs_confidence_delta"]),
+    )
+
+
+def confidence_limits(c: dict[str, float]) -> dict[str, bool]:
+    return dict(
         clash=c["has_clash"] == 0,
         rank_score=c["ranking_score"] <= 0.0001,
         plddt=c["plddt"] <= 0.05,

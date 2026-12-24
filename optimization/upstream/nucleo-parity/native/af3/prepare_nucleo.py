@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert the pinned post-CASP release to nucleo1.bin.zst (stdlib and zstd)."""
+"""Convert a pinned Nucleo release to nucleo1.bin.zst (stdlib and zstd)."""
 
 from __future__ import annotations
 
@@ -18,6 +18,39 @@ from typing import Any, BinaryIO
 CHECKPOINT = "88a1d8ff7ba7e40632434067745e6cd0446fb154c6deaeb09895a99870d57d51"
 LAYOUT = "49f2e225135c30355885ace8cd705bb41d0fc19d9c6b134b703b57394a1d9f60"
 RAW = "3e71169b93b6e6ee83ccc17e898c1897abfe37928a2f0c118c3af537ac69e0e1"
+CONDITION_LAYOUT = "a3eb29eed5f01f1bfda757709dae7d4632c9db82f4e4a5b11f71a83744861ee2"
+CONDITION_RAW = "7d4ee2817bdc3a8c1a5d27584fabc50c913d2e9b124a8e7398d0a7e3433b0fbe"
+DISTILLED2 = "9fc38e1383b57a2589cfbfedbc76c14db54307cee744f56bcc6fe7cb4ca079d1"
+DISTILLED2_RAW = "7d382c7ca5a04000bfae64bfa75ae325028ba566356f98ff8ab1d53eed9563be"
+
+# Matching tensor names and shapes in the two pinned archives gives four
+# contiguous regions of *used* storage. Missing contact weights and changed
+# atom-template projections are outside all four. Offsets are 32-bit words.
+DISTILLED2_REGIONS = (
+    (187728, 1231999, 9456),
+    (1299232, 1317023, 8944),
+    (20224192, 173262735, 12597936),
+    (173263216, 400005231, 12597904),
+)
+
+
+def distilled2_plan(plan: Any) -> Any:
+    """Move a whole record, preserving its interleave, padding and strides."""
+    starts = plan
+    span = 0
+    while not isinstance(starts, list):
+        span += (starts["count"] - 1) * starts["stride"]
+        starts = starts["starts"]
+    for first, last, shift in DISTILLED2_REGIONS:
+        if first <= min(starts) and max(starts) + span <= last:
+
+            def moved(node: Any) -> Any:
+                if isinstance(node, list):
+                    return [offset - shift for offset in node]
+                return {**node, "starts": moved(node["starts"])}
+
+            return moved(plan)
+    raise ValueError("Record crosses an unverified Distilled-2 storage boundary")
 
 
 def offsets(plan: Any) -> Iterator[int]:
@@ -71,15 +104,41 @@ def record(
     out.write(data)
 
 
-def convert(checkpoint: Path, output: Path) -> None:
-    if output.exists():
-        raise FileExistsError(f"Choose a new directory for the weights: {output}")
+def layouts(conditioning: bool) -> list[list[Any]]:
     layout = Path(__file__).with_name("nucleo_layout.json").read_bytes()
     if hashlib.sha256(layout).hexdigest() != LAYOUT:
         raise ValueError("Unrecognized Nucleo conversion layout")
-    records = json.loads(layout)
+    records: list[list[Any]] = json.loads(layout)
     if len(records) != 361:
         raise ValueError("Incomplete Nucleo layout")
+    if conditioning:
+        extra = Path(__file__).with_name("nucleo_conditioning.json").read_bytes()
+        if hashlib.sha256(extra).hexdigest() != CONDITION_LAYOUT:
+            raise ValueError("Unrecognized conditioning layout")
+        records.extend(json.loads(extra))
+        records.sort(key=lambda r: (r[0], r[1]))
+        if len(records) != 484 or len({(r[0], r[1]) for r in records}) != 484:
+            raise ValueError("Incomplete or duplicated conditioning records")
+    return records
+
+
+def convert(
+    checkpoint: Path,
+    output: Path,
+    *,
+    distilled2_no_templates: bool = False,
+    conditioning: bool = False,
+) -> None:
+    if distilled2_no_templates and conditioning:
+        raise ValueError("Conditioning requires the post-CASP checkpoint")
+    if output.exists():
+        raise FileExistsError(f"Choose a new directory for the weights: {output}")
+    records = layouts(conditioning)
+    source, expected, name = (
+        (DISTILLED2, DISTILLED2_RAW, "Distilled-2.pt")
+        if distilled2_no_templates
+        else (CHECKPOINT, CONDITION_RAW if conditioning else RAW, "nucleo_post_casp.pt")
+    )
     output.parent.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as directory:
         raw = Path(directory) / "nucleo1.bin"
@@ -87,12 +146,8 @@ def convert(checkpoint: Path, output: Path) -> None:
             checkpoint.open("rb") as f,
             mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as data,
         ):
-            if hashlib.sha256(data).hexdigest() != CHECKPOINT:
-                raise ValueError(
-                    "Expected the released nucleo_post_casp.pt (SHA-256 "
-                    + CHECKPOINT
-                    + ")"
-                )
+            if hashlib.sha256(data).hexdigest() != source:
+                raise ValueError(f"Expected the released {name} (SHA-256 {source})")
             # The verified archive stores each tensor uncompressed. Treat it
             # only as bytes, without deserializing the embedded Python pickle.
             with (
@@ -108,6 +163,8 @@ def convert(checkpoint: Path, output: Path) -> None:
                     b"nucleo1".ljust(64, b"\0"),
                 )
                 for scope, name, shape, pad, plan in records:
+                    if distilled2_no_templates:
+                        plan = distilled2_plan(plan)
                     record(
                         out,
                         scope,
@@ -117,7 +174,7 @@ def convert(checkpoint: Path, output: Path) -> None:
                         tensor(src, math.prod(shape), pad, plan),
                     )
         with raw.open("rb") as stream:
-            if hashlib.file_digest(stream, "sha256").hexdigest() != RAW:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != expected:
                 raise ValueError(
                     "The converted model differs from the verified reference"
                 )
@@ -127,14 +184,45 @@ def convert(checkpoint: Path, output: Path) -> None:
         )
         subprocess.run(["zstd", "-qt", str(blob)], check=True)
         output.mkdir()
+        if distilled2_no_templates:
+            with blob.open("rb") as stream:
+                compressed = hashlib.file_digest(stream, "sha256").hexdigest()
+            (output / "distilled2.json").write_text(
+                json.dumps(
+                    dict(
+                        checkpoint_sha256=source,
+                        raw_sha256=expected,
+                        compressed_sha256=compressed,
+                        templates=False,
+                    ),
+                    sort_keys=True,
+                )
+                + "\n"
+            )
         blob.rename(output / blob.name)
-    print(f"Verified {len(records)} records, SHA-256 {RAW} (uncompressed)")
+    print(f"Verified {len(records)} records, SHA-256 {expected} (uncompressed)")
     print(output / blob.name)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("checkpoint", type=Path, help="Released nucleo_post_casp.pt")
+    parser.add_argument("checkpoint", type=Path, help="Released .pt checkpoint")
+    profile = parser.add_mutually_exclusive_group()
+    profile.add_argument(
+        "--conditioning",
+        action="store_true",
+        help="Include post-CASP RNA template and contact weights for feat/nucleo1-conditioning",
+    )
+    profile.add_argument(
+        "--distilled2-no-templates",
+        action="store_true",
+        help="Only Distilled-2.pt, with all template switches disabled during inference",
+    )
     parser.add_argument("output", type=Path, help="Fresh --weights directory")
     args = parser.parse_args()
-    convert(args.checkpoint, args.output)
+    convert(
+        args.checkpoint,
+        args.output,
+        distilled2_no_templates=args.distilled2_no_templates,
+        conditioning=args.conditioning,
+    )

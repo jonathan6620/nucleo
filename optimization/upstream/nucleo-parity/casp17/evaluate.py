@@ -118,12 +118,20 @@ def oracle_draws(folder: Path, targets: tuple[str, ...]) -> dict[str, list[Predi
 
 
 def compare_original(
-    target: str, candidates: list[Prediction], original: list[Prediction]
+    target: str,
+    candidates: list[Prediction],
+    original: list[Prediction],
+    samples: int = N,
+    *,
+    length: int | None = None,
 ) -> Row:
+    require(len(candidates) == len(original) == samples, "Wrong sample count")
     rows = []
     for draw, ref in enumerate(original):
         (pred,) = (p for p in candidates if p.draw == draw)
-        pair = geometry(pred.path, ref.path, TARGETS[target])
+        pair = geometry(
+            pred.path, ref.path, TARGETS[target] if length is None else length
+        )
         delta = {
             k: abs(float(pred.confidence[k]) - float(ref.confidence[k]))
             for k in CONFIDENCE
@@ -138,7 +146,7 @@ def compare_original(
                 abs_delta=delta,
             )
         )
-    summary = summarize_draws(rows)
+    summary = summarize_draws(rows, samples)
     checks = limits(summary)
     return dict(passed=all(checks.values()), checks=checks, summary=summary, rows=rows)
 

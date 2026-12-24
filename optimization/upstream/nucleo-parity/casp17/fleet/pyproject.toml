@@ -1,0 +1,14 @@
+[project]
+name = "nucleo-casp17-relax"
+version = "0.1.0"
+description = "CPU-only replay of two CASP17 server models' OpenMM finalization"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "gemmi==0.7.5",
+    "numpy==2.3.5",
+    "openmm==8.5.1",
+    "scipy==1.16.1",
+]
+
+[tool.uv]
+package = false

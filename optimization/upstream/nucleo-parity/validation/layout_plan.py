@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import io
 import json
 import math
@@ -15,6 +16,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "colabfold-cuda-47"))
 from prepare_weights import CHECKPOINT, CONVERTER, ReleaseReader, digest  # noqa: E402
+
+CONDITION_CONVERTER = "8254382384a8e7d183ff71bd0ca4e4eec3a26a506b047171d5db89c0dc685096"
 
 
 def partition(tag: np.ndarray[Any, Any], lanes: int) -> tuple[int, int]:
@@ -88,7 +91,9 @@ class CopyOffsets(ReleaseReader):
         return np.arange(offset // 4, offset // 4 + size, dtype="<u4").tobytes()
 
 
-def build(release: Path, converter: Path, dest: Path) -> None:
+def build(
+    release: Path, converter: Path, dest: Path, conditioning: bool = False
+) -> None:
     with release.open("rb") as f:
         if digest(f) != CHECKPOINT:
             raise ValueError("Expected the pinned Nucleo checkpoint")
@@ -97,7 +102,7 @@ def build(release: Path, converter: Path, dest: Path) -> None:
             model = CopyOffsets(z).load()
     mod: dict[str, Any] = {"__name__": "verified_converter", "__file__": str(converter)}
     raw = converter.read_bytes()
-    if digest(io.BytesIO(raw)) != CONVERTER:
+    if digest(io.BytesIO(raw)) != (CONDITION_CONVERTER if conditioning else CONVERTER):
         raise ValueError("converter")
     exec(compile(raw, str(converter), "exec"), mod)
     records, stats = mod["convert_state_dict"](
@@ -107,7 +112,7 @@ def build(release: Path, converter: Path, dest: Path) -> None:
         stats["mapped_checkpoint_tensors"],
         stats["unaccounted_tensors"],
         len(records),
-    ) == (4083, 0, 361)
+    ) == ((4446, 0, 484) if conditioning else (4083, 0, 361))
     plan = []
     for scope, key, value in sorted(records, key=lambda t: t[:2]):
         a = np.ascontiguousarray(value).view("<u4").reshape(-1)
@@ -125,6 +130,15 @@ def build(release: Path, converter: Path, dest: Path) -> None:
             print("Problem", scope, key, value.shape, a.min(), a.max(), flush=True)
             raise
         plan.append([scope, key, list(value.shape), int(value.size - a.size), layout])
+    if conditioning:
+        path = Path(__file__).resolve().parents[1] / "native/af3/nucleo_layout.json"
+        base = json.loads(path.read_bytes())
+        keys = {(r[0], r[1]) for r in base}
+        if len(keys) != 361 or [r for r in plan if (r[0], r[1]) in keys] != base:
+            raise ValueError("The conditioning converter changes the base layout")
+        plan = [r for r in plan if (r[0], r[1]) not in keys]
+        if len({(r[0], r[1]) for r in plan}) != 123:
+            raise ValueError("Unexpected conditioning records")
     with dest.open("x") as out:
         out.write(
             "[\n"
@@ -137,4 +151,14 @@ def build(release: Path, converter: Path, dest: Path) -> None:
 if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("Run with Python assertions enabled")
-    build(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("release", type=Path)
+    parser.add_argument("converter", type=Path)
+    parser.add_argument("dest", type=Path)
+    parser.add_argument(
+        "--conditioning",
+        action="store_true",
+        help="Verify all base records and export only the new contact and template offsets",
+    )
+    args = parser.parse_args()
+    build(args.release, args.converter, args.dest, args.conditioning)

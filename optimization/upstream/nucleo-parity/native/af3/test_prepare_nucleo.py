@@ -23,6 +23,51 @@ spec.loader.exec_module(prep)
 
 
 class PlanTest(unittest.TestCase):
+    def test_conditioning_only_adds_the_two_extra_modules(self) -> None:
+        old = prep.layouts(False)
+        current = prep.layouts(True)
+        self.assertEqual(len(old), 361)
+        self.assertEqual(len(current), 484)
+        self.assertEqual(current, sorted(current, key=lambda row: row[:2]))
+        old_names = {tuple(r[:2]) for r in old}
+        self.assertEqual(old, [r for r in current if tuple(r[:2]) in old_names])
+        extra = [r for r in current if tuple(r[:2]) not in old_names]
+        self.assertEqual(sum("/contact_map_module/" in r[0] for r in extra), 65)
+        self.assertEqual(sum("/rna_template_embedding/" in r[0] for r in extra), 58)
+        self.assertEqual(sum(math.prod(r[2]) for r in extra), 18858624)
+
+    def test_no_conditioned_distilled2(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaisesRegex(ValueError, "post-CASP"):
+                prep.convert(
+                    Path(folder) / "wrong.pt",
+                    Path(folder) / "unused",
+                    conditioning=True,
+                    distilled2_no_templates=True,
+                )
+
+    def test_distilled2_uses_only_known_regions(self) -> None:
+        src = json.loads((HERE / "nucleo_layout.json").read_bytes())
+        counts = {9456: 44, 8944: 1, 12597936: 147, 12597904: 169}
+        for _, _, _, _, layout in src:
+            moved = prep.distilled2_plan(layout)
+            a, b = layout, moved
+            while isinstance(a, dict):
+                for key in ("stride", "count", "lanes"):
+                    self.assertEqual(a[key], b[key])
+                a, b = a["starts"], b["starts"]
+            delta = a[0] - b[0]
+            self.assertEqual([v - delta for v in a], b)
+            counts[delta] -= 1
+        self.assertEqual(set(counts.values()), {0})
+        for bad in (
+            [0],
+            [187728, 1299232],
+            dict(count=2, lanes=1, stride=1, starts=[1231999]),
+        ):
+            with self.assertRaisesRegex(ValueError, "boundary"):
+                prep.distilled2_plan(bad)
+
     def test_layout(self) -> None:
         raw = (HERE / "nucleo_layout.json").read_bytes()
         self.assertEqual(hashlib.sha256(raw).hexdigest(), prep.LAYOUT)
@@ -86,6 +131,8 @@ class PlanTest(unittest.TestCase):
             checkpoint.write_bytes(b"not the Nucleo release")
             with self.assertRaisesRegex(ValueError, "SHA-256"):
                 prep.convert(checkpoint, out)
+            with self.assertRaisesRegex(ValueError, "Distilled-2"):
+                prep.convert(checkpoint, out, distilled2_no_templates=True)
             self.assertFalse(out.exists())
             out.mkdir()
             with self.assertRaises(FileExistsError):

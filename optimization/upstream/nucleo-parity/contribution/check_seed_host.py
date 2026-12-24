@@ -30,10 +30,13 @@ def translation_unit(driver: str) -> str:
         "if (jobSeed && !jobSeeds) seedsArg.clear();",
         "if (!affinityChain.empty() && family",
     )
+    # Current main checks for duplicate seeds immediately after building
+    # the list. This test extracts only the seed selection code.
+    duplicate = "if (uint64_t dup = 0; findDuplicateSeed(seedList, dup))"
     resolve = between(
         driver,
         'seed = !seedGiven && M.has("job.seed")',
-        "if (embeddingsOnly && seedList.size()",
+        duplicate if duplicate in driver else "if (embeddingsOnly && seedList.size()",
     )
     return (
         r"""

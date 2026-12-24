@@ -133,9 +133,9 @@ def load_panel(
     return jobs, submissions
 
 
-def summarize_draws(rows: list[Row]) -> Row:
+def summarize_draws(rows: list[Row], samples: int = N) -> Row:
     """The draw-matched gate must use every original and candidate rank once."""
-    expected = list(range(N))
+    expected = list(range(samples))
     require(
         [r["draw"] for r in rows] == expected
         and sorted(r["rank"] for r in rows) == expected
