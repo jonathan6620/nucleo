@@ -258,6 +258,58 @@ references to the old eight-argument `constraintTokens`, `t.names`,
 `mainstock` on the Dell. Reproduce the resolved version with `main`
 or `main-parity`, both of which apply the compatibility patch.
 
+### CUDA update at f9e9868
+
+The four-argument commands above retain `0460617`. To build the
+[24 December update](https://github.com/sokrypton/colabfold-cuda/commit/f9e9868a6c211ab871e7e7f7dc689b147d0b81bf)
+with its [C++ pin](https://github.com/sokrypton/colabfold-cpp/commit/f31cac8f150515801a4e392961ef977f48f5b66d),
+use the same clones with the PR and conditioning revisions fetched above.
+The optional last argument works for `main` and `main-parity`. These
+commands use the sampler variant on a dedicated Linux GPU.
+
+```bash
+cd "$work"
+git -C cuda fetch --depth=1 https://github.com/sokrypton/colabfold-cuda.git f9e9868a6c211ab871e7e7f7dc689b147d0b81bf
+git -C cpp fetch --depth=1 https://github.com/sokrypton/colabfold-cpp.git f31cac8f150515801a4e392961ef977f48f5b66d
+bash "$cx/assemble.sh" cuda cpp "$work/tippar" main-parity f9e9868
+(cd tippar && bash build-local.sh af3)
+(cd tippar/cpp/featurise && python3 -B nucleo1_test.py && python3 -B nucleo_cond_test.py)
+python3 -BIS "$cx/check_alignment.py" "$work/tippar"
+runs="$work/tip-eval"
+mkdir "$runs"
+check_conditioning_run matched --binary "$work/tippar/cf-af3" --weights "$work/expanded"
+check_conditioning_run replay --replay "$runs/matched/native" --featurise "$work/tippar/cpp/featurise/featurise"
+```
+
+The first integration attempt stopped at the PR 24 alignment hunk in
+`featurise/af3_export.h`. The assembly script now keeps the upstream
+`readAlignment` call where the PR moves query validation. On the older
+`main-parity` binary the saved paired search changed `batch.pairedRows`
+and `batch.profile` with Windows line endings. The new build reproduced
+all 65 fields on both test fixtures. This is a CPU test with no weights.
+
+The Dell run on 24 December used `tippar/cf-af3` in the same study
+directory as the earlier build. The 39 upstream Nucleo tests and the
+seed, batch, chunking and explicit sampler checks passed. The 85.652 s
+live run and 4.738 s CPU replay agreed on all target metrics. Comparing
+the `matched` sample hashes under `tip-eval` and `integrated01` gave
+195/195 identical files. Both runs retained the single R2452T failure.
+The original measurement files still describe their original binaries.
+
+| Local file under the Dell study directory | SHA-256 |
+|---|---|
+| `tippar/cf-af3` | `b1c27d83d1d4683f98528efdb168a84167eee9a594d422af65119521997b2366` |
+| `tippar/cpp/featurise/featurise` | `9555fefb2214cfe19e888f9e1c378c68e5913a7935e89ef7b755407a2c85d10e` |
+| `tip-eval/matched/report.json` | `c30037dce2f1415e8c90a25b099c224e1d529405f7b9e5b0c47d6d34ff54a384` |
+| `tip-eval/replay/report.json` | `ac11dbc3ff71657be3e894667e4bfd647212ee1d07b1f0b5845102f2f61c0238` |
+
+To verify the updated Dell run on CPU, use this command. Exit 1 is
+expected for the recorded TM failure.
+
+```bash
+ssh dell-xps 'cd ~/code/colabfold-cuda-nucleo-20261223/parity/condition-976bfe4-20261224 && bash check.sh --replay tip-eval/matched/native --featurise tippar/cpp/featurise/featurise'
+```
+
 ## Dell records
 
 On dell-xps the study directory is

@@ -60,6 +60,14 @@ implements a useful predictor. These comparisons measure reproducibility.
 
 ## Preview on CUDA main
 
+**Update for [f9e9868](https://github.com/sokrypton/colabfold-cuda/commit/f9e9868a6c211ab871e7e7f7dc689b147d0b81bf).**
+The [updated integration](COMMANDS.md#cuda-update-at-f9e9868) preserves
+the C++ alignment reader's Windows line-ending support during the PR 24
+merge. On the Dell, the new sampler build reproduced all 195 per-draw
+files from the earlier integration below. All 65 ranks matched and the
+official TM check still failed on R2452T draw 3. Use `main-parity f9e9868`
+to reproduce this version. The original commands remain pinned to 0460617.
+
 We also tested a local integration of
 [CUDA main at 0460617](https://github.com/sokrypton/colabfold-cuda/commit/0460617579ea4c7fcfaf7436e9c177478e65cbea)
 and its [C++ submodule at fee27fe](https://github.com/sokrypton/colabfold-cpp/commit/fee27fea282a88159f9dcc08751a2a0431b7764d),

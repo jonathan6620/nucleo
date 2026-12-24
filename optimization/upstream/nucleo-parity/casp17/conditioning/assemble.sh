@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Export the pinned branch or integrate it with the two PRs on CUDA main.
 set -euo pipefail
-if [[ $# != 4 ]] || [[ ! $4 =~ ^(stock|parity|main|main-parity)$ ]]; then
-  echo "usage: bash assemble.sh CUDA_CLONE CPP_CLONE NEW_DIRECTORY stock|parity|main|main-parity" >&2
+if (( $# < 4 || $# > 5 )) || [[ ! $4 =~ ^(stock|parity|main|main-parity)$ ]] ||
+   [[ $# = 5 && ( $4 != main* || ! $5 =~ ^(0460617|f9e9868)$ ) ]]; then
+  echo "usage: bash assemble.sh CUDA_CLONE CPP_CLONE NEW_DIRECTORY stock|parity|main|main-parity [0460617|f9e9868]" >&2
   exit 2
 fi
 cuda=$(cd "$1" && pwd)
@@ -16,8 +17,17 @@ commit=$condition
 pin=$features
 trunk=7cddcb313392594bc6686f2dfaa3f1b5d6640446e26ba070ee46d7b7570a8cf2
 if [[ $4 = main* ]]; then
-  commit=0460617579ea4c7fcfaf7436e9c177478e65cbea
-  pin=fee27fea282a88159f9dcc08751a2a0431b7764d
+  # Preserve the four-argument build used for the original measurements.
+  case ${5:-0460617} in
+    0460617)
+      commit=0460617579ea4c7fcfaf7436e9c177478e65cbea
+      pin=fee27fea282a88159f9dcc08751a2a0431b7764d
+      reader=readFile ;;
+    f9e9868)
+      commit=f9e9868a6c211ab871e7e7f7dc689b147d0b81bf
+      pin=f31cac8f150515801a4e392961ef977f48f5b66d
+      reader=readAlignment ;;
+  esac
   cuda_pr=35b3a5955aec056e04c5740c1f5dd07aaaf0997f
   cpp_pr=9b1a7b05baa8e2419dfb9888db8b627d9eb264e9
   cpp_base=8ac497b135794fb0b860f2336f30fd1f2cbb3a20
@@ -36,12 +46,19 @@ if [[ $4 = main* ]]; then
   # Keep CUDA main's C++ pin and apply both sets of code changes to it.
   git -C "$cuda" diff "$cuda_pr^" "$cuda_pr" -- af3/src | git apply -
   git -C "$cuda" diff "$condition^" "$condition" -- af3/src | git apply -
-  git -C "$cpp" diff "$cpp_base" "$cpp_pr" | git apply --directory=cpp -
+  # PR 24 moves query validation. Keep the pinned C++ alignment reader
+  # in the one unchanged context line of that hunk (CRLF support in f31cac8).
+  git -C "$cpp" diff "$cpp_base" "$cpp_pr" \
+    | sed "/^ .*list\.push_back(readFile(trimWs(path)));$/s/readFile(/$reader(/" \
+    | git apply --directory=cpp -
   git -C "$cpp" diff "$features^" "$features" -- featurise \
     | git apply --directory=cpp --exclude=cpp/featurise/templates.h -
   # Use the newer atom lookup, preserve stripQuotes and separate auth
   # numbers from insertion codes in the Nucleo template reader.
   git apply --directory=cpp "$here/main-templates.patch"
+  if [[ $reader = readAlignment ]]; then
+    printf '%s  %s\n' cd92ec6f88a6187be38e301c6c14fed3c8a807a0d7056423bc6d49f3a7acd4f3 cpp/featurise/af3_export.h | sha256sum -c -
+  fi
   printf '%s  %s\n' bd0421e3dbfbdf179192b60657d79893a6c0fd14b1763a99d61d9c44c2f08edd cpp/featurise/templates.h \
     942b4ffbe2288953d9e1ec946adfd8644f348bcac7ed34a7fbe642e3bcb43ee1 cpp/featurise/nucleo_cond.h | sha256sum -c -
   if [[ $4 = main-parity ]]; then
