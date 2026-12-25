@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 # Create a clean source tree from pinned git objects. Both clones stay untouched.
 set -euo pipefail
+review_tools=no
+if [[ ${1:-} = --pr47-tools ]]; then
+  review_tools=yes
+  shift
+fi
 if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then
-  echo "usage: bash assemble.sh CUDA_CLONE NEW_DIRECTORY [CPP_CLONE]" >&2
+  echo "usage: bash assemble.sh [--pr47-tools] CUDA_CLONE NEW_DIRECTORY [CPP_CLONE]" >&2
   exit 2
 fi
 here=$(cd "$(dirname "$0")" && pwd)
@@ -19,7 +24,15 @@ mkdir -p "$dest/cpp"
 git -C "$cpp" archive "$pin" | tar -xf - -C "$dest/cpp"
 cd "$dest"
 patch -s -p1 -F 0 < "$here/af3.patch"
-for file in "$here"/native/af3/{prepare_nucleo.py,nucleo_layout.json,nucleo_conditioning.json,test_prepare_nucleo.py,test_nucleo_draw.cu,test_nucleo_rng.cpp,test_nucleo_jobs.py,src/nucleo*}; do
+files=("$here"/native/af3/{nucleo_layout.json,test_nucleo_draw.cu,test_nucleo_rng.cpp,test_nucleo_jobs.py,src/nucleo*})
+if [[ $review_tools = yes ]]; then
+  # The historical manifest predates the conditioning and fleet converters.
+  git -C "$cuda" archive c036ae5904f48a0ba602f37ad349c9c541ec10ea -- \
+    af3/prepare_nucleo.py af3/test_prepare_nucleo.py | tar -xf -
+else
+  files+=("$here"/native/af3/{prepare_nucleo.py,nucleo_conditioning.json,test_prepare_nucleo.py})
+fi
+for file in "${files[@]}"; do
   relative=${file#"$here/native/"}
   test ! -e "$relative"
   cp "$file" "$relative"

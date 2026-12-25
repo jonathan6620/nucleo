@@ -1,0 +1,1622 @@
+{
+  "R2350A1": {
+    "name": "R2350TS488_1",
+    "seed": 303,
+    "msa_sha256": "0f8b82dcc3da92835268628051657677b0296d8c87e14448ebf1b57007c090f1",
+    "template_sha256": null,
+    "checkpoint_sha256": "3d004b62af192e8bb168b0dc8c01da62e87c983b316ade516a8f5292382282ff",
+    "archived_sha256": "29010726552fbd0f36433986d531da61ac0538ead781cec25f1e75cd24fbf4af",
+    "rows": [
+      {
+        "draw": 0,
+        "rank": 2,
+        "confidence": {
+          "ranking_score": 0.13301555812358856,
+          "ptm": 0.6650777459144592,
+          "ptm_rna": 0.7220954895019531,
+          "iptm": 0.0,
+          "plddt": 84.06977844238281,
+          "has_clash": 0.0
+        },
+        "tm": 0.98625,
+        "c1p": 1.158291
+      },
+      {
+        "draw": 1,
+        "rank": 4,
+        "confidence": {
+          "ranking_score": 0.13300016522407532,
+          "ptm": 0.6650007963180542,
+          "ptm_rna": 0.7220300436019897,
+          "iptm": 0.0,
+          "plddt": 83.99871063232422,
+          "has_clash": 0.0
+        },
+        "tm": 0.98462,
+        "c1p": 1.230711
+      },
+      {
+        "draw": 2,
+        "rank": 3,
+        "confidence": {
+          "ranking_score": 0.13301481306552887,
+          "ptm": 0.6650740504264832,
+          "ptm_rna": 0.7221001982688904,
+          "iptm": 0.0,
+          "plddt": 84.09847259521484,
+          "has_clash": 0.0
+        },
+        "tm": 0.99248,
+        "c1p": 0.831592
+      },
+      {
+        "draw": 3,
+        "rank": 0,
+        "confidence": {
+          "ranking_score": 0.13303004205226898,
+          "ptm": 0.6651502251625061,
+          "ptm_rna": 0.7221671938896179,
+          "iptm": 0.0,
+          "plddt": 83.94806671142578,
+          "has_clash": 0.0
+        },
+        "tm": 0.99155,
+        "c1p": 0.89026
+      },
+      {
+        "draw": 4,
+        "rank": 1,
+        "confidence": {
+          "ranking_score": 0.13302241265773773,
+          "ptm": 0.6651120185852051,
+          "ptm_rna": 0.7221307754516602,
+          "iptm": 0.0,
+          "plddt": 84.14129638671875,
+          "has_clash": 0.0
+        },
+        "tm": 0.99488,
+        "c1p": 0.679022
+      }
+    ]
+  },
+  "R2350A4": {
+    "name": "R2350TS488_4",
+    "seed": 303,
+    "msa_sha256": "0f8b82dcc3da92835268628051657677b0296d8c87e14448ebf1b57007c090f1",
+    "template_sha256": "8e122a5c200698e628a94845401d668da518b1ea5e3cdc2a4e767643fd4b2c31",
+    "checkpoint_sha256": "fcc26b4af64a6d83a989504ba1653d92f4dc6614e12d4904ece4b1cccf3ac19c",
+    "archived_sha256": "78e8742d814e10f8a415d8ee4c406bb78f23bdec447f685c90c3e442e1322f32",
+    "rows": [
+      {
+        "draw": 0,
+        "rank": 1,
+        "confidence": {
+          "ranking_score": 0.1683819442987442,
+          "ptm": 0.8419097065925598,
+          "ptm_rna": 0.885068416595459,
+          "iptm": 0.0,
+          "plddt": 81.50941467285156,
+          "has_clash": 0.0
+        },
+        "tm": 0.99176,
+        "c1p": 0.913797
+      },
+      {
+        "draw": 1,
+        "rank": 3,
+        "confidence": {
+          "ranking_score": 0.1683231145143509,
+          "ptm": 0.8416155576705933,
+          "ptm_rna": 0.8848589658737183,
+          "iptm": 0.0,
+          "plddt": 81.81532287597656,
+          "has_clash": 0.0
+        },
+        "tm": 0.9855,
+        "c1p": 1.435324
+      },
+      {
+        "draw": 2,
+        "rank": 4,
+        "confidence": {
+          "ranking_score": 0.16821162402629852,
+          "ptm": 0.841058075428009,
+          "ptm_rna": 0.8844219446182251,
+          "iptm": 0.0,
+          "plddt": 81.60100555419922,
+          "has_clash": 0.0
+        },
+        "tm": 0.99139,
+        "c1p": 0.916169
+      },
+      {
+        "draw": 3,
+        "rank": 2,
+        "confidence": {
+          "ranking_score": 0.1683645248413086,
+          "ptm": 0.841822624206543,
+          "ptm_rna": 0.8850011229515076,
+          "iptm": 0.0,
+          "plddt": 81.4925765991211,
+          "has_clash": 0.0
+        },
+        "tm": 0.99163,
+        "c1p": 0.908985
+      },
+      {
+        "draw": 4,
+        "rank": 0,
+        "confidence": {
+          "ranking_score": 0.16838499903678894,
+          "ptm": 0.8419249653816223,
+          "ptm_rna": 0.8850886821746826,
+          "iptm": 0.0,
+          "plddt": 81.56356048583984,
+          "has_clash": 0.0
+        },
+        "tm": 0.98816,
+        "c1p": 1.110937
+      }
+    ]
+  },
+  "R2350Off": {
+    "name": "R2350TS859_5",
+    "seed": 202,
+    "msa_sha256": null,
+    "template_sha256": "8e122a5c200698e628a94845401d668da518b1ea5e3cdc2a4e767643fd4b2c31",
+    "checkpoint_sha256": "fcc26b4af64a6d83a989504ba1653d92f4dc6614e12d4904ece4b1cccf3ac19c",
+    "archived_sha256": "f2f7add0993c15ded18b5e0fb7008c860a6077cc3f540da646215eea52aad1ee",
+    "rows": [
+      {
+        "draw": 0,
+        "rank": 3,
+        "confidence": {
+          "ranking_score": 0.16647076606750488,
+          "ptm": 0.8323538303375244,
+          "ptm_rna": 0.877742350101471,
+          "iptm": 0.0,
+          "plddt": 76.47378540039062,
+          "has_clash": 0.0
+        },
+        "tm": 0.98037,
+        "c1p": 1.741551
+      },
+      {
+        "draw": 1,
+        "rank": 2,
+        "confidence": {
+          "ranking_score": 0.16657575964927673,
+          "ptm": 0.8328787684440613,
+          "ptm_rna": 0.8781700730323792,
+          "iptm": 0.0,
+          "plddt": 76.53858184814453,
+          "has_clash": 0.0
+        },
+        "tm": 0.97874,
+        "c1p": 1.869346
+      },
+      {
+        "draw": 2,
+        "rank": 0,
+        "confidence": {
+          "ranking_score": 0.1667010635137558,
+          "ptm": 0.8335052728652954,
+          "ptm_rna": 0.8786497712135315,
+          "iptm": 0.0,
+          "plddt": 76.64664459228516,
+          "has_clash": 0.0
+        },
+        "tm": 0.98093,
+        "c1p": 1.806696
+      },
+      {
+        "draw": 3,
+        "rank": 4,
+        "confidence": {
+          "ranking_score": 0.166449174284935,
+          "ptm": 0.8322458863258362,
+          "ptm_rna": 0.8776377439498901,
+          "iptm": 0.0,
+          "plddt": 76.47403717041016,
+          "has_clash": 0.0
+        },
+        "tm": 0.98461,
+        "c1p": 1.71746
+      },
+      {
+        "draw": 4,
+        "rank": 1,
+        "confidence": {
+          "ranking_score": 0.16658025979995728,
+          "ptm": 0.8329012989997864,
+          "ptm_rna": 0.878173828125,
+          "iptm": 0.0,
+          "plddt": 76.567626953125,
+          "has_clash": 0.0
+        },
+        "tm": 0.9789,
+        "c1p": 1.809737
+      }
+    ]
+  },
+  "R2351A1": {
+    "name": "R2351TS488_1",
+    "seed": 202,
+    "msa_sha256": "a5970686ff907f99552cec855d811e729a0f70fb0124b97f32039908f6452bbb",
+    "template_sha256": null,
+    "checkpoint_sha256": "3d004b62af192e8bb168b0dc8c01da62e87c983b316ade516a8f5292382282ff",
+    "archived_sha256": "a59386756c18df77954ffe45d2de931c80254ec6e26f4a74de6738923df22930",
+    "rows": [
+      {
+        "draw": 0,
+        "rank": 3,
+        "confidence": {
+          "ranking_score": 0.13305889070034027,
+          "ptm": 0.6652944684028625,
+          "ptm_rna": 0.722320020198822,
+          "iptm": 0.0,
+          "plddt": 84.30032348632812,
+          "has_clash": 0.0
+        },
+        "tm": 0.9936,
+        "c1p": 0.764809
+      },
+      {
+        "draw": 1,
+        "rank": 1,
+        "confidence": {
+          "ranking_score": 0.13307426869869232,
+          "ptm": 0.665371298789978,
+          "ptm_rna": 0.7223905324935913,
+          "iptm": 0.0,
+          "plddt": 84.31111145019531,
+          "has_clash": 0.0
+        },
+        "tm": 0.99624,
+        "c1p": 0.594237
+      },
+      {
+        "draw": 2,
+        "rank": 4,
+        "confidence": {
+          "ranking_score": 0.13305789232254028,
+          "ptm": 0.6652894616127014,
+          "ptm_rna": 0.7223150730133057,
+          "iptm": 0.0,
+          "plddt": 84.41356658935547,
+          "has_clash": 0.0
+        },
+        "tm": 0.9958,
+        "c1p": 0.612864
+      },
+      {
+        "draw": 3,
+        "rank": 2,
+        "confidence": {
+          "ranking_score": 0.13306477665901184,
+          "ptm": 0.6653238534927368,
+          "ptm_rna": 0.7223494052886963,
+          "iptm": 0.0,
+          "plddt": 84.31149291992188,
+          "has_clash": 0.0
+        },
+        "tm": 0.99477,
+        "c1p": 0.696534
+      },
+      {
+        "draw": 4,
+        "rank": 0,
+        "confidence": {
+          "ranking_score": 0.133083313703537,
+          "ptm": 0.6654165387153625,
+          "ptm_rna": 0.7224388718605042,
+          "iptm": 0.0,
+          "plddt": 84.32351684570312,
+          "has_clash": 0.0
+        },
+        "tm": 0.99633,
+        "c1p": 0.569817
+      }
+    ]
+  },
+  "R2351A4": {
+    "name": "R2351TS488_4",
+    "seed": 202,
+    "msa_sha256": "a5970686ff907f99552cec855d811e729a0f70fb0124b97f32039908f6452bbb",
+    "template_sha256": "f94f13d49ee327fd05e29a21de07c4fbc93fe9f7f89c66402ac45827f6da5b9c",
+    "checkpoint_sha256": "fcc26b4af64a6d83a989504ba1653d92f4dc6614e12d4904ece4b1cccf3ac19c",
+    "archived_sha256": "bc4983106e34f2c6fbd16aaadcee724e46c3d64805fec8873e3270db8f872f68",
+    "rows": [
+      {
+        "draw": 0,
+        "rank": 0,
+        "confidence": {
+          "ranking_score": 0.16824346780776978,
+          "ptm": 0.8412173390388489,
+          "ptm_rna": 0.8846087455749512,
+          "iptm": 0.0,
+          "plddt": 81.92235565185547,
+          "has_clash": 0.0
+        },
+        "tm": 0.9876,
+        "c1p": 1.425853
+      },
+      {
+        "draw": 1,
+        "rank": 2,
+        "confidence": {
+          "ranking_score": 0.16807445883750916,
+          "ptm": 0.8403722643852234,
+          "ptm_rna": 0.8839361071586609,
+          "iptm": 0.0,
+          "plddt": 81.65264892578125,
+          "has_clash": 0.0
+        },
+        "tm": 0.98625,
+        "c1p": 1.635477
+      },
+      {
+        "draw": 2,
+        "rank": 1,
+        "confidence": {
+          "ranking_score": 0.16811558604240417,
+          "ptm": 0.8405779004096985,
+          "ptm_rna": 0.8841041326522827,
+          "iptm": 0.0,
+          "plddt": 81.81797790527344,
+          "has_clash": 0.0
+        },
+        "tm": 0.98877,
+        "c1p": 1.381819
+      },
+      {
+        "draw": 3,
+        "rank": 4,
+        "confidence": {
+          "ranking_score": 0.16801585257053375,
+          "ptm": 0.8400792479515076,
+          "ptm_rna": 0.883717954158783,
+          "iptm": 0.0,
+          "plddt": 81.8299331665039,
+          "has_clash": 0.0
+        },
+        "tm": 0.98618,
+        "c1p": 1.486931
+      },
+      {
+        "draw": 4,
+        "rank": 3,
+        "confidence": {
+          "ranking_score": 0.1680295318365097,
+          "ptm": 0.8401476144790649,
+          "ptm_rna": 0.8837794661521912,
+          "iptm": 0.0,
+          "plddt": 81.81034088134766,
+          "has_clash": 0.0
+        },
+        "tm": 0.9863,
+        "c1p": 1.554335
+      }
+    ]
+  },
+  "R2351Off": {
+    "name": "R2351TS859_5",
+    "seed": 101,
+    "msa_sha256": null,
+    "template_sha256": "f94f13d49ee327fd05e29a21de07c4fbc93fe9f7f89c66402ac45827f6da5b9c",
+    "checkpoint_sha256": "fcc26b4af64a6d83a989504ba1653d92f4dc6614e12d4904ece4b1cccf3ac19c",
+    "archived_sha256": "2c814ec58e13599968b1300a249c9ac6cec652d8f9873e978bfde07b0bcb04a5",
+    "rows": [
+      {
+        "draw": 0,
+        "rank": 3,
+        "confidence": {
+          "ranking_score": 0.16655322909355164,
+          "ptm": 0.8327661156654358,
+          "ptm_rna": 0.8780616521835327,
+          "iptm": 0.0,
+          "plddt": 77.17843627929688,
+          "has_clash": 0.0
+        },
+        "tm": 0.98794,
+        "c1p": 1.46445
+      },
+      {
+        "draw": 1,
+        "rank": 1,
+        "confidence": {
+          "ranking_score": 0.1665586233139038,
+          "ptm": 0.832793116569519,
+          "ptm_rna": 0.8780832886695862,
+          "iptm": 0.0,
+          "plddt": 77.15221405029297,
+          "has_clash": 0.0
+        },
+        "tm": 0.98181,
+        "c1p": 1.716574
+      },
+      {
+        "draw": 2,
+        "rank": 2,
+        "confidence": {
+          "ranking_score": 0.1665535718202591,
+          "ptm": 0.8327678442001343,
+          "ptm_rna": 0.878045380115509,
+          "iptm": 0.0,
+          "plddt": 77.02234649658203,
+          "has_clash": 0.0
+        },
+        "tm": 0.9829,
+        "c1p": 1.790384
+      },
+      {
+        "draw": 3,
+        "rank": 0,
+        "confidence": {
+          "ranking_score": 0.16660740971565247,
+          "ptm": 0.8330370187759399,
+          "ptm_rna": 0.8782663941383362,
+          "iptm": 0.0,
+          "plddt": 77.11577606201172,
+          "has_clash": 0.0
+        },
+        "tm": 0.98197,
+        "c1p": 1.869058
+      },
+      {
+        "draw": 4,
+        "rank": 4,
+        "confidence": {
+          "ranking_score": 0.166543111205101,
+          "ptm": 0.8327155113220215,
+          "ptm_rna": 0.8779892325401306,
+          "iptm": 0.0,
+          "plddt": 77.09442138671875,
+          "has_clash": 0.0
+        },
+        "tm": 0.9852,
+        "c1p": 1.632011
+      }
+    ]
+  },
+  "R2352A1": {
+    "name": "R2352TS488_1",
+    "seed": 202,
+    "msa_sha256": "b62905f8faa6fda07a66190d3cf13ca8ee0503dc47a0a2dc49469b997847caae",
+    "template_sha256": null,
+    "checkpoint_sha256": "3d004b62af192e8bb168b0dc8c01da62e87c983b316ade516a8f5292382282ff",
+    "archived_sha256": "c6aa4bb9054abd3f9ba5d84dbd988f8f1cfae6674cb0f14721a1288c8850606b",
+    "rows": [
+      {
+        "draw": 0,
+        "rank": 1,
+        "confidence": {
+          "ranking_score": 0.1330382525920868,
+          "ptm": 0.6651912331581116,
+          "ptm_rna": 0.7222065925598145,
+          "iptm": 0.0,
+          "plddt": 83.7431869506836,
+          "has_clash": 0.0
+        },
+        "tm": 0.99398,
+        "c1p": 0.74238
+      },
+      {
+        "draw": 1,
+        "rank": 4,
+        "confidence": {
+          "ranking_score": 0.13303329050540924,
+          "ptm": 0.665166437625885,
+          "ptm_rna": 0.7221838235855103,
+          "iptm": 0.0,
+          "plddt": 83.81216430664062,
+          "has_clash": 0.0
+        },
+        "tm": 0.99731,
+        "c1p": 0.487438
+      },
+      {
+        "draw": 2,
+        "rank": 2,
+        "confidence": {
+          "ranking_score": 0.13303616642951965,
+          "ptm": 0.6651808023452759,
+          "ptm_rna": 0.7221930623054504,
+          "iptm": 0.0,
+          "plddt": 83.66338348388672,
+          "has_clash": 0.0
+        },
+        "tm": 0.99625,
+        "c1p": 0.579766
+      },
+      {
+        "draw": 3,
+        "rank": 3,
+        "confidence": {
+          "ranking_score": 0.13303521275520325,
+          "ptm": 0.6651760339736938,
+          "ptm_rna": 0.7221929430961609,
+          "iptm": 0.0,
+          "plddt": 83.83993530273438,
+          "has_clash": 0.0
+        },
+        "tm": 0.99416,
+        "c1p": 0.737767
+      },
+      {
+        "draw": 4,
+        "rank": 0,
+        "confidence": {
+          "ranking_score": 0.1330510824918747,
+          "ptm": 0.6652554273605347,
+          "ptm_rna": 0.722266674041748,
+          "iptm": 0.0,
+          "plddt": 83.71234893798828,
+          "has_clash": 0.0
+        },
+        "tm": 0.99612,
+        "c1p": 0.587225
+      }
+    ]
+  },
+  "R2352A4": {
+    "name": "R2352TS488_4",
+    "seed": 101,
+    "msa_sha256": "b62905f8faa6fda07a66190d3cf13ca8ee0503dc47a0a2dc49469b997847caae",
+    "template_sha256": "0b203a4a400dd0162f47edccda69db1f135eccff63935eaa51634ca310b2bb24",
+    "checkpoint_sha256": "fcc26b4af64a6d83a989504ba1653d92f4dc6614e12d4904ece4b1cccf3ac19c",
+    "archived_sha256": "37e69d8293910fd2beb2583a4b1b1e40202f908bf0ff28268dd9d3002f84a7c1",
+    "rows": [
+      {
+        "draw": 0,
+        "rank": 2,
+        "confidence": {
+          "ranking_score": 0.16839857399463654,
+          "ptm": 0.8419928550720215,
+          "ptm_rna": 0.885200560092926,
+          "iptm": 0.0,
+          "plddt": 81.99076843261719,
+          "has_clash": 0.0
+        },
+        "tm": 0.9943,
+        "c1p": 0.767546
+      },
+      {
+        "draw": 1,
+        "rank": 4,
+        "confidence": {
+          "ranking_score": 0.16836313903331757,
+          "ptm": 0.841815710067749,
+          "ptm_rna": 0.8850577473640442,
+          "iptm": 0.0,
+          "plddt": 82.0501480102539,
+          "has_clash": 0.0
+        },
+        "tm": 0.99417,
+        "c1p": 0.722876
+      },
+      {
+        "draw": 2,
+        "rank": 1,
+        "confidence": {
+          "ranking_score": 0.16851715743541718,
+          "ptm": 0.8425858020782471,
+          "ptm_rna": 0.8856742978096008,
+          "iptm": 0.0,
+          "plddt": 82.17879486083984,
+          "has_clash": 0.0
+        },
+        "tm": 0.98863,
+        "c1p": 1.326683
+      },
+      {
+        "draw": 3,
+        "rank": 3,
+        "confidence": {
+          "ranking_score": 0.1683693379163742,
+          "ptm": 0.8418467044830322,
+          "ptm_rna": 0.8850558996200562,
+          "iptm": 0.0,
+          "plddt": 81.97637939453125,
+          "has_clash": 0.0
+        },
+        "tm": 0.99251,
+        "c1p": 0.825266
+      },
+      {
+        "draw": 4,
+        "rank": 0,
+        "confidence": {
+          "ranking_score": 0.16855177283287048,
+          "ptm": 0.84275883436203,
+          "ptm_rna": 0.8858171701431274,
+          "iptm": 0.0,
+          "plddt": 82.23262023925781,
+          "has_clash": 0.0
+        },
+        "tm": 0.98396,
+        "c1p": 1.61291
+      }
+    ]
+  },
+  "R2352Off": {
+    "name": "R2352TS859_5",
+    "seed": 303,
+    "msa_sha256": null,
+    "template_sha256": null,
+    "checkpoint_sha256": "3d004b62af192e8bb168b0dc8c01da62e87c983b316ade516a8f5292382282ff",
+    "archived_sha256": "7a351e330d3258e6eefdd5b482f906e443d87158aaa124f42a1ba9c1b7e0b690",
+    "rows": [
+      {
+        "draw": 0,
+        "rank": 0,
+        "confidence": {
+          "ranking_score": 0.12837260961532593,
+          "ptm": 0.6418630480766296,
+          "ptm_rna": 0.7009170055389404,
+          "iptm": 0.0,
+          "plddt": 84.40692901611328,
+          "has_clash": 0.0
+        },
+        "tm": 0.9867,
+        "c1p": 1.106906
+      },
+      {
+        "draw": 1,
+        "rank": 1,
+        "confidence": {
+          "ranking_score": 0.1283649057149887,
+          "ptm": 0.6418245434761047,
+          "ptm_rna": 0.7008893489837646,
+          "iptm": 0.0,
+          "plddt": 84.34607696533203,
+          "has_clash": 0.0
+        },
+        "tm": 0.98704,
+        "c1p": 1.087322
+      },
+      {
+        "draw": 2,
+        "rank": 4,
+        "confidence": {
+          "ranking_score": 0.12829944491386414,
+          "ptm": 0.6414971947669983,
+          "ptm_rna": 0.7005753517150879,
+          "iptm": 0.0,
+          "plddt": 84.35880279541016,
+          "has_clash": 0.0
+        },
+        "tm": 0.98785,
+        "c1p": 1.05625
+      },
+      {
+        "draw": 3,
+        "rank": 2,
+        "confidence": {
+          "ranking_score": 0.12833403050899506,
+          "ptm": 0.6416701078414917,
+          "ptm_rna": 0.7007433772087097,
+          "iptm": 0.0,
+          "plddt": 84.33321380615234,
+          "has_clash": 0.0
+        },
+        "tm": 0.98674,
+        "c1p": 1.107678
+      },
+      {
+        "draw": 4,
+        "rank": 3,
+        "confidence": {
+          "ranking_score": 0.1283213496208191,
+          "ptm": 0.6416067481040955,
+          "ptm_rna": 0.7006881237030029,
+          "iptm": 0.0,
+          "plddt": 84.31929016113281,
+          "has_clash": 0.0
+        },
+        "tm": 0.98773,
+        "c1p": 1.058917
+      }
+    ]
+  },
+  "R2353A1": {
+    "name": "R2353TS488_1",
+    "seed": 202,
+    "msa_sha256": "390c9a48333cd5bbfada61b91b76b7ac7a3e93dcb7a655c43bd04fb34e9533c4",
+    "template_sha256": null,
+    "checkpoint_sha256": "3d004b62af192e8bb168b0dc8c01da62e87c983b316ade516a8f5292382282ff",
+    "archived_sha256": "fde93b306482a7e8fdd880cf5796962c14c714ff7d41c2c235dcef1ae894b059",
+    "rows": [
+      {
+        "draw": 0,
+        "rank": 4,
+        "confidence": {
+          "ranking_score": 0.1325952112674713,
+          "ptm": 0.6629760265350342,
+          "ptm_rna": 0.7206560373306274,
+          "iptm": 0.0,
+          "plddt": 85.8323745727539,
+          "has_clash": 0.0
+        },
+        "tm": 0.96628,
+        "c1p": 6.558174
+      },
+      {
+        "draw": 1,
+        "rank": 0,
+        "confidence": {
+          "ranking_score": 0.13286879658699036,
+          "ptm": 0.6643439531326294,
+          "ptm_rna": 0.721947968006134,
+          "iptm": 0.0,
+          "plddt": 85.49949645996094,
+          "has_clash": 0.0
+        },
+        "tm": 0.99242,
+        "c1p": 1.213212
+      },
+      {
+        "draw": 2,
+        "rank": 2,
+        "confidence": {
+          "ranking_score": 0.1326300948858261,
+          "ptm": 0.663150429725647,
+          "ptm_rna": 0.7208237648010254,
+          "iptm": 0.0,
+          "plddt": 86.21680450439453,
+          "has_clash": 0.0
+        },
+        "tm": 0.96695,
+        "c1p": 7.568015
+      },
+      {
+        "draw": 3,
+        "rank": 1,
+        "confidence": {
+          "ranking_score": 0.13284660875797272,
+          "ptm": 0.6642330288887024,
+          "ptm_rna": 0.7218468189239502,
+          "iptm": 0.0,
+          "plddt": 85.65467834472656,
+          "has_clash": 0.0
+        },
+        "tm": 0.9904,
+        "c1p": 0.96449
+      },
+      {
+        "draw": 4,
+        "rank": 3,
+        "confidence": {
+          "ranking_score": 0.1326007843017578,
+          "ptm": 0.6630039215087891,
+          "ptm_rna": 0.7206770777702332,
+          "iptm": 0.0,
+          "plddt": 85.8798828125,
+          "has_clash": 0.0
+        },
+        "tm": 0.96709,
+        "c1p": 6.380185
+      }
+    ]
+  },
+  "R2353A4": {
+    "name": "R2353TS488_4",
+    "seed": 202,
+    "msa_sha256": "390c9a48333cd5bbfada61b91b76b7ac7a3e93dcb7a655c43bd04fb34e9533c4",
+    "template_sha256": "103296c4e4c34002333c229a7ade4dc9d94d63f8e052198f407e6dbdd1e90480",
+    "checkpoint_sha256": "fcc26b4af64a6d83a989504ba1653d92f4dc6614e12d4904ece4b1cccf3ac19c",
+    "archived_sha256": "3e338ca878c43da952e7fca01867814f91f9cbb131701468bd196bef44ff50b4",
+    "rows": [
+      {
+        "draw": 0,
+        "rank": 2,
+        "confidence": {
+          "ranking_score": 0.16895060241222382,
+          "ptm": 0.8447530269622803,
+          "ptm_rna": 0.8875629901885986,
+          "iptm": 0.0,
+          "plddt": 81.51466369628906,
+          "has_clash": 0.0
+        },
+        "tm": 0.99329,
+        "c1p": 0.778984
+      },
+      {
+        "draw": 1,
+        "rank": 1,
+        "confidence": {
+          "ranking_score": 0.16901123523712158,
+          "ptm": 0.8450561761856079,
+          "ptm_rna": 0.8877881765365601,
+          "iptm": 0.0,
+          "plddt": 81.49788665771484,
+          "has_clash": 0.0
+        },
+        "tm": 0.99393,
+        "c1p": 0.740911
+      },
+      {
+        "draw": 2,
+        "rank": 4,
+        "confidence": {
+          "ranking_score": 0.16812844574451447,
+          "ptm": 0.8406422138214111,
+          "ptm_rna": 0.8841402530670166,
+          "iptm": 0.0,
+          "plddt": 80.77503204345703,
+          "has_clash": 0.0
+        },
+        "tm": 0.96494,
+        "c1p": 7.272771
+      },
+      {
+        "draw": 3,
+        "rank": 3,
+        "confidence": {
+          "ranking_score": 0.16893701255321503,
+          "ptm": 0.8446850776672363,
+          "ptm_rna": 0.8875185251235962,
+          "iptm": 0.0,
+          "plddt": 81.49873352050781,
+          "has_clash": 0.0
+        },
+        "tm": 0.99354,
+        "c1p": 0.767321
+      },
+      {
+        "draw": 4,
+        "rank": 0,
+        "confidence": {
+          "ranking_score": 0.16903631389141083,
+          "ptm": 0.8451815247535706,
+          "ptm_rna": 0.8879072070121765,
+          "iptm": 0.0,
+          "plddt": 81.4999008178711,
+          "has_clash": 0.0
+        },
+        "tm": 0.99578,
+        "c1p": 0.621429
+      }
+    ]
+  },
+  "R2353Server": {
+    "name": "R2353TS859_1",
+    "seed": 303,
+    "msa_sha256": "390c9a48333cd5bbfada61b91b76b7ac7a3e93dcb7a655c43bd04fb34e9533c4",
+    "template_sha256": null,
+    "checkpoint_sha256": "3d004b62af192e8bb168b0dc8c01da62e87c983b316ade516a8f5292382282ff",
+    "archived_sha256": "8e969328b3009c57598f6e8d17d2280f406869600d54290be7636092e778e93c",
+    "rows": [
+      {
+        "draw": 0,
+        "rank": 2,
+        "confidence": {
+          "ranking_score": 0.13287030160427094,
+          "ptm": 0.6643515229225159,
+          "ptm_rna": 0.72195965051651,
+          "iptm": 0.0,
+          "plddt": 85.05982971191406,
+          "has_clash": 0.0
+        },
+        "tm": 0.98833,
+        "c1p": 1.68525
+      },
+      {
+        "draw": 1,
+        "rank": 0,
+        "confidence": {
+          "ranking_score": 0.13287359476089478,
+          "ptm": 0.6643679738044739,
+          "ptm_rna": 0.7219698429107666,
+          "iptm": 0.0,
+          "plddt": 85.18606567382812,
+          "has_clash": 0.0
+        },
+        "tm": 0.99009,
+        "c1p": 1.528247
+      },
+      {
+        "draw": 2,
+        "rank": 3,
+        "confidence": {
+          "ranking_score": 0.1326354593038559,
+          "ptm": 0.6631773114204407,
+          "ptm_rna": 0.720850944519043,
+          "iptm": 0.0,
+          "plddt": 86.14832305908203,
+          "has_clash": 0.0
+        },
+        "tm": 0.96512,
+        "c1p": 6.883024
+      },
+      {
+        "draw": 3,
+        "rank": 1,
+        "confidence": {
+          "ranking_score": 0.1328733265399933,
+          "ptm": 0.664366602897644,
+          "ptm_rna": 0.72197425365448,
+          "iptm": 0.0,
+          "plddt": 85.39070129394531,
+          "has_clash": 0.0
+        },
+        "tm": 0.99119,
+        "c1p": 1.477561
+      },
+      {
+        "draw": 4,
+        "rank": 4,
+        "confidence": {
+          "ranking_score": 0.13261668384075165,
+          "ptm": 0.6630834341049194,
+          "ptm_rna": 0.7207567095756531,
+          "iptm": 0.0,
+          "plddt": 85.95006561279297,
+          "has_clash": 0.0
+        },
+        "tm": 0.96708,
+        "c1p": 6.431612
+      }
+    ]
+  },
+  "R2429A1": {
+    "name": "R2429TS488_4",
+    "seed": 303,
+    "msa_sha256": "302fbd11bc2dc2dc92fcaa0dced0225a7584f0d41f47f6b151b6d0f9fa4b0ebf",
+    "template_sha256": null,
+    "checkpoint_sha256": "3d004b62af192e8bb168b0dc8c01da62e87c983b316ade516a8f5292382282ff",
+    "archived_sha256": "f933ff9c5e3b0dd4ba71bf264a3ece5ddbb3819bdd62ea870c1d434fc21a6b39",
+    "rows": [
+      {
+        "draw": 0,
+        "rank": 1,
+        "confidence": {
+          "ranking_score": 0.11466455459594727,
+          "ptm": 0.5733227729797363,
+          "ptm_rna": 0.630542516708374,
+          "iptm": 0.0,
+          "plddt": 64.71498107910156,
+          "has_clash": 0.0
+        },
+        "tm": 0.84837,
+        "c1p": 7.489317
+      },
+      {
+        "draw": 1,
+        "rank": 8,
+        "confidence": {
+          "ranking_score": 0.11434578150510788,
+          "ptm": 0.5717288851737976,
+          "ptm_rna": 0.6290467381477356,
+          "iptm": 0.0,
+          "plddt": 64.32161712646484,
+          "has_clash": 0.0
+        },
+        "tm": 0.83157,
+        "c1p": 7.486343
+      },
+      {
+        "draw": 2,
+        "rank": 12,
+        "confidence": {
+          "ranking_score": 0.11403875797986984,
+          "ptm": 0.5701937675476074,
+          "ptm_rna": 0.6275506019592285,
+          "iptm": 0.0,
+          "plddt": 64.11654663085938,
+          "has_clash": 0.0
+        },
+        "tm": 0.81545,
+        "c1p": 8.961716
+      },
+      {
+        "draw": 3,
+        "rank": 10,
+        "confidence": {
+          "ranking_score": 0.11422025412321091,
+          "ptm": 0.5711012482643127,
+          "ptm_rna": 0.6283698678016663,
+          "iptm": 0.0,
+          "plddt": 64.77467346191406,
+          "has_clash": 0.0
+        },
+        "tm": 0.8093,
+        "c1p": 8.682922
+      },
+      {
+        "draw": 4,
+        "rank": 11,
+        "confidence": {
+          "ranking_score": 0.11409260332584381,
+          "ptm": 0.5704630017280579,
+          "ptm_rna": 0.6277291178703308,
+          "iptm": 0.0,
+          "plddt": 65.02880096435547,
+          "has_clash": 0.0
+        },
+        "tm": 0.81222,
+        "c1p": 10.081338
+      },
+      {
+        "draw": 5,
+        "rank": 14,
+        "confidence": {
+          "ranking_score": 0.11397259682416916,
+          "ptm": 0.569862961769104,
+          "ptm_rna": 0.6272180676460266,
+          "iptm": 0.0,
+          "plddt": 64.76774597167969,
+          "has_clash": 0.0
+        },
+        "tm": 0.8324,
+        "c1p": 10.20423
+      },
+      {
+        "draw": 6,
+        "rank": 2,
+        "confidence": {
+          "ranking_score": 0.11464539915323257,
+          "ptm": 0.5732269883155823,
+          "ptm_rna": 0.6303999423980713,
+          "iptm": 0.0,
+          "plddt": 64.16537475585938,
+          "has_clash": 0.0
+        },
+        "tm": 0.83988,
+        "c1p": 7.449841
+      },
+      {
+        "draw": 7,
+        "rank": 13,
+        "confidence": {
+          "ranking_score": 0.11398983001708984,
+          "ptm": 0.5699491500854492,
+          "ptm_rna": 0.6273005604743958,
+          "iptm": 0.0,
+          "plddt": 64.24714660644531,
+          "has_clash": 0.0
+        },
+        "tm": 0.85018,
+        "c1p": 8.263663
+      },
+      {
+        "draw": 8,
+        "rank": 6,
+        "confidence": {
+          "ranking_score": 0.11435828357934952,
+          "ptm": 0.571791410446167,
+          "ptm_rna": 0.629058301448822,
+          "iptm": 0.0,
+          "plddt": 65.05948638916016,
+          "has_clash": 0.0
+        },
+        "tm": 0.82112,
+        "c1p": 11.215834
+      },
+      {
+        "draw": 9,
+        "rank": 9,
+        "confidence": {
+          "ranking_score": 0.11434083431959152,
+          "ptm": 0.5717041492462158,
+          "ptm_rna": 0.6289815306663513,
+          "iptm": 0.0,
+          "plddt": 64.75699615478516,
+          "has_clash": 0.0
+        },
+        "tm": 0.86043,
+        "c1p": 5.95057
+      },
+      {
+        "draw": 10,
+        "rank": 7,
+        "confidence": {
+          "ranking_score": 0.11434930562973022,
+          "ptm": 0.5717465281486511,
+          "ptm_rna": 0.628990113735199,
+          "iptm": 0.0,
+          "plddt": 64.5633316040039,
+          "has_clash": 0.0
+        },
+        "tm": 0.85327,
+        "c1p": 9.6269
+      },
+      {
+        "draw": 11,
+        "rank": 3,
+        "confidence": {
+          "ranking_score": 0.11456882208585739,
+          "ptm": 0.5728440880775452,
+          "ptm_rna": 0.6300531029701233,
+          "iptm": 0.0,
+          "plddt": 64.8003158569336,
+          "has_clash": 0.0
+        },
+        "tm": 0.83378,
+        "c1p": 6.288811
+      },
+      {
+        "draw": 12,
+        "rank": 4,
+        "confidence": {
+          "ranking_score": 0.11451031267642975,
+          "ptm": 0.5725515484809875,
+          "ptm_rna": 0.6297869682312012,
+          "iptm": 0.0,
+          "plddt": 64.49710083007812,
+          "has_clash": 0.0
+        },
+        "tm": 0.85763,
+        "c1p": 8.509243
+      },
+      {
+        "draw": 13,
+        "rank": 0,
+        "confidence": {
+          "ranking_score": 0.11473702639341354,
+          "ptm": 0.5736851096153259,
+          "ptm_rna": 0.630836009979248,
+          "iptm": 0.0,
+          "plddt": 65.09843444824219,
+          "has_clash": 0.0
+        },
+        "tm": 0.82194,
+        "c1p": 9.077191
+      },
+      {
+        "draw": 14,
+        "rank": 5,
+        "confidence": {
+          "ranking_score": 0.1144174337387085,
+          "ptm": 0.5720871686935425,
+          "ptm_rna": 0.6293047070503235,
+          "iptm": 0.0,
+          "plddt": 64.86389923095703,
+          "has_clash": 0.0
+        },
+        "tm": 0.83431,
+        "c1p": 9.81064
+      }
+    ]
+  },
+  "R2429A4": {
+    "name": "R2429TS859_2",
+    "seed": 303,
+    "msa_sha256": "302fbd11bc2dc2dc92fcaa0dced0225a7584f0d41f47f6b151b6d0f9fa4b0ebf",
+    "template_sha256": "00b0992dceec871dbf115d42b7dd2e482c060c4cbb8309d611ffe80a0aafe0c2",
+    "checkpoint_sha256": "fcc26b4af64a6d83a989504ba1653d92f4dc6614e12d4904ece4b1cccf3ac19c",
+    "archived_sha256": "5d449ba202f4da1056be294f17d955fe9c56628ec4ca60ebe1a58daa9b68aa0b",
+    "rows": [
+      {
+        "draw": 0,
+        "rank": 14,
+        "confidence": {
+          "ranking_score": 0.1441708654165268,
+          "ptm": 0.7208543419837952,
+          "ptm_rna": 0.7719712853431702,
+          "iptm": 0.0,
+          "plddt": 62.31864547729492,
+          "has_clash": 0.0
+        },
+        "tm": 0.84031,
+        "c1p": 12.37604
+      },
+      {
+        "draw": 1,
+        "rank": 10,
+        "confidence": {
+          "ranking_score": 0.14590871334075928,
+          "ptm": 0.7295435667037964,
+          "ptm_rna": 0.7805590033531189,
+          "iptm": 0.0,
+          "plddt": 62.65419006347656,
+          "has_clash": 0.0
+        },
+        "tm": 0.85348,
+        "c1p": 8.800539
+      },
+      {
+        "draw": 2,
+        "rank": 1,
+        "confidence": {
+          "ranking_score": 0.1466372162103653,
+          "ptm": 0.7331860661506653,
+          "ptm_rna": 0.7831628322601318,
+          "iptm": 0.0,
+          "plddt": 64.14397430419922,
+          "has_clash": 0.0
+        },
+        "tm": 0.85079,
+        "c1p": 6.947123
+      },
+      {
+        "draw": 3,
+        "rank": 5,
+        "confidence": {
+          "ranking_score": 0.14619497954845428,
+          "ptm": 0.7309749126434326,
+          "ptm_rna": 0.7812652587890625,
+          "iptm": 0.0,
+          "plddt": 64.14315032958984,
+          "has_clash": 0.0
+        },
+        "tm": 0.83904,
+        "c1p": 7.030118
+      },
+      {
+        "draw": 4,
+        "rank": 2,
+        "confidence": {
+          "ranking_score": 0.14654609560966492,
+          "ptm": 0.7327304482460022,
+          "ptm_rna": 0.7825644016265869,
+          "iptm": 0.0,
+          "plddt": 63.34675979614258,
+          "has_clash": 0.0
+        },
+        "tm": 0.84672,
+        "c1p": 8.803418
+      },
+      {
+        "draw": 5,
+        "rank": 9,
+        "confidence": {
+          "ranking_score": 0.14591896533966064,
+          "ptm": 0.7295948266983032,
+          "ptm_rna": 0.7798179388046265,
+          "iptm": 0.0,
+          "plddt": 64.36182403564453,
+          "has_clash": 0.0
+        },
+        "tm": 0.8626,
+        "c1p": 6.123777
+      },
+      {
+        "draw": 6,
+        "rank": 3,
+        "confidence": {
+          "ranking_score": 0.14630044996738434,
+          "ptm": 0.7315022349357605,
+          "ptm_rna": 0.7817800641059875,
+          "iptm": 0.0,
+          "plddt": 64.36885833740234,
+          "has_clash": 0.0
+        },
+        "tm": 0.87567,
+        "c1p": 5.634362
+      },
+      {
+        "draw": 7,
+        "rank": 0,
+        "confidence": {
+          "ranking_score": 0.14664800465106964,
+          "ptm": 0.733240008354187,
+          "ptm_rna": 0.7832037806510925,
+          "iptm": 0.0,
+          "plddt": 63.774173736572266,
+          "has_clash": 0.0
+        },
+        "tm": 0.89461,
+        "c1p": 7.517971
+      },
+      {
+        "draw": 8,
+        "rank": 11,
+        "confidence": {
+          "ranking_score": 0.14582876861095428,
+          "ptm": 0.7291437983512878,
+          "ptm_rna": 0.7796493172645569,
+          "iptm": 0.0,
+          "plddt": 63.447021484375,
+          "has_clash": 0.0
+        },
+        "tm": 0.86816,
+        "c1p": 9.176211
+      },
+      {
+        "draw": 9,
+        "rank": 8,
+        "confidence": {
+          "ranking_score": 0.14607854187488556,
+          "ptm": 0.7303926944732666,
+          "ptm_rna": 0.7809721231460571,
+          "iptm": 0.0,
+          "plddt": 63.59780502319336,
+          "has_clash": 0.0
+        },
+        "tm": 0.86175,
+        "c1p": 7.485516
+      },
+      {
+        "draw": 10,
+        "rank": 4,
+        "confidence": {
+          "ranking_score": 0.14622433483600616,
+          "ptm": 0.7311216592788696,
+          "ptm_rna": 0.7813376188278198,
+          "iptm": 0.0,
+          "plddt": 64.02477264404297,
+          "has_clash": 0.0
+        },
+        "tm": 0.89162,
+        "c1p": 6.615909
+      },
+      {
+        "draw": 11,
+        "rank": 6,
+        "confidence": {
+          "ranking_score": 0.14619185030460358,
+          "ptm": 0.7309592366218567,
+          "ptm_rna": 0.7812028527259827,
+          "iptm": 0.0,
+          "plddt": 64.40887451171875,
+          "has_clash": 0.0
+        },
+        "tm": 0.86547,
+        "c1p": 7.148359
+      },
+      {
+        "draw": 12,
+        "rank": 13,
+        "confidence": {
+          "ranking_score": 0.14564768970012665,
+          "ptm": 0.7282384037971497,
+          "ptm_rna": 0.779214084148407,
+          "iptm": 0.0,
+          "plddt": 62.350975036621094,
+          "has_clash": 0.0
+        },
+        "tm": 0.82202,
+        "c1p": 9.828143
+      },
+      {
+        "draw": 13,
+        "rank": 7,
+        "confidence": {
+          "ranking_score": 0.14618295431137085,
+          "ptm": 0.7309147715568542,
+          "ptm_rna": 0.7811591029167175,
+          "iptm": 0.0,
+          "plddt": 64.05638885498047,
+          "has_clash": 0.0
+        },
+        "tm": 0.88996,
+        "c1p": 7.593381
+      },
+      {
+        "draw": 14,
+        "rank": 12,
+        "confidence": {
+          "ranking_score": 0.1456727385520935,
+          "ptm": 0.7283636927604675,
+          "ptm_rna": 0.7787270545959473,
+          "iptm": 0.0,
+          "plddt": 64.48255920410156,
+          "has_clash": 0.0
+        },
+        "tm": 0.89239,
+        "c1p": 5.303087
+      }
+    ]
+  },
+  "R2429Expand": {
+    "name": "R2429TS859_1",
+    "seed": 505,
+    "msa_sha256": "302fbd11bc2dc2dc92fcaa0dced0225a7584f0d41f47f6b151b6d0f9fa4b0ebf",
+    "template_sha256": "00b0992dceec871dbf115d42b7dd2e482c060c4cbb8309d611ffe80a0aafe0c2",
+    "checkpoint_sha256": "fcc26b4af64a6d83a989504ba1653d92f4dc6614e12d4904ece4b1cccf3ac19c",
+    "archived_sha256": "4d39817a22029533fe217a46f7393a23696af1fc9abf8d2212d212e8d82ecf21",
+    "rows": [
+      {
+        "draw": 0,
+        "rank": 13,
+        "confidence": {
+          "ranking_score": 0.14563730359077454,
+          "ptm": 0.7281864881515503,
+          "ptm_rna": 0.7789087295532227,
+          "iptm": 0.0,
+          "plddt": 64.47171783447266,
+          "has_clash": 0.0
+        },
+        "tm": 0.85213,
+        "c1p": 10.518062
+      },
+      {
+        "draw": 1,
+        "rank": 4,
+        "confidence": {
+          "ranking_score": 0.1461382806301117,
+          "ptm": 0.7306913733482361,
+          "ptm_rna": 0.7809669375419617,
+          "iptm": 0.0,
+          "plddt": 64.48324584960938,
+          "has_clash": 0.0
+        },
+        "tm": 0.86793,
+        "c1p": 9.712515
+      },
+      {
+        "draw": 2,
+        "rank": 11,
+        "confidence": {
+          "ranking_score": 0.14582109451293945,
+          "ptm": 0.7291054725646973,
+          "ptm_rna": 0.7792025804519653,
+          "iptm": 0.0,
+          "plddt": 64.79129791259766,
+          "has_clash": 0.0
+        },
+        "tm": 0.84766,
+        "c1p": 12.861893
+      },
+      {
+        "draw": 3,
+        "rank": 6,
+        "confidence": {
+          "ranking_score": 0.14605894684791565,
+          "ptm": 0.7302947044372559,
+          "ptm_rna": 0.7805678248405457,
+          "iptm": 0.0,
+          "plddt": 63.74641036987305,
+          "has_clash": 0.0
+        },
+        "tm": 0.87764,
+        "c1p": 11.092691
+      },
+      {
+        "draw": 4,
+        "rank": 8,
+        "confidence": {
+          "ranking_score": 0.1460278183221817,
+          "ptm": 0.7301390767097473,
+          "ptm_rna": 0.7803136110305786,
+          "iptm": 0.0,
+          "plddt": 64.31092071533203,
+          "has_clash": 0.0
+        },
+        "tm": 0.84831,
+        "c1p": 10.489082
+      },
+      {
+        "draw": 5,
+        "rank": 12,
+        "confidence": {
+          "ranking_score": 0.14570848643779755,
+          "ptm": 0.7285423874855042,
+          "ptm_rna": 0.7789486646652222,
+          "iptm": 0.0,
+          "plddt": 64.61866760253906,
+          "has_clash": 0.0
+        },
+        "tm": 0.8556,
+        "c1p": 11.079704
+      },
+      {
+        "draw": 6,
+        "rank": 0,
+        "confidence": {
+          "ranking_score": 0.1465776115655899,
+          "ptm": 0.7328880429267883,
+          "ptm_rna": 0.7829933166503906,
+          "iptm": 0.0,
+          "plddt": 64.49795532226562,
+          "has_clash": 0.0
+        },
+        "tm": 0.87678,
+        "c1p": 9.128047
+      },
+      {
+        "draw": 7,
+        "rank": 7,
+        "confidence": {
+          "ranking_score": 0.14605103433132172,
+          "ptm": 0.7302551865577698,
+          "ptm_rna": 0.7804756760597229,
+          "iptm": 0.0,
+          "plddt": 64.1060791015625,
+          "has_clash": 0.0
+        },
+        "tm": 0.86165,
+        "c1p": 11.545179
+      },
+      {
+        "draw": 8,
+        "rank": 1,
+        "confidence": {
+          "ranking_score": 0.14625751972198486,
+          "ptm": 0.7312875986099243,
+          "ptm_rna": 0.7815101742744446,
+          "iptm": 0.0,
+          "plddt": 63.95380401611328,
+          "has_clash": 0.0
+        },
+        "tm": 0.87208,
+        "c1p": 9.84628
+      },
+      {
+        "draw": 9,
+        "rank": 5,
+        "confidence": {
+          "ranking_score": 0.1460985541343689,
+          "ptm": 0.7304927706718445,
+          "ptm_rna": 0.7804999351501465,
+          "iptm": 0.0,
+          "plddt": 64.07230377197266,
+          "has_clash": 0.0
+        },
+        "tm": 0.89451,
+        "c1p": 7.475583
+      },
+      {
+        "draw": 10,
+        "rank": 9,
+        "confidence": {
+          "ranking_score": 0.1459178775548935,
+          "ptm": 0.7295894026756287,
+          "ptm_rna": 0.7804733514785767,
+          "iptm": 0.0,
+          "plddt": 62.72701644897461,
+          "has_clash": 0.0
+        },
+        "tm": 0.89577,
+        "c1p": 7.212379
+      },
+      {
+        "draw": 11,
+        "rank": 14,
+        "confidence": {
+          "ranking_score": 0.14532099664211273,
+          "ptm": 0.7266049385070801,
+          "ptm_rna": 0.7774449586868286,
+          "iptm": 0.0,
+          "plddt": 62.26998519897461,
+          "has_clash": 0.0
+        },
+        "tm": 0.86468,
+        "c1p": 8.057438
+      },
+      {
+        "draw": 12,
+        "rank": 3,
+        "confidence": {
+          "ranking_score": 0.14618712663650513,
+          "ptm": 0.7309356331825256,
+          "ptm_rna": 0.7812987565994263,
+          "iptm": 0.0,
+          "plddt": 64.1888656616211,
+          "has_clash": 0.0
+        },
+        "tm": 0.84122,
+        "c1p": 11.033765
+      },
+      {
+        "draw": 13,
+        "rank": 2,
+        "confidence": {
+          "ranking_score": 0.1461924910545349,
+          "ptm": 0.7309624552726746,
+          "ptm_rna": 0.7806094288825989,
+          "iptm": 0.0,
+          "plddt": 64.11363220214844,
+          "has_clash": 0.0
+        },
+        "tm": 0.8591,
+        "c1p": 11.471416
+      },
+      {
+        "draw": 14,
+        "rank": 10,
+        "confidence": {
+          "ranking_score": 0.1458590179681778,
+          "ptm": 0.7292950749397278,
+          "ptm_rna": 0.7796727418899536,
+          "iptm": 0.0,
+          "plddt": 63.6033821105957,
+          "has_clash": 0.0
+        },
+        "tm": 0.86891,
+        "c1p": 9.377274
+      }
+    ]
+  }
+}

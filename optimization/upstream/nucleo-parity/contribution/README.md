@@ -100,6 +100,18 @@ the standalone test kept at least 1,726 MiB free and matched all five
 release ranks. Only the RTX 4050 Laptop was tested with this patch.
 See the [memory trials](../casp17/COMMANDS.md#native-memory-trials).
 
+For the [long fleet panel](../casp17/fleet/LONG.md), apply
+[`deep-msa.patch`](pr47/deep-msa.patch) after `small-memory.patch`.
+On small FP32 Nucleo devices it reduces the MSA tile budget from
+67,108,864 to 8,388,608 elements for pools deeper than 1,024 rows.
+It also releases confidence buffers before the next five-draw batch.
+The row pool, sampled indices and diffusion chunk size stay fixed.
+The [R2429 controls](../casp17/fleet/LONG.md#did-the-smaller-msa-tiles-cause-the-swap)
+show which numerical differences persisted with the original tile budget.
+The [build commands](../casp17/fleet/COMMANDS.md#build-and-input-plan)
+use CUDA `f9e9868` and its matching C++ pin. The historical PR check
+below verifies patch application separately.
+
 ### Verify the C++ review changes
 
 In the disposable checkout above, the following four checks passed on

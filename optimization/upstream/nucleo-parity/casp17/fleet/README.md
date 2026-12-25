@@ -1,5 +1,12 @@
 # Seven CASP17 selections as regression tests
 
+The [long RNA panel](LONG.md) adds five larger targets and a
+[CPU check](LONG.md#quick-cpu-check) that runs without weights.
+On the Dell, 101 of 105 long draws passed the raw FP32 checks
+against both originals. After finalization, [11 of 19 file selections](LONG.md#results-on-dell-xps)
+matched both originals. Use `--target long` for the long cases.
+The seven short cases below remain the scope of `--target all`.
+
 **The patched native build matched all 88 raw FP32 draws and ranks against
 each of two independent Nucleo v1.0.4 captures.** After relaxation, one
 of seven selections passed against both original runs. None reproduced

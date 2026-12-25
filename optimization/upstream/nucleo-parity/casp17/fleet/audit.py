@@ -42,7 +42,7 @@ def paired(case: Campaign, report: Row) -> Row:
     )
     summary.update(
         max_all_atom_rmsd=max(r["all_atom_rmsd"] for r in rows),
-        atoms_per_sample=case.atoms + 1,
+        atoms_per_sample=case.raw_atoms,
         max_b_delta=max(r["max_b_delta"] for r in rows),
     )
     checks = limits(summary)

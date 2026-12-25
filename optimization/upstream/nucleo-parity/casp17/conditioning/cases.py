@@ -14,6 +14,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE.parents[1])]
 import predict  # noqa: E402
 from campaigns import CAMPAIGNS, CORE, REGA, Campaign  # noqa: E402
+from long_cases import LongCampaign  # noqa: E402
 from panel import Row, require, sha  # noqa: E402
 
 # HAIRPIN, KNOT, DUPLEX and the five signed pairs are fixtures in
@@ -26,7 +27,14 @@ SEED = 101
 TEMPLATES = {"R2454": REGA, "R2452": CORE}
 
 
-def slots(path: Path, sequence: str) -> list[str]:
+_CIF_FIELDS = (
+    "group_PDB id type_symbol label_atom_id label_alt_id label_comp_id label_asym_id "
+    "label_entity_id label_seq_id pdbx_PDB_ins_code Cartn_x Cartn_y Cartn_z occupancy "
+    "B_iso_or_equiv auth_seq_id auth_asym_id pdbx_PDB_model_num"
+)
+
+
+def slots(path: Path, sequence: str, *, mmcif: bool = False) -> list[str]:
     """Keep the CSV's query positions and gaps. Never realign a template."""
     with path.open(newline="") as f:
         rows = list(csv.DictReader(f))
@@ -45,6 +53,16 @@ def slots(path: Path, sequence: str) -> list[str]:
             if not any(xyz):
                 continue
             require(all(xyz), "Incomplete template point")
+            if mmcif:
+                # JohnTBM CSVs include many more decimals than fit in PDB.
+                # Keep the query numbering, including gaps, in the auth IDs.
+                values = [float(v) for v in xyz]
+                require(all(map(math.isfinite, values)), "Nonfinite template point")
+                coords = " ".join(map(repr, values))
+                lines.append(
+                    f"""ATOM  {i} C "C1'" . {base} A 1 {i} ? {coords} 1.00 0.00 {i} A 1"""
+                )
+                continue
             coords = "".join(f"{float(v):8.3f}" for v in xyz)
             require(
                 len(coords) == 24
@@ -58,7 +76,13 @@ def slots(path: Path, sequence: str) -> list[str]:
                 f"ATOM  {i:5d}  C1' {base:>3s} A{i:4d}    {coords}  1.00  0.00           C"
             )
         require(lines, "Empty template")
-        result.append("\n".join([*lines, "END", ""]))
+        if mmcif:
+            fields = ["_atom_site." + key for key in _CIF_FIELDS.split()]
+            result.append(
+                "\n".join(["data_template", "loop_", *fields, *lines, "#", ""])
+            )
+        else:
+            result.append("\n".join([*lines, "END", ""]))
     return result
 
 
@@ -84,6 +108,12 @@ class Case:
     contacts: bool = False
     seed: int = SEED
     single_query: bool = False
+    mmcif: bool = False
+
+    def template_slots(self) -> list[str]:
+        if not self.template:
+            return []
+        return slots(self.template, self.seq, mmcif=self.mmcif)
 
     def native(self) -> ConditionedJob:
         data: Row = {}
@@ -95,9 +125,7 @@ class Case:
                 for i, j, w in CONTACTS
             ]
         if self.template:
-            data["templates"] = [
-                dict(text=t, chain="A") for t in slots(self.template, self.seq)
-            ]
+            data["templates"] = [dict(text=t, chain="A") for t in self.template_slots()]
         return ConditionedJob(
             self.name,
             (self.seq,),
@@ -140,21 +168,22 @@ def campaign_case(spec: Campaign, records: Path) -> Case:
     (job,) = json.loads(spec.input(records).read_bytes())
     seq = job["sequences"][0]["rnaSequence"]["sequence"]
     template = spec.template_path(records)
-    if spec.template and template:
-        texts = slots(template, seq)
-        require(
-            [s.count("ATOM  ") for s in texts]
-            == [spec.template.points] * spec.template.slots,
-            "Wrong campaign slot coverage",
-        )
-    return Case(
+    case = Case(
         spec.target,
         seq,
         msa=spec.msa(records),
         template=template,
         seed=spec.seed,
         single_query=not spec.msa_sha,
+        mmcif=isinstance(spec, LongCampaign),
     )
+    if spec.template:
+        require(
+            [s.count("ATOM  ") for s in case.template_slots()]
+            == [spec.template.points] * spec.template.slots,
+            "Wrong campaign slot coverage",
+        )
+    return case
 
 
 def panel(records: Path) -> dict[str, Case]:

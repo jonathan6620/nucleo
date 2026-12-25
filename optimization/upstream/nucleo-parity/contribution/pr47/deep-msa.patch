@@ -1,0 +1,109 @@
+diff --git a/af3/src/af3.cu b/af3/src/af3.cu
+index 1cb76565da57e999e3cf5df022057ebc847df270..1ed16268ac5101d6eedea18062fbf009f7ffef32 100644
+--- a/af3/src/af3.cu
++++ b/af3/src/af3.cu
+@@ -563,6 +563,9 @@ static int foldMain(int argc, char** argv) {
+   if (mg::WORLD > 1 && sh::ON) SHORT_PAIR_SHARE = mg::WORLD;      // (a rank holds its rows of the pair from here)
+   const bool allowPair16 = fast && !pairFp32;
+   t = makeTrunk(nullptr, msaCap, allowPair16, tfDev);
++  // Leave the release's row pool, draws and diffusion chunks intact. Only bound
++  // the MSA block's temporary buffers on small FP32 Nucleo devices.
++  t.compactRnaMsa = rna.active && !fast && t.native && t.Smax > 1024 && cardBytes() <= (8ull << 30);
+   // (each pass's MSA rows are drawn from a seed's stream: the fold below runs a trunk a seed where they are - seedGroups)
+   t.drawSeed = seedList[0];
+   // (its atom encoder's scratch given back at once where the pair is large - nothing reads it once target_feat is
+@@ -982,6 +985,9 @@ static int foldMain(int argc, char** argv) {
+     if (c0 > 0) {
+       if (keptLo >= 0) { fprintf(stderr, "several GPUs: ten seed x sample runs at most yet\n"); return 1; }
+       if (df.graph) CK(cudaGraphExecDestroy(df.graph));
++      // All confidence results from the previous batch are now on the host.
++      // As for the first batch, give diffusion preparation the whole card.
++      if (trimRna) { releaseScratch(); trimRnaPools(); MEM_PHASE = "diffusion"; }
+       if (!structural) {             // (the trunk's pair as the first batch's preparation read it: parked again where it was)
+         if (pairParked && t.pair) parkToHost(t.pair, pairs * t.C * (TRUNK_PAIR16 ? 2 : 4));
+         dP = t.pair;
+diff --git a/af3/src/trunk.cuh b/af3/src/trunk.cuh
+index e79ec450ccb4a3bd44f121cc305ae7670ed8cd16..ffe50e527c053d3e0710371b9f76e8b958905759 100644
+--- a/af3/src/trunk.cuh
++++ b/af3/src/trunk.cuh
+@@ -397,6 +397,8 @@ struct Trunk {
+   // every MSA-side memory choice is made against it, once: decided on a pass's own S, protenix's count (1 to P afresh each
+   // pass) let a small early pass take a whole-rows lever whose room a later, larger one then lacked (Mol-1 on a GH200)
+   int Smax = 0;
++  bool compactRnaMsa = false;
++  size_t msaChunk() const { return compactRnaMsa ? ((size_t)8 << 20) : CHUNK; }
+   bool slot = false, slotShuffle = true; int slotChains = 0; std::vector<int> slotChain; std::vector<uint8_t> slotOcc;
+   // protenix's (msaNativeSample): a pass reads a row COUNT drawn from [1, P] - S changes pass to pass, the buffers hold
+   // the whole pool - and its MC dropout on the recycled pair's projection (mcOn: decided once a seed, the fold sets it)
+@@ -1462,11 +1464,11 @@ void outerProductMean(Trunk& t, const std::string& pre, T* lnGiven = nullptr) {
+   // (asked with the contraction's own buffers below counted too: taken whole while they still had to come, Mol-1's 8.1 GB
+   // LayerNorm left its 3.8 GB opm.Pt short on a 40 GB A100)
+   const size_t perPlan = (size_t)n * O * O;
+-  const size_t biPlan = std::max<size_t>(1, std::min<size_t>((size_t)n, (size_t)CHUNK / perPlan));
++  const size_t biPlan = std::max<size_t>(1, std::min<size_t>((size_t)n, t.msaChunk() / perPlan));
+   const size_t contractBytes = 2 * biPlan * perPlan * sizeof(T) + biPlan * (size_t)n * C * sizeof(float);
+-  const bool lnBlocked = !lnGiven && !roomFor((size_t)t.Smax * n * Cm * sizeof(T) + 2 * (size_t)t.Smax * n * O * sizeof(T)
+-                                              + contractBytes, {"opm.ln", "opm.lr", "opm.Pt", "opm.Pp", "opm.X"});
+-  const size_t brows = lnBlocked ? std::max<size_t>(n, std::min(rows, (size_t)CHUNK / Cm / n * n)) : rows;
++  const bool lnBlocked = !lnGiven && (t.compactRnaMsa || !roomFor((size_t)t.Smax * n * Cm * sizeof(T) + 2 * (size_t)t.Smax * n * O * sizeof(T)
++                                              + contractBytes, {"opm.ln", "opm.lr", "opm.Pt", "opm.Pp", "opm.X"}));
++  const size_t brows = lnBlocked ? std::max<size_t>(n, std::min(rows, t.msaChunk() / Cm / n * n)) : rows;
+   T* ln = lnGiven ? lnGiven : scratch<T>("opm.ln", brows * Cm);
+   T* lr = scratch<T>("opm.lr", 2 * rows * O); T* L = lr; T* R = lr + rows * O;
+   {
+@@ -1523,7 +1525,7 @@ void outerProductMean(Trunk& t, const std::string& pre, T* lnGiven = nullptr) {
+   }
+   // in blocks of query rows i: P[(i,c),(j,e)] = sum_s L[s,i,c] R[s,j,e]
+   size_t per = (size_t)n * O * O;
+-  int Bi = (int)std::max<size_t>(1, std::min<size_t>(n, CHUNK / per));
++  int Bi = (int)std::max<size_t>(1, std::min<size_t>(n, t.msaChunk() / per));
+   T* P = scratch<T>("opm.Pt", (size_t)Bi * per);     // in T: the permute rounded it to T anyway
+   T* Pp = scratch<T>("opm.Pp", (size_t)Bi * per);
+   float* X = scratch<float>("opm.X", (size_t)Bi * n * C);
+@@ -2060,9 +2062,9 @@ void msaAttention(Trunk& t, const std::string& pre, const std::string& parallelT
+   const size_t ldwPlan = std::is_same_v<T, float> ? (size_t)n : (size_t)(n + 7) / 8 * 8;
+   const size_t wholeBytes = (size_t)t.Smax * ((size_t)4 * n + ldwPlan) * Wd * sizeof(T);
+   // (held to the trunk's end, so the weight caches that the later blocks make must fit beside it)
+-  const bool blocked = shortPair(pairs, C) || !roomFor(wholeBytes + FOLD_CACHE_BYTES, {"msaatt.vg"});
++  const bool blocked = t.compactRnaMsa || shortPair(pairs, C) || !roomFor(wholeBytes + FOLD_CACHE_BYTES, {"msaatt.vg"});
+   const bool lnBlocked = blocked && !lnGiven && parallelTransition.empty()
+-                         && !roomFor((size_t)t.Smax * n * Cm * sizeof(T), {"msaatt.ln"});
++                         && (t.compactRnaMsa || !roomFor((size_t)t.Smax * n * Cm * sizeof(T), {"msaatt.ln"}));
+   T* ln = lnGiven;
+   if (!lnGiven && !lnBlocked) {
+     ln = scratch<T>("msaatt.ln", rows * Cm);
+@@ -2109,7 +2111,7 @@ void msaAttention(Trunk& t, const std::string& pre, const std::string& parallelT
+     msaWeightsK<T><<<(unsigned)(heads * n), (n <= 256 ? 32 : 128), (n > 256 && n <= 4096 ? n * sizeof(float) : 0), STREAM>>>(flat, keyMask, w, n, heads, 0, headMajor, wh, ldw);
+     wT = wh;
+   }
+-  int Sc = blocked ? (int)std::max<size_t>(1, std::min<size_t>(S, CHUNK / ((size_t)n * std::max(Wd, Cm)))) : S;
++  int Sc = blocked ? (int)std::max<size_t>(1, std::min<size_t>(S, t.msaChunk() / ((size_t)n * std::max(Wd, Cm)))) : S;
+   T* lnBlock = lnBlocked ? scratch<T>("msaatt.ln", (size_t)Sc * n * Cm) : nullptr;
+   T* vg = scratch<T>("msaatt.vg", 2 * (size_t)Sc * n * Wd);
+   T* v = vg;
+@@ -2145,7 +2147,7 @@ void msaAttention(Trunk& t, const std::string& pre, const std::string& parallelT
+     linear<T, float>(gated, t.msa + (size_t)s0 * n * Cm, cr, Wd, Cm, pre + ".outputProjection", false, 1.f);
+   }
+   // (on a card short of room its pair-sized buffers go now, before the block's pair track allocates)
+-  if (shortPair(pairs, C)) releaseScratch({ "msaatt." });
++  if (t.compactRnaMsa || shortPair(pairs, C)) releaseScratch({ "msaatt." });
+ }
+
+ template <class T>
+@@ -2177,7 +2179,7 @@ void msaBlock(Trunk& t, int k) {
+   bool updateFirst = M.flag("trunk.dialect.msaUpdateBeforeOuterProduct");
+   T *lnOpm = nullptr, *lnAtt = nullptr;
+   // (the outer product's and the attention's LayerNorms in one pass where both fit whole, at the most rows a pass reads)
+-  if (!updateFirst && !sharded(t) && !shortPair((size_t)t.n * t.n, t.C)
++  if (!t.compactRnaMsa && !updateFirst && !sharded(t) && !shortPair((size_t)t.n * t.n, t.C)
+       && roomFor(2 * (size_t)t.Smax * t.n * t.Cm * sizeof(T), {"opm.ln", "msaatt.ln"})) {
+     size_t rows = (size_t)t.S * t.n;
+     lnOpm = scratch<T>("opm.ln", rows * t.Cm);
+@@ -2187,6 +2189,7 @@ void msaBlock(Trunk& t, int k) {
+                              B + ".msaAttention1.actNormScale", B + ".msaAttention1.actNormOffset");
+   }
+   if (!updateFirst) { outerProductMean<T>(t, B + ".outerProductMean", lnOpm); stage("msa.opm"); }
++  if (t.compactRnaMsa && !updateFirst) releaseScratch({ "opm." });
+   msaAttention<T>(t, B + ".msaAttention1", "", lnAtt); stage("msa.attention");
+   transition<T>(t.msa, (size_t)t.S * t.n, t.Cm, 4, B + ".msaTransition", nullptr,
+                 t.Smax > 1024 ? NEVER_WHOLE : (size_t)t.Smax * t.n); stage("msa.transition");   // (deep: chunks, msaAttention)

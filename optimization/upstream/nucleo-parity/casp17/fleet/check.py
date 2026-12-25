@@ -26,6 +26,7 @@ from candidate import Prediction, run_jobs  # noqa: E402
 from cases import Case, campaign_case  # noqa: E402
 from evaluate import geometry  # noqa: E402
 from features import compare, export  # noqa: E402
+from long_cases import POOLS, long_case  # noqa: E402
 from metrics import direct, fingerprint, relax_inputs, smoke, strict_geometry  # noqa: E402
 from panel import RELEASE, TARGETS, Row, load_panel, require, sha, write  # noqa: E402
 from receipts import (  # noqa: E402
@@ -87,7 +88,7 @@ def select(case: Campaign, results: list[Prediction]) -> Prediction:
 def options() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--repo", type=Path, default=KIT.parents[2])
-    p.add_argument("--target", choices=tuple(SELECTIONS), default="R2454")
+    p.add_argument("--target", choices=(*SELECTIONS, *POOLS), default="R2454")
     p.add_argument("--out", type=Path, required=True, help="Fresh result directory")
     mode = p.add_mutually_exclusive_group(required=True)
     mode.add_argument("--binary", type=Path, help="Patched cf-af3")
@@ -132,7 +133,8 @@ def options() -> argparse.Namespace:
     if a.gate == "capture" and (not a.original or a.oracle):
         p.error("Capture is only for one verified release run")
     if a.original and a.oracle:
-        receipt = Path(str(SELECTIONS[a.target].seed)) / "result.json"
+        pool = POOLS[a.target] if a.target in POOLS else SELECTIONS[a.target]
+        receipt = Path(str(pool.seed)) / "result.json"
         if a.original.resolve() == a.oracle.resolve() or sha(
             a.original / receipt
         ) == sha(a.oracle / receipt):
@@ -151,9 +153,9 @@ def main() -> int:
     from scoring import tools
     from scoring.score import SHORT_TARGET_N
 
-    case = SELECTIONS[a.target]
-    _, submitted = load_panel(repo, (case.target,))
     records = repo / "casp17"
+    case = long_case(a.target, records) if a.target in POOLS else SELECTIONS[a.target]
+    _, submitted = load_panel(repo, (case.target,))
     case.verify_record(records)
     recipe = campaign_case(case, records)
     job = recipe.native()

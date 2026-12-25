@@ -15,7 +15,7 @@ cpp_main=8ac497b135794fb0b860f2336f30fd1f2cbb3a20
 seed_change=0a0eeb88137bbcd1c550d8aa166a66cbe23757c2
 test "$(git -C "$cuda" rev-parse "$cuda_main:cpp")" = "$cpp_main"
 git -C "$cpp" cat-file -e "$cpp_main^{commit}"
-bash "$here/assemble.sh" "$cuda" "$2" "$cpp"
+bash "$here/assemble.sh" --pr47-tools "$cuda" "$2" "$cpp"
 cd "$2"
 # All edits below are to this new folder. Neither input checkout is modified.
 git -C "$cuda" diff --no-ext-diff "$cuda_base" "$cuda_main" -- . ':!cpp' ':!af3/src/af3.cu' ':!build.sh' | git apply --no-index

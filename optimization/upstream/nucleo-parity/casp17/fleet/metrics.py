@@ -26,7 +26,7 @@ def relax_inputs(case: Campaign, selected: Path, reference: Path) -> Row:
     expected, q = atoms(reference)
     require(
         labels == expected
-        and len(labels) == case.atoms + 1
+        and len(labels) == case.raw_atoms
         and np.array_equal(p[:, 4], q[:, 4]),
         "Mismatched input atoms for relaxation",
     )
@@ -41,9 +41,13 @@ def relax_inputs(case: Campaign, selected: Path, reference: Path) -> Row:
 def direct(
     case: Campaign, candidates: list[Prediction], oracle: list[Prediction]
 ) -> Row:
-    """Account for each original draw, including the second diffusion chunk."""
+    """Compare draw identities, including every diffusion chunk."""
+    require(
+        [p.draw for p in oracle] == list(range(case.samples)),
+        "Original predictions must be in draw order",
+    )
     result = compare_original(case.target, candidates, oracle, case.samples)
-    return check_all_atoms(result, candidates, oracle, case.atoms + 1)
+    return check_all_atoms(result, candidates, oracle, case.raw_atoms)
 
 
 def check_all_atoms(
@@ -79,7 +83,7 @@ def fingerprint(case: Campaign, candidates: list[Prediction], archived: Path) ->
 
     def one(item: Prediction) -> Row:
         labels, _ = atoms(item.path)
-        require(len(labels) == case.atoms + 1, "Wrong atom count")
+        require(len(labels) == case.raw_atoms, "Wrong atom count")
         return dict(
             draw=item.draw,
             rank=item.rank,

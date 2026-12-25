@@ -52,6 +52,7 @@ cp -R "$out/pr47" "$out/pr47-small"
   cd "$out/pr47-small"
   git apply --no-index "$out/parity.patch"
   git apply --no-index "$here/pr47/small-memory.patch"
+  git apply --no-index --check --whitespace=error "$here/pr47/deep-msa.patch"
   git apply --no-index --check "$out/performance.patch"
   python3 -BIS - <<'PY'
 from hashlib import sha256

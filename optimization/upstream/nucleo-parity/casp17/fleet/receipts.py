@@ -13,6 +13,7 @@ HERE = Path(__file__).resolve().parent
 KIT = HERE.parents[1]
 sys.path[:0] = [str(HERE.parent), str(KIT / "validation"), str(KIT)]
 from campaigns import MEMBERS, Campaign  # noqa: E402
+from long_cases import POOLS, LongCampaign  # noqa: E402
 from candidate import Prediction, read_prepared, release_files  # noqa: E402
 from panel import CONFIDENCE, SOURCE, Row, require, sha, write  # noqa: E402
 from predict import Job  # noqa: E402
@@ -27,7 +28,9 @@ FLEET_PROBE = "7640f632feabd251221dcce56aca4332fcac4e1ea17f3bcfdc1fdc2e10f8752a"
 # Each saved reference can use only a probe that implemented that profile.
 PDB2_SERVER_PROBE = "448e5a5ba3cf825ab008142493e925a9d58bee6e3e2498ad29ff84335d13224d"
 CONDITION_PROBE = "43cbc28df701177adf6adc5636eca1783e2413844263b26c81a4d1078c125c7d"
+SHORT_PROBE = "4cfcb1964e3dda38b1c497907fe7e2552bef72f6db96759e23cad2c88a150bc8"
 SCORER = "42fa579004f07997d1753bb409fa16bb9c446b8f9ed63e0421d8150460a42d50"
+LONG_SMOKE = "27c861c138fb4174dfbb68865e980361f5ecf9eb5eaa93e40081f1bc5e935637"
 SMOKE = {
     "R2452Base": "1698d43c46e5938232b78ad5526fa929c22d2fe8e8aa85437520eb1b3246758a",
     "R2454Base": "cdb6736d512f9900b7fad95b9f67d15e8a18e0d6ba5d78840a4e3d23e1446841",
@@ -47,6 +50,13 @@ def read(path: Path) -> Row:
 
 
 def score_fixture(case: Campaign) -> Row:
+    if isinstance(case, LongCampaign):
+        path = HERE / "long-smoke.json"
+        require(sha(path) == LONG_SMOKE, "Long score-only control changed")
+        controls = read(path)
+        require(set(controls) == set(POOLS), "Incomplete long score panel")
+        fixture: Row = controls[case.key]
+        return fixture
     path = HERE / f"{case.key}.json"
     require(sha(path) == SMOKE[case.key], "Score-only control changed")
     return read(path)
@@ -137,12 +147,24 @@ def validate_draws(samples: int, predictions: list[Prediction]) -> None:
     require(scores == sorted(scores, reverse=True), "Ranking scores are out of order")
 
 
+# Primary long-pool captures predate the observer for sampled MSA indices.
+LONG_PRIMARY = "c598d8d5f03a9265eb8b1efa92e26b481828ec37358d347001742e3f288828b8"
+
+
 def check_reference(case: Campaign, run: Row, dtype: str) -> None:
     guard = run["guard"]
     probes = {sha(KIT / "validation/reference.py")}
     if case.member == "Distilled-2":
         probes.update((FLEET_PROBE, CONDITION_PROBE))
-    if case.member == "PDB-2" and case.group == "server":
+    if not isinstance(case, LongCampaign):
+        probes.add(SHORT_PROBE)
+    else:
+        probes.add(LONG_PRIMARY)
+    if (
+        case.member == "PDB-2"
+        and case.group == "server"
+        and not isinstance(case, LongCampaign)
+    ):
         probes.add(PDB2_SERVER_PROBE)
     require(
         dtype in ("fp32", "bf16")
@@ -191,6 +213,9 @@ def check_reference(case: Campaign, run: Row, dtype: str) -> None:
         "--ranking.top_n": "0",
         "--postprocess.recipe": "none",
     }
+    if isinstance(case, LongCampaign):
+        require(run["chunk_size"] == 64, "Wrong reference chunk size")
+        expected["--infer_setting.chunk_size"] = "64"
     if dtype == "fp32":
         expected.update(
             {

@@ -33,6 +33,20 @@ checks a second rank from one pool and identifies a duplicate. None
 of the eight distinct selections reproduced its archived submission.
 The two-case Distilled-2 command remains available as a shorter check.
 
+Use the [long fleet panel](casp17/fleet/LONG.md) for deep RNA alignments,
+full-precision templates and multi-chunk sampling. It covers 105 draws
+from five additional public targets and 19 recorded file selections.
+The [CPU input check](casp17/fleet/LONG.md#quick-cpu-check) reproduced
+all 60 row selections and 26 template slots. Native CUDA matched 103
+of 105 ranks and passed all raw checks on 101 draws against both
+independent FP32 runs. The remaining differences include a
+[rank swap on R2429](casp17/fleet/LONG.md#reproducing-the-two-r2429-failures)
+that changes the selected prediction. After finalization, [11 of 19
+selections](casp17/fleet/LONG.md#results-on-dell-xps) matched both
+originals. The originals matched each other on 16 of 19. The native
+build and the original FP32 and BF16 runs all missed the strict archive
+threshold on every file.
+
 The separate [conditioning branch check](casp17/conditioning/README.md)
 tests archived templates and an MSA, secondary structure and signed
 contacts. With the release sampler it matched all 65 FP32 ranks and

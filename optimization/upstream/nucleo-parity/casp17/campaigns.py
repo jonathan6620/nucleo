@@ -90,6 +90,11 @@ class Campaign:
         return self.template.key if self.template else self.target
 
     @property
+    def raw_atoms(self) -> int:
+        # The two short recipes remove OP3 during finalization.
+        return self.atoms + 1
+
+    @property
     def checkpoint_sha(self) -> str:
         return MEMBERS[self.member].checkpoint
 

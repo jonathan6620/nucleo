@@ -162,7 +162,10 @@ does not change either branch or create a new submodule commit.
 From the initial build above, use the same `repo`, `work` and `kit` variables
 and a new destination. These explicit fetches make the tested public commits
 available in the respective clones. `assemble_main.sh` first assembles
-the fork, then applies the upstream changes. It includes the seed override
+the fork, then applies the upstream changes. To reproduce the historical
+manifest it takes the converter and its test from `c036ae5` on the
+cloned fork. The default `assemble.sh` still installs the current fleet
+converter. The historical build includes the seed override
 of [PR 108](https://github.com/sokrypton/colabfold-cuda/pull/108) once,
 keeps the process seed when a batch line omits it, and uses the upstream
 compiler setting even in the RNG translation unit. All 318 files used in

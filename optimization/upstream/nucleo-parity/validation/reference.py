@@ -23,6 +23,35 @@ from optimization.cycles.c03 import production_probe as gate
 from runner import predict_rna as release
 
 
+def observe_msa(stack: ExitStack, fields: Any) -> dict[str, Any]:
+    """Record the long panel's release row order and actual per-pass draws."""
+    from nucleo.model import utils
+
+    indices = vars(utils)["sample_indices"]
+    draws: list[dict[str, Any]] = []
+    msa = fields["msa"].detach().cpu().numpy()
+    assert msa.ndim == 2 and np.all((msa >= 0) & (msa < 32))
+
+    def observed(*args: Any, **kwargs: Any) -> Any:
+        result = indices(*args, **kwargs)
+        rows = result.detach().cpu().numpy().astype("<i4")
+        draws.append(
+            dict(count=len(rows), sha256=hashlib.sha256(rows.tobytes()).hexdigest())
+        )
+        return result
+
+    stack.enter_context(patch.object(utils, "sample_indices", observed))
+    return dict(
+        shape=list(msa.shape),
+        msa_sha256=hashlib.sha256(msa.astype("u1").tobytes()).hexdigest(),
+        nonzero_deletions={
+            k: int(np.count_nonzero(fields[k].detach().cpu().numpy()))
+            for k in ("has_deletion", "deletion_value")
+        },
+        draws=draws,
+    )
+
+
 def trace_release(stack: ExitStack, trace: list[str]) -> None:
     """Observe an unmodified v1.0.2 checkout under the original reduction control."""
     from nucleo.model import nucleo, utils
@@ -82,10 +111,12 @@ profiles.add_argument(
 profiles.add_argument(
     "--pdb2",
     type=Path,
-    help="PDB-2.pt for R2454RegA, R2452Core, R2452Ext or R2454Base. Set --inputs to casp17/.",
+    help="PDB-2.pt for a nonempty template pool. Set --inputs to casp17/.",
 )
 profiles.add_argument(
-    "--pdb1", type=Path, help="PDB-1.pt for R2452Base. Set --inputs to casp17/."
+    "--pdb1",
+    type=Path,
+    help="PDB-1.pt for a template-free pool. Set --inputs to casp17/.",
 )
 parser.add_argument(
     "--chunk-size",
@@ -147,10 +178,16 @@ if opt.conditioning:
 if opt.distilled2 or opt.pdb2 or opt.pdb1:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "casp17"))
     from campaigns import SELECTIONS
+    from long_cases import POOLS, long_case
 
-    assert opt.source_v104 and not ordered and opt.chunk_size is None
+    assert opt.source_v104 and not ordered
     assert len(targets) == 1
-    campaign = SELECTIONS[targets[0]]
+    if targets[0] in POOLS:
+        campaign = long_case(targets[0], opt.inputs)
+        assert opt.chunk_size == 64
+    else:
+        assert opt.chunk_size is None
+        campaign = SELECTIONS[targets[0]]
     targets = [campaign.target]
     checkpoint = (opt.pdb2 or opt.pdb1 or opt.distilled2).resolve()
     checkpoint_sha = campaign.checkpoint_sha
@@ -344,7 +381,10 @@ def capture(runner: Any, data: Any) -> Any:
             getattr(cfg.data.template, f"enable_{k}", False)
             for k in ("1D", "2D", "contact", "atom_template")
         )
-        assert int(data["N_msa"]) == campaign.msa_rows
+        assert int(data["N_msa"]) == campaign.msa_rows, (
+            int(data["N_msa"]),
+            campaign.msa_rows,
+        )
         if campaign.template:
             for key in ("template_coords", "template_coords_mask"):
                 value = data["input_feature_dict"][key]
@@ -356,9 +396,12 @@ def capture(runner: Any, data: Any) -> Any:
         assert not torch.backends.cudnn.allow_tf32
         assert not torch.backends.cuda.matmul.allow_tf32
     trace: list[str] = []
+    msa_trace = None
     with ExitStack() as stack:
         if ordered:
             trace_release(stack, trace)
+        if campaign and opt.chunk_size is not None:
+            msa_trace = observe_msa(stack, data["input_feature_dict"])
         torch.cuda.synchronize()
         t0 = time.perf_counter()
         try:
@@ -399,6 +442,8 @@ def capture(runner: Any, data: Any) -> Any:
         seen[seed, name]["features"] = gate.digest(path / "features.npz")
     if conditioned or campaign:
         seen[seed, name]["msa_rows"] = int(data["N_msa"])
+    if msa_trace is not None:
+        seen[seed, name]["msa_trace"] = msa_trace
     print("checked", seed, name, samples, precision, flush=True)
     return result
 

@@ -24,6 +24,12 @@ released checkpoints. It includes a portable score check, paired raw
 comparisons and independent CPU relaxation. The commands below still
 use the post-CASP checkpoint.
 
+The [long fleet panel](fleet/LONG.md) adds 15 PDB-1 and PDB-2 pools on
+R2350–R2353 and R2429. It keeps the archived alignments and templates,
+including the gaps in R2429. The [CPU input check](fleet/LONG.md#quick-cpu-check)
+compares 60 MSA sampling passes and 26 template slots without weights
+or PyTorch. The quick check retains its original scope.
+
 For the [conditioning branch](conditioning/README.md), use its own build
 and expanded post-CASP weights. The 13-case check compares archived
 templates, alignment data, secondary structure and contact inputs.

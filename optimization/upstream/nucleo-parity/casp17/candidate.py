@@ -210,7 +210,10 @@ def run_jobs(
         ]
     )
     args = [str(exe), "--model=nucleo1", f"--weights={model}", *flags]
-    timeout = 300 * len(cases)
+    # The long profiles include both a deep MSA and several thousand atoms.
+    seconds_per_chunk = 600 if campaign and campaign.raw_atoms > 7000 else 300
+    chunks = (campaign.samples + N - 1) // N if campaign else 1
+    timeout = seconds_per_chunk * len(cases) * chunks
     guard_data = None
     if lock is not None:
         import fcntl

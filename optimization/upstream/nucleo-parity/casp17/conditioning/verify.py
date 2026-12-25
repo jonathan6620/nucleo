@@ -20,7 +20,14 @@ from decimal_control import audit_pair  # noqa: E402
 from evaluate import compare_original, geometry  # noqa: E402
 from metrics import check_all_atoms  # noqa: E402
 from panel import N, CHECKPOINT, SOURCE, Row, require, sha  # noqa: E402
-from receipts import CONDITION_PROBE, RUNNER, load_draws, read, validate_draws  # noqa: E402
+from receipts import (  # noqa: E402
+    CONDITION_PROBE,
+    RUNNER,
+    SHORT_PROBE,
+    load_draws,
+    read,
+    validate_draws,
+)
 from score_pairs import verify  # noqa: E402
 
 Batch = dict[str, list[Prediction]]
@@ -34,7 +41,8 @@ def reference(root: Path, cases: dict[str, Case]) -> tuple[Row, Batch]:
         doc["status"] == "passed"
         and doc["runner"] == RUNNER
         and doc["source_digest"] == SOURCE
-        and doc["probe"] in {CONDITION_PROBE, sha(KIT / "validation/reference.py")}
+        and doc["probe"]
+        in {CONDITION_PROBE, SHORT_PROBE, sha(KIT / "validation/reference.py")}
         and doc["checkpoint_sha256"] == CHECKPOINT
         and doc["dtype"] == "fp32"
         and not doc["ordered"]
