@@ -143,6 +143,30 @@ def check_request(names: list[str], mode: str) -> None:
         raise ValueError("expected unique panel IDs")
 
 
+def release_input(features: Path, names: list[str], mode: str) -> list[Row]:
+    """Build predict_rna.py inputs from the same checked features as the native jobs."""
+    check_request(names, mode)
+    root = features.resolve(strict=True)
+    jobs = []
+    for name in names:
+        job = input_job(root, name, mode == "matched")
+        spec = PANEL[name]
+        chain = {
+            "sequence": job["sequences"][0]["rna"]["sequence"],
+            "count": 1,
+            "unpairedMsaPath": str(root / spec["msa"]["path"]),
+        }
+        entry: Row = {"name": name, "sequences": [{"rnaSequence": chain}]}
+        if "nucleo" in job:
+            entry["conditioning"] = {
+                "template_csv_files": {"A": str(root / spec["template"]["path"])},
+                "template_gate": "eval",
+                "template_max_slots": 4,
+            }
+        jobs.append(entry)
+    return jobs
+
+
 def prepare(
     features: Path, output: Path, names: list[str], mode: str, *, quick: bool = False
 ) -> None:
@@ -346,12 +370,12 @@ def select(work: Path) -> Row:
 def main() -> None:
     cli = argparse.ArgumentParser(description=__doc__)
     sub = cli.add_subparsers(dest="action", required=True)
-    for action in ("sources", "fetch", "prepare", "prepare-release"):
+    for action in ("sources", "fetch", "prepare", "release-input", "prepare-release"):
         p = sub.add_parser(action)
         p.add_argument(
             "targets", nargs="*", metavar="TARGET", help="public IDs, default all 15"
         )
-        if action in ("prepare", "fetch"):
+        if action in ("prepare", "fetch", "release-input"):
             p.add_argument("--features", type=Path, required=True)
         if action == "prepare-release":
             p.add_argument(
@@ -361,9 +385,10 @@ def main() -> None:
                 required=True,
                 help="release dump directory, repeat for separate groups",
             )
-        if action in ("prepare", "prepare-release"):
+        if action in ("prepare", "prepare-release", "release-input"):
             p.add_argument("--out", type=Path, required=True)
             p.add_argument("--mode", choices=("msa", "matched"), required=True)
+        if action in ("prepare", "prepare-release"):
             p.add_argument(
                 "--quick", action="store_true", help="smoke test with seed 101 only"
             )
@@ -379,7 +404,12 @@ def main() -> None:
     names = args.targets or sorted(PANEL)
     if set(names) - PANEL.keys():
         cli.error(f"choose from {', '.join(sorted(PANEL))}")
-    if args.action == "prepare-release":
+    if args.action == "release-input":
+        jobs = release_input(args.features, names, args.mode)
+        with args.out.open("x") as stream:
+            json.dump(jobs, stream, sort_keys=True)
+            stream.write("\n")
+    elif args.action == "prepare-release":
         prepare_release(args.results, args.out, names, args.mode, quick=args.quick)
     elif args.action in ("fetch", "sources"):
         for n in names:

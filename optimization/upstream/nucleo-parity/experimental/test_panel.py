@@ -90,6 +90,65 @@ class PanelTests(unittest.TestCase):
         self.assertIn("ATOM  3 ", text)
         self.assertNotIn("nucleo", panel.input_job(self.root, "example", False))
 
+    def test_release_input_uses_the_native_sequence_and_verified_paths(self) -> None:
+        names = ["example"]
+        (msa,) = panel.release_input(self.root, names, "msa")
+        self.assertNotIn("conditioning", msa)
+        chain = msa["sequences"][0]["rnaSequence"]
+        self.assertEqual(
+            chain,
+            {"sequence": "ACG", "count": 1, "unpairedMsaPath": str(self.msa.resolve())},
+        )
+        (matched,) = panel.release_input(self.root, names, "matched")
+        gate = matched.pop("conditioning")
+        self.assertEqual(matched, msa)
+        self.assertEqual(
+            gate["template_csv_files"],
+            {"A": str((self.root / "frames.csv.gz").resolve())},
+        )
+        self.assertEqual(
+            (gate["template_gate"], gate["template_max_slots"]), ("eval", 4)
+        )
+        with self.assertRaises(ValueError):
+            panel.release_input(self.root, names * 2, "matched")
+        (self.root / "frames.csv.gz").write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            panel.release_input(self.root, names, "matched")
+
+    def test_release_input_omits_ineligible_templates_and_protects_existing_files(
+        self,
+    ) -> None:
+        spec = {**panel.PANEL["example"], "slots": []}
+        out = self.root / "release.json"
+        with (
+            patch.dict(panel.PANEL, {"other": spec}),
+            patch.object(
+                sys,
+                "argv",
+                [
+                    "panel.py",
+                    "release-input",
+                    "--features",
+                    str(self.root),
+                    "--mode",
+                    "matched",
+                    "--out",
+                    str(out),
+                    "other",
+                    "example",
+                ],
+            ),
+        ):
+            panel.main()
+            before = out.read_bytes()
+            data = json.loads(before)
+            self.assertEqual([j["name"] for j in data], ["other", "example"])
+            self.assertNotIn("conditioning", data[0])
+            self.assertIn("conditioning", data[1])
+            with self.assertRaises(FileExistsError):
+                panel.main()
+            self.assertEqual(before, out.read_bytes())
+
     def test_reject_changed_files_and_existing_destinations(self) -> None:
         panel.prepare(self.root, self.work, ["example"], "msa")
         with self.assertRaises(FileExistsError):
