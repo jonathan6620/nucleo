@@ -198,6 +198,20 @@ class PanelTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 relax_panel.passes({**record, "status": "ok", "drift": 0.2, **change})
 
+    def test_only_geometry_failures_allow_retries(self) -> None:
+        for msg in ("coordinate is NaN", "nan_init: bad coordinates"):
+            self.assertTrue(relax_panel.failed_geometry(msg, cuda=False))
+        for failure in (
+            None,
+            "timeout",
+            "Failed to initialize CUDA",
+            "unknown platform",
+        ):
+            self.assertFalse(relax_panel.failed_geometry(failure, cuda=True))
+        error = "rc=2: FAILED: nonfinite final energy on CUDA"
+        self.assertTrue(relax_panel.failed_geometry(error, cuda=True))
+        self.assertFalse(relax_panel.failed_geometry(error, cuda=False))
+
     def test_seed_requires_a_compatible_worker(self) -> None:
         with (
             patch.object(sys, "path", sys.path.copy()),

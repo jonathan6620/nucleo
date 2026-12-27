@@ -212,8 +212,10 @@ For the original runner's predictions use `run="$W/release"` and choose
 another fresh `out`. The worker requests CUDA explicitly for both
 hydrogen placement and energy minimisation, with mixed precision and
 deterministic force accumulation. A missing CUDA plugin or unavailable
-device stops the run. As on CPU, a NaN from minimisation is a failed
-attempt. The same confidence order, geometry checks and retry policy
+device stops the run. A NaN coordinate, nonfinite initial energy or
+nonfinite final CUDA energy fails that attempt. The panel retries the
+candidate or advances to the next rank. It stops on other worker errors,
+including timeouts. The same confidence order and geometry checks
 apply. Equal seeds do not imply identical hydrogen positions after
 minimisation or identical pass decisions across platforms.
 

@@ -30,6 +30,17 @@ def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def failed_geometry(error: str | None, *, cuda: bool) -> bool:
+    """Only a numerical failure of this candidate can trigger a retry."""
+    if not error:
+        return False
+    return (
+        "coordinate is NaN" in error
+        or "nan_init:" in error
+        or (cuda and error.endswith("nonfinite final energy on CUDA"))
+    )
+
+
 def passes(record: Row) -> bool:
     if record["status"] == "openmm_failed":
         return False
@@ -90,7 +101,7 @@ def tools(
         )
         if not ok:
             # A missing package or broken worker must stop the evaluation.
-            if err and ("coordinate is NaN" in err or "nan_init:" in err):
+            if failed_geometry(err, cuda=cuda):
                 return {"status": "openmm_failed", "reason": err, **options}
             raise RuntimeError(f"OpenMM failed for {raw} ({err})")
         original, relaxed = folder / "original.pdb", folder / "relaxed.pdb"
