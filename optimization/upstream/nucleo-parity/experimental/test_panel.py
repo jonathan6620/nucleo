@@ -646,6 +646,41 @@ class PanelTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     summary.platforms(a, b)
 
+    def test_retry_screens_reconcile_reuse_and_worker_counts(self) -> None:
+        scores = HERE / "retries.csv"
+        times = HERE / "retry_times.csv"
+        runs = summary.platforms(scores, times, retries=True)
+        self.assertEqual(len(runs), 2 * len(summary.RETRIES))
+        for runner in ("native", "release"):
+            self.assertEqual(runs[runner, "cuda_fresh"]["reused"], 0)
+            for method, (_, control) in summary.RETRIES.items():
+                if control == method:
+                    self.assertEqual(runs[runner, method]["shared"], 75)
+                else:
+                    self.assertGreater(runs[runner, method]["reused"], 0)
+        for src, method, field, value in [
+            (scores, "cuda_fresh", "reused", "1"),
+            (scores, "cpu_parallel", "reused", "-1"),
+            (scores, "cpu_serial", "reused", "26"),
+            (scores, "cuda_parallel", "method", "cuda_other"),
+            (times, "cuda_parallel", "workers", "1"),
+            (times, "cuda_serial", "seconds", "nan"),
+        ]:
+            copy = self.root / src.name
+            lines = src.read_text().splitlines()
+            fields = lines[0].split(",")
+            idx = next(i for i, line in enumerate(lines) if method in line)
+            row = lines[idx].split(",")
+            row[fields.index(field)] = value
+            lines[idx] = ",".join(row)
+            copy.write_text("\n".join(lines))
+            with self.assertRaises(ValueError):
+                summary.platforms(
+                    copy if src == scores else scores,
+                    copy if src == times else times,
+                    retries=True,
+                )
+
     def test_timings_require_one_valid_pair_per_group(self) -> None:
         path = HERE / "timings.csv"
         native, release = summary.elapsed(path)

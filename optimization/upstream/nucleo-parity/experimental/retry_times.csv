@@ -1,0 +1,11 @@
+runner,method,workers,seconds
+native,cpu_serial,8,1648.3741
+native,cpu_parallel,8,759.7574
+native,cuda_fresh,1,799.0979
+native,cuda_serial,1,624.8332
+native,cuda_parallel,4,179.5263
+release,cpu_serial,8,1161.1269
+release,cpu_parallel,8,765.2908
+release,cuda_fresh,1,749.0798
+release,cuda_serial,1,533.1657
+release,cuda_parallel,4,153.5229

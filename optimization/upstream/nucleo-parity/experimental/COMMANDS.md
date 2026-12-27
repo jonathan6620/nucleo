@@ -128,7 +128,7 @@ fresh directory. In the clone step, use the following revision and
 origin. The reader pin stays the same.
 
 ~~~sh
-rev=a9b0ec6631fc83ccd945807babd0c7b272a46d09
+rev=9bda0a52a0ffb2d9a699948c1bd53534d0f3f73b
 git init -q "$W/cuda"
 git -C "$W/cuda" remote add origin https://github.com/jonathan6620/colabfold-cuda.git
 ~~~
@@ -137,9 +137,11 @@ Continue at `git -C "$W/cuda" fetch` above.
 This separate fork branch limits temporary memory for
 single-GPU Nucleo inference on cards of at most 8 GiB. It returns unused
 pages between jobs and before diffusion under memory pressure, splits
-streamed projections into chunks of at most 32,768 rows and accounts
-for transition work buffers when deciding whether to precompute the
-noise schedule. It leaves the sample count and step schedule intact.
+streamed projections into chunks of at most 32,768 rows and halves the
+chunk size for the FP32 transitions used to precompute the noise schedule.
+The precompute decision includes these buffers and an extra 192 MiB for
+the display and driver. The allocator can release idle pages to recover
+that space. The sampler, precision and step count stay the same.
 The upstream check for a submodule at C++ `main` will flag this pin.
 Check the recorded C++ `faster` revision above to reproduce the reader.
 
@@ -204,6 +206,26 @@ verify which alignments or templates supplied the input. In the timed
 comparison we also checked those inputs, slot counts and seeds against
 the records of the original jobs.
 
+### Prepare release inputs
+
+To run the comparison from scratch, generate the input list for
+`predict_rna.py` from the same feature cache as native. The command
+checks the alignments and templates before recording their absolute
+paths. Use the resulting JSON as `--input_json_path` in the
+[release command](#sampling-and-scoring). Keep the cache in place.
+
+~~~sh
+python3 -IBS panel.py release-input --features "$DATA" --mode matched \
+  --out "$W/input.json" 9LEC 9LEL
+~~~
+
+Omit both IDs for all 15 or pass the same three IDs used in each timing
+group. Use `--mode msa` for the alignment controls. With `matched`, only
+the seven eligible RNAs include a template CSV. The release applies
+its own evaluation gate with up to four slots. After relocating the
+feature root, this command reproduced the exact input JSON hashes of
+all five timed release groups.
+
 ## Screen relaxed structures
 
 Use an already selected run and a fresh output directory. The optional
@@ -221,9 +243,10 @@ python -IB relax_panel.py "$run" --out "$out" --hydrogen-seed 101 --workers 2
 python -IB score_panel.py "$run" --relaxed "$out" --out "$W/relaxed.csv"
 ~~~
 
-`--workers` sets the number of targets to process concurrently. Omit
-it for one at a time. Within a target the evaluator always keeps the same
-order, one candidate at a time.
+`--workers` defaults to one. The default screen gives each worker a
+separate RNA and starts a new OpenMM process for every minimisation.
+The [seeded retry option](#reuse-hydrogen-placement) also lets multiple
+workers share an RNA. The choice always follows confidence order.
 
 `--hydrogen-seed` is independent of the prediction seeds. It starts
 the two OpenMM variants from the same random hydrogen placement. The
@@ -338,6 +361,76 @@ include these checks. The CPU and GPU jobs could overlap on different
 CPU cores. The commands here run sequentially without the site monitor.
 The sums in `summary.py` combine these times with separately recorded
 inference times and exclude model conversion and reference scoring.
+
+### Reuse hydrogen placement
+
+For a faster screen add `--reuse-hydrogens --hydrogen-seed 101`.
+If standard cleanup fails, the second minimisation can use the original
+hydrogen positions for that same input. Both attempts start from the
+raw structure. Each builds a separate force system and OpenMM context.
+The guarded retry never starts from the failed minimisation. A failed
+placement leaves nothing to reuse. The screen checks the input hash
+before reuse and drops the saved positions after a retry or when the
+next prediction starts.
+
+With several workers, the screen sends out at most the five ranks
+needed initially. Each candidate failing both attempts makes one
+further rank necessary. It gives longer RNAs priority and reads
+completed records in confidence order. Each process has its own random
+state. A GPU worker needs its own CUDA context and memory. Start with
+one on a small card. The four-worker check used a 32 GB RTX 5090.
+
+For the fast GPU comparison on that workstation, run the two
+`cuda_parallel` commands below. The other methods separate time spent
+placing hydrogens from time saved by splitting ranks. Use the same
+timed raw outputs as the [paired screen](#replay-the-paired-cpu-and-cuda-screen).
+Keep the outputs separate from any previous evaluation.
+
+~~~sh
+set -eu
+run_nucleo_screen() {
+  runner=$1
+  method=$2
+  shift 2
+  run="$W/matched"
+  if [ "$runner" = release ]; then run="$W/release"; fi
+  out="$W/$runner-$method"
+  time python -IB relax_panel.py "$run" --out "$out" --hydrogen-seed 101 "$@"
+  python -IB score_panel.py "$run" --relaxed "$out" --out "$out.csv"
+}
+run_nucleo_screen native cuda_parallel --cuda --workers 4 --reuse-hydrogens
+run_nucleo_screen release cuda_parallel --cuda --workers 4 --reuse-hydrogens
+run_nucleo_screen native cuda_fresh --cuda --control fresh
+run_nucleo_screen native cuda_serial --cuda --reuse-hydrogens
+run_nucleo_screen release cuda_serial --cuda --reuse-hydrogens
+run_nucleo_screen release cuda_fresh --cuda --control fresh
+run_nucleo_screen native cpu_serial --workers 8 --control by-target
+run_nucleo_screen native cpu_parallel --workers 8 --reuse-hydrogens
+run_nucleo_screen release cpu_parallel --workers 8 --reuse-hydrogens
+run_nucleo_screen release cpu_serial --workers 8 --control by-target
+python3 -IBS summary.py
+~~~
+
+The two controls supply a fresh placement on every attempt in a
+single process (`fresh`) or reuse positions with one worker per active
+RNA (`by-target`). The latter still processes up to eight RNAs at once.
+Run the CPU rows in the environment with the `relax` extra or with
+`cuda12` and the GPU rows with `cuda12`. The in-process options rely
+on the job launcher for a wall time limit. Our workstation launcher
+monitored each GPU run continuously under one exclusive lock. It checked
+memory, temperature, competing activity and loaded libraries. The
+commands here omit the site monitor.
+
+[retries.csv](retries.csv) records selected ranks, attempt counts,
+placements reused and scores. [retry_times.csv](retry_times.csv)
+records worker counts and elapsed cleanup time. Scoring runs after
+the timer. For each runner `summary.py` compares ranks on CPU with
+`cpu_serial`, single-worker CUDA with `cuda_fresh` and four-worker CUDA
+with `cuda_serial`. The last two columns count RNAs with the same first
+choice and members shared between the two selected sets.
+The controls reproduce the scheduling and placement policies of
+the instrumented trials. The original trials used a separate launcher
+before both controls were exposed as command-line options.
 
 ### Reading the screened comparison
 

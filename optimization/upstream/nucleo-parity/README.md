@@ -12,7 +12,10 @@ also cover alternating both RNAs over five seeds. The optional
 [geometry screen](experimental/COMMANDS.md#screen-relaxed-structures)
 tests whether the original candidate pool can supply five relaxed models per RNA.
 The [paired timing comparison](experimental/README.md#how-long-does-it-take-to-get-five-screened-structures-per-rna)
-includes the cost of retries on both CPU and CUDA.
+includes the cost of retries on both CPU and CUDA. The
+[parallel screen](experimental/COMMANDS.md#reuse-hydrogen-placement)
+shares the required ranks across workers and reuses the initial
+hydrogen positions for a retry of the same candidate.
 
 For a fast check, run the [two-target CASP17 evaluation](casp17/README.md).
 It takes about 20 seconds on the Dell with the prepared weights and cached

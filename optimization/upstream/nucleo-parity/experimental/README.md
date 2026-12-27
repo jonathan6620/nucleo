@@ -8,40 +8,102 @@ both components from upstream. The 6 GB change is on a separate branch.
 
 ## How long does it take to get five screened structures per RNA?
 
-On 15 public RNAs, native prediction plus CUDA cleanup took **19 min 20 s**
-versus **30 min 16 s** for the PyTorch release with the same cleanup.
-That is a **1.57×** speedup. With eight CPU workers, cleanup took longer
-for the native predictions and erased the inference advantage. Each
-entry adds two separately timed stages. Reference scoring is excluded.
+On an RTX 5090 the native run produced five screened predictions for
+each of 15 RNAs without PyTorch. With four OpenMM workers per runner,
+prediction and cleanup took an estimated **4 min 25 s** for native and
+**16 min 27 s** for the PyTorch release, a **3.72×** ratio. These are
+sums of two separately timed stages with five inference processes.
+The native model still spent about two thirds of its time on cleanup.
 
-| Prediction | OpenMM | Attempts | Total seconds | First TM | Best TM | Best lDDT |
-|---|---|---:|---:|---:|---:|---:|
-| Native | CUDA | 133 | 1,160.4 | 0.6203 | 0.6417 | 0.7317 |
-| PyTorch | CUDA | 121 | 1,816.5 | 0.6079 | 0.6340 | 0.7335 |
-| Native | CPU | 130 | 2,549.4 | 0.6134 | 0.6436 | 0.7318 |
-| PyTorch | CPU | 127 | 2,409.3 | 0.6061 | 0.6326 | 0.7323 |
+| Prediction | Attempts | First TM | Best TM | Best lDDT |
+|---|---:|---:|---:|---:|
+| Native | 133 | 0.6203 | 0.6417 | 0.7317 |
+| PyTorch | 121 | 0.6079 | 0.6340 | 0.7335 |
 
-For each runner we started both screens from the same raw predictions.
-We tried candidates in confidence order, repeated a failed minimisation
-with a ribose chirality guard and stopped at five passing structures.
-Each attempt used hydrogen seed 101. The elapsed times include one
-workstation safety check before each CUDA attempt. They come from a
-single pass per combination on an RTX 5090 workstation.
-[Replay the comparison](COMMANDS.md#replay-the-paired-cpu-and-cuda-screen)
+We ranked 25 candidates per RNA by confidence and kept the first five
+that passed geometry checks. Scores compare the selected models with
+experimental structures afterwards. First TM uses the first passing
+choice. Best TM and best lDDT are independent maxima over the five.
+TM uses C1′ atoms after rigid alignment. OpenStructure checks
+stereochemistry for lDDT. These results cover one post-CASP checkpoint
+on public single-chain RNAs. Phenix checks, 5′-phosphate restoration,
+submission arbitration and the full CASP fleet remain untested here.
+
+### What made cleanup faster?
+
+A guarded retry now has the option to reuse the initial hydrogen
+positions for the same prediction. The minimisation still starts again
+from the input. Several workers can try the next required confidence
+ranks of a long RNA concurrently. Initially, each RNA needs its top five candidates.
+Only a candidate that fails both the standard and guarded attempts
+requires another candidate. The selector reads completed results in
+rank order.
+
+To test the two changes we kept the raw files fixed for each runner.
+Every method used hydrogen seed 101. Times below cover cleanup of all
+15 RNAs in seconds, including retries and geometry checks.
+
+| OpenMM setup | Native predictions | PyTorch predictions |
+|---|---:|---:|
+| CUDA, one worker, fresh hydrogen placement | 799.1 | 749.1 |
+| CUDA, one worker, reuse on retry | 624.8 | 533.2 |
+| CUDA, four workers, reuse on retry | 179.5 | 153.5 |
+| CPU, eight workers, one worker per active RNA | 1,648.4 | 1,161.1 |
+| CPU, eight workers, ranks shared across workers | 759.8 | 765.3 |
+
+One CUDA worker avoided 37 placements for native predictions and 34
+for release predictions. This saved 22% and 29% of cleanup time.
+Sharing the required ranks among four workers then cut cleanup by a
+further 71% in each case. All 254 CUDA pass decisions matched across
+these three methods, including the same first candidates and the same
+five retained inputs on every RNA. CUDA files varied across repeats.
+Across adjacent methods the largest absolute changes per RNA were
+0.00008 in best TM and 0.001 in best lDDT.
+
+Both CPU schedules reused positions on retry. The eight workers that
+could share an RNA produced the same 150 final files as the original
+CPU screen. On 9LEL the delay was particularly long. Native needed 24
+attempts on this RNA, compared with 14 for the release. Splitting
+those ranks kept the other cores busy.
+
+[Commands and methods](COMMANDS.md#reuse-hydrogen-placement) ·
+[Selected ranks and scores](retries.csv) · [Cleanup times](retry_times.csv)
+
+### Why the full workflow speedup differs from inference
+
+In the [five-group inference comparison](#how-long-does-inference-take),
+model loading happens five times. Adding those inference measurements
+to each separately timed screen gives the following estimates. Within
+each row both runners use the same cleanup method. Scoring against
+the experimental structures happens afterwards.
+
+| Cleanup method | Native total (s) | PyTorch total (s) | PyTorch / native |
+|---|---:|---:|---:|
+| Four CUDA workers sharing ranks | 265.4 | 986.9 | 3.72× |
+| One CUDA worker, reuse on retry | 710.7 | 1,366.5 | 1.92× |
+| Eight CPU workers sharing ranks | 845.6 | 1,598.6 | 1.89× |
+| Separate CUDA process per attempt | 1,160.4 | 1,816.5 | 1.57× |
+| Separate CPU process per attempt | 2,549.4 | 2,409.3 | 0.95× |
+
+The original screen started a fresh OpenMM process for every attempt,
+including an extra 1.25 s workstation safety check for each CUDA launch.
+The newer GPU runs used one continuous monitor for each screen.
+The CPU comparison with separate processes used eight workers.
+[Replay the original screens](COMMANDS.md#replay-the-paired-cpu-and-cuda-screen)
 or inspect [ranks and scores](platforms.csv) and [cleanup times](cleanup_times.csv).
 
-The slowest RNA can determine when the CPU workers finish. On 9LEL
-the native predictions required 24 attempts, including two numerical
-failures, versus 14 for the release. With CUDA cleanup, native had
-lower best lDDT on 9LEL (0.705 versus 0.723) and higher first-choice
-TM on 9LEC (0.823 versus 0.693). Switching cleanup platforms kept
-the same first choice on 12 of 15 RNAs for each runner.
+Changing the cleanup platform changed the first choice on three of 15
+RNAs for each runner. With four CUDA workers the first choice on 9LEC
+scored 0.823 for native versus 0.693 for the release. Best lDDT on
+9LEL was 0.705 versus 0.723. The mean absolute gap in best TM across
+RNAs was 0.0110.
 
-A second CUDA screen of the same release predictions agreed on all 84
-pass decisions and all 50 retained ranks for the ten RNAs completed
-in both runs. Only 19 of the 50 final files were byte-identical. The
-first and best TM-scores agreed for all ten RNAs. The largest change in
-best lDDT was 0.001. The interrupted run contributed no timings.
+A repeat of the original CUDA screen of the same release predictions
+agreed on all 84 pass decisions and all 50 retained ranks for the ten
+RNAs completed in both runs. Only 19 of the 50 final files were
+byte-identical. The first and best TM-scores agreed for all ten RNAs.
+The largest change in best lDDT was 0.001. The interrupted run
+contributed no timings.
 
 ## How long does inference take?
 
@@ -72,7 +134,7 @@ and production model selection remain outside this comparison.
 
 ## Two RNAs on a 6 GB laptop
 
-The [small GPU branch](https://github.com/jonathan6620/colabfold-cuda/commit/a9b0ec6631fc83ccd945807babd0c7b272a46d09)
+The [small GPU branch](https://github.com/jonathan6620/colabfold-cuda/commit/9bda0a52a0ffb2d9a699948c1bd53534d0f3f73b)
 ran 9LEC and 9LEL together on an RTX 4050 Laptop GPU. The larger RNA had
 previously tripped the 1 GiB free-memory limit. Both used the same
 sampler, precision and 200 steps as the 5090. The times below cover
@@ -80,16 +142,17 @@ inference for both RNAs together. TM is the best of five on each RNA.
 
 | Seeds per RNA | Templates per RNA | Seconds | 9LEC TM | 9LEL TM |
 |---:|---:|---:|---:|---:|
-| 1 | 0 | 58.0 | 0.3365 | 0.4125 |
-| 1 | 4 | 63.6 | 0.7749 | 0.6652 |
-| 5 | 0 | 290.1 | 0.3332 | 0.3540 |
-| 5 | 4 | 321.6 | 0.8232 | 0.6648 |
+| 1 | 0 | 57.1 | 0.3365 | 0.4125 |
+| 1 | 4 | 61.4 | 0.7749 | 0.6652 |
+| 5 | 0 | 292.4 | 0.3332 | 0.3540 |
+| 5 | 4 | 318.3 | 0.8232 | 0.6648 |
 
-All 120 draws matched the earlier laptop build with the same memory
-changes, including samples outside the top five. The smallest observed
-free memory was 1,032 MiB, only 8 MiB above the stop threshold. Other
-display loads could exceed that margin. On the 5090 all 1,125 draws
-matched the merged upstream build.
+The lowest recorded free memory rose from 1,032 MiB on the
+[first laptop patch](https://github.com/jonathan6620/colabfold-cuda/commit/a9b0ec6631fc83ccd945807babd0c7b272a46d09)
+to 1,224 MiB. That left 200 MiB above the stop threshold on this display
+load. All 120 draws retained their coordinates, confidence and ranking
+from the first patch, including samples outside the top five. On the
+5090 all 1,125 draws matched the merged upstream build.
 [Laptop commands and checks](COMMANDS.md#two-rnas-on-a-6-gb-laptop)
 
 For a shorter check, [use 9LEC alone](COMMANDS.md#one-seed-check-on-a-laptop).

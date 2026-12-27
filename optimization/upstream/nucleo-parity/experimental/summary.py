@@ -166,30 +166,41 @@ def screened(path: Path) -> dict[str, dict[str, float]]:
     return result
 
 
-def platforms(scores: Path, times: Path) -> Scores:
+# Each value gives the worker count and the control for comparing raw ranks.
+ISOLATED = {"cpu": (8, "cpu"), "cuda": (1, "cpu")}
+RETRIES = {
+    "cpu_serial": (8, "cpu_serial"),
+    "cpu_parallel": (8, "cpu_serial"),
+    "cuda_fresh": (1, "cuda_fresh"),
+    "cuda_serial": (1, "cuda_fresh"),
+    "cuda_parallel": (4, "cuda_serial"),
+}
+
+
+def platforms(scores: Path, times: Path, *, retries: bool = False) -> Scores:
     """Verify the paired seeded screens, including ranks and retry counts."""
-    arms = [
-        (runner, device)
-        for device in ("cpu", "cuda")
-        for runner in ("native", "release")
-    ]
-    counts = ("attempts", "failures", "guarded_kept")
+    label = "method" if retries else "platform"
+    groups = RETRIES if retries else ISOLATED
+    arms = [(runner, device) for device in groups for runner in ("native", "release")]
+    counts = ["attempts", "failures", "guarded_kept"]
+    if retries:
+        counts.append("reused")
     metrics = ("first_tm", "best_tm", "best_lddt")
     values: Scores = {}
     ranks: dict[tuple[str, str], dict[str, list[int]]] = {k: {} for k in arms}
     with times.open(newline="") as stream:
         reader = csv.DictReader(stream)
-        if reader.fieldnames != ["runner", "platform", "workers", "seconds"]:
+        if reader.fieldnames != ["runner", label, "workers", "seconds"]:
             raise ValueError("unexpected cleanup timing columns")
         for row in reader:
-            key = row["runner"], row["platform"]
+            key = row["runner"], row[label]
             if key not in arms or key in values or None in row or None in row.values():
                 raise ValueError(f"invalid cleanup timing row {key}")
             seconds = float(row["seconds"])
             if (
                 not math.isfinite(seconds)
                 or seconds <= 0
-                or int(row["workers"]) != (8 if key[1] == "cpu" else 1)
+                or int(row["workers"]) != groups[key[1]][0]
             ):
                 raise ValueError(f"invalid elapsed time or worker count {key}")
             values[key] = {"seconds": seconds}
@@ -201,14 +212,14 @@ def platforms(scores: Path, times: Path) -> Scores:
         if reader.fieldnames != [
             "target",
             "runner",
-            "platform",
+            label,
             *counts,
             "ranks",
             *metrics,
         ]:
             raise ValueError("unexpected platform columns")
         for row in reader:
-            key = row["runner"], row["platform"]
+            key = row["runner"], row[label]
             name = row["target"]
             if (
                 key not in ranks
@@ -219,7 +230,7 @@ def platforms(scores: Path, times: Path) -> Scores:
             ):
                 raise ValueError(f"invalid platform row {name} {key}")
             order = [int(i) for i in row["ranks"].split()]
-            attempts, failures, guarded = (int(row[k]) for k in counts)
+            attempts, failures, guarded = (int(row[k]) for k in counts[:3])
             if (
                 len(order) != 5
                 or order != sorted(set(order))
@@ -229,6 +240,16 @@ def platforms(scores: Path, times: Path) -> Scores:
                 or not 0 <= failures <= attempts - 5
             ):
                 raise ValueError(f"inconsistent cleanup counts {name} {key}")
+            if retries:
+                # Each visited rank has exactly one standard attempt. A numerical
+                # failure before placement can prevent reuse on its guarded retry.
+                repeat = attempts - order[-1]
+                reused = int(row["reused"])
+                if key[1] == "cuda_fresh":
+                    if reused != 0:
+                        raise ValueError(f"fresh placement reused for {name}")
+                elif not max(0, repeat - failures) <= reused <= repeat:
+                    raise ValueError(f"inconsistent reused count for {name} {key}")
             result = {k: float(row[k]) for k in metrics}
             if (
                 not all(0 <= v <= 1 for v in result.values())
@@ -240,13 +261,15 @@ def platforms(scores: Path, times: Path) -> Scores:
     if any(set(by_name) != set(TARGETS) for by_name in ranks.values()):
         raise ValueError("incomplete platform results")
     for key, rows in data.items():
-        cpu = ranks[key[0], "cpu"]
+        reference = ranks[key[0], groups[key[1]][1]]
         current = ranks[key]
         values[key].update(
             **{k: fmean(r[k] for r in rows) for k in metrics},
             **{k: sum(r[k] for r in rows) for k in counts},
-            shared=sum(len(set(cpu[t]).intersection(current[t])) for t in TARGETS),
-            same_first=sum(cpu[t][0] == current[t][0] for t in TARGETS),
+            shared=sum(
+                len(set(reference[t]).intersection(current[t])) for t in TARGETS
+            ),
+            same_first=sum(reference[t][0] == current[t][0] for t in TARGETS),
         )
     return values
 
@@ -323,6 +346,23 @@ def main() -> None:
             f"Inference plus {device} cleanup (separate runs)"
             f"   native {a:.1f} s   release {b:.1f} s   {b / a:.2f}x"
         )
+
+    runs = platforms(HERE / "retries.csv", HERE / "retry_times.csv", retries=True)
+    print(
+        "Retry method         runner    cleanup s  total s   first TM  best TM  best lDDT  reused  same first  shared"
+    )
+    for method in RETRIES:
+        for runner, inference in [("native", native), ("release", release)]:
+            r = runs[runner, method]
+            print(
+                f"{method:<20} {runner:<8} {r['seconds']:>10.1f} {inference + r['seconds']:>8.1f}"
+                f" {r['first_tm']:>10.4f} {r['best_tm']:>8.4f} {r['best_lddt']:>10.4f}"
+                f" {r['reused']:>7.0f} {r['same_first']:>11.0f} {r['shared']:>7.0f}"
+            )
+    for method in RETRIES:
+        a = native + runs["native", method]["seconds"]
+        b = release + runs["release", method]["seconds"]
+        print(f"Combined stages with {method:<14}  release/native {b / a:.2f}x")
 
 
 if __name__ == "__main__":
