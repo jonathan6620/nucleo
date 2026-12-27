@@ -1,6 +1,49 @@
 # Nucleo predictions against experimental RNA structures
 
-## How long does a prediction take?
+RNA templates are available on the upstream `faster` branches following
+[CUDA #777](https://github.com/sokrypton/colabfold-cuda/pull/777) and
+[C++ #316](https://github.com/sokrypton/colabfold-cpp/pull/316).
+The [build instructions](COMMANDS.md#run-the-paired-native-build) fetch
+both components from upstream. The 6 GB change is on a separate branch.
+
+## How long does it take to get five screened structures per RNA?
+
+On 15 public RNAs, native prediction plus CUDA cleanup took **19 min 20 s**
+versus **30 min 16 s** for the PyTorch release with the same cleanup.
+That is a **1.57×** speedup. With eight CPU workers, cleanup took longer
+for the native predictions and erased the inference advantage. Each
+entry adds two separately timed stages. Reference scoring is excluded.
+
+| Prediction | OpenMM | Attempts | Total seconds | First TM | Best TM | Best lDDT |
+|---|---|---:|---:|---:|---:|---:|
+| Native | CUDA | 133 | 1,160.4 | 0.6203 | 0.6417 | 0.7317 |
+| PyTorch | CUDA | 121 | 1,816.5 | 0.6079 | 0.6340 | 0.7335 |
+| Native | CPU | 130 | 2,549.4 | 0.6134 | 0.6436 | 0.7318 |
+| PyTorch | CPU | 127 | 2,409.3 | 0.6061 | 0.6326 | 0.7323 |
+
+For each runner we started both screens from the same raw predictions.
+We tried candidates in confidence order, repeated a failed minimisation
+with a ribose chirality guard and stopped at five passing structures.
+Each attempt used hydrogen seed 101. The elapsed times include one
+workstation safety check before each CUDA attempt. They come from a
+single pass per combination on an RTX 5090 workstation.
+[Replay the comparison](COMMANDS.md#replay-the-paired-cpu-and-cuda-screen)
+or inspect [ranks and scores](platforms.csv) and [cleanup times](cleanup_times.csv).
+
+The slowest RNA can determine when the CPU workers finish. On 9LEL
+the native predictions required 24 attempts, including two numerical
+failures, versus 14 for the release. With CUDA cleanup, native had
+lower best lDDT on 9LEL (0.705 versus 0.723) and higher first-choice
+TM on 9LEC (0.823 versus 0.693). Switching cleanup platforms kept
+the same first choice on 12 of 15 RNAs for each runner.
+
+A second CUDA screen of the same release predictions agreed on all 84
+pass decisions and all 50 retained ranks for the ten RNAs completed
+in both runs. Only 19 of the 50 final files were byte-identical. The
+first and best TM-scores agreed for all ten RNAs. The largest change in
+best lDDT was 0.001. The interrupted run contributed no timings.
+
+## How long does inference take?
 
 For 15 public RNAs, native inference took **85.8 seconds** on an RTX 5090.
 The released PyTorch runner took **833.4 seconds** on the same card, a
@@ -27,13 +70,37 @@ can hide substantial differences for individual RNAs. We have evaluated
 one checkpoint and a small retrospective panel. The CASP fleet, complexes
 and production model selection remain outside this comparison.
 
-[Check one RNA on a laptop](COMMANDS.md#one-seed-check-on-a-laptop).
-On a 6 GB RTX 4050 Laptop GPU, one seed of 9LEC took 22.0 seconds
-with the alignment alone and 24.1 seconds with four templates.
-Best TM among the five draws rose from 0.336 to 0.773. The full
-five-seed runs on the initial pair took 109.9 and 116.9 seconds,
-with best TM of 0.334 and 0.823. The larger 9LEL run on the reviewed
-pair stopped at the laptop's 1 GiB free-memory limit.
+## Two RNAs on a 6 GB laptop
+
+The [small GPU branch](https://github.com/jonathan6620/colabfold-cuda/commit/a9b0ec6631fc83ccd945807babd0c7b272a46d09)
+ran 9LEC and 9LEL together on an RTX 4050 Laptop GPU. The larger RNA had
+previously tripped the 1 GiB free-memory limit. Both used the same
+sampler, precision and 200 steps as the 5090. The times below cover
+inference for both RNAs together. TM is the best of five on each RNA.
+
+| Seeds per RNA | Templates per RNA | Seconds | 9LEC TM | 9LEL TM |
+|---:|---:|---:|---:|---:|
+| 1 | 0 | 58.0 | 0.3365 | 0.4125 |
+| 1 | 4 | 63.6 | 0.7749 | 0.6652 |
+| 5 | 0 | 290.1 | 0.3332 | 0.3540 |
+| 5 | 4 | 321.6 | 0.8232 | 0.6648 |
+
+All 120 draws matched the earlier laptop build with the same memory
+changes, including samples outside the top five. The smallest observed
+free memory was 1,032 MiB, only 8 MiB above the stop threshold. Other
+display loads could exceed that margin. On the 5090 all 1,125 draws
+matched the merged upstream build.
+[Laptop commands and checks](COMMANDS.md#two-rnas-on-a-6-gb-laptop)
+
+For a shorter check, [use 9LEC alone](COMMANDS.md#one-seed-check-on-a-laptop).
+On the merged upstream build, one seed of 9LEC took 22.1 seconds with
+the alignment alone and 24.5 seconds with four templates. The five-seed
+runs took 111.2 and 119.7 seconds respectively.
+Changing the memory plan changed all 60 output records for 9LEC on
+the laptop. Across the four comparisons the largest absolute change
+in best TM was 0.00168. Earlier attempts on 9LEL without the patch
+crossed the memory limit, so the direct comparison with the merged
+upstream build covers 9LEC only.
 
 ## RNA templates on the standard CUDA path
 
@@ -72,7 +139,7 @@ caches. Across all 1,125 draws, the reviewed fixes preserved coordinates,
 confidence summaries and rankings from the initial pair. The scores above
 precede relaxation.
 
-## What survives energy minimisation?
+## Earlier CPU screen without a hydrogen seed
 
 Both runners yielded five passing models for every RNA when allowed to
 draw from the rest of the original 25 predictions. The native runner

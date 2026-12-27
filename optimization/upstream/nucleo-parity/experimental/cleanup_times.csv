@@ -1,0 +1,5 @@
+runner,platform,workers,seconds
+native,cpu,8,2463.5626
+release,cpu,8,1575.9506
+native,cuda,1,1074.5937
+release,cuda,1,983.1113

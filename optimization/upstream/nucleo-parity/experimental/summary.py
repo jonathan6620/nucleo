@@ -166,6 +166,91 @@ def screened(path: Path) -> dict[str, dict[str, float]]:
     return result
 
 
+def platforms(scores: Path, times: Path) -> Scores:
+    """Verify the paired seeded screens, including ranks and retry counts."""
+    arms = [
+        (runner, device)
+        for device in ("cpu", "cuda")
+        for runner in ("native", "release")
+    ]
+    counts = ("attempts", "failures", "guarded_kept")
+    metrics = ("first_tm", "best_tm", "best_lddt")
+    values: Scores = {}
+    ranks: dict[tuple[str, str], dict[str, list[int]]] = {k: {} for k in arms}
+    with times.open(newline="") as stream:
+        reader = csv.DictReader(stream)
+        if reader.fieldnames != ["runner", "platform", "workers", "seconds"]:
+            raise ValueError("unexpected cleanup timing columns")
+        for row in reader:
+            key = row["runner"], row["platform"]
+            if key not in arms or key in values or None in row or None in row.values():
+                raise ValueError(f"invalid cleanup timing row {key}")
+            seconds = float(row["seconds"])
+            if (
+                not math.isfinite(seconds)
+                or seconds <= 0
+                or int(row["workers"]) != (8 if key[1] == "cpu" else 1)
+            ):
+                raise ValueError(f"invalid elapsed time or worker count {key}")
+            values[key] = {"seconds": seconds}
+    if set(values) != set(arms):
+        raise ValueError("missing cleanup timing")
+    data: dict[tuple[str, str], list[dict[str, float]]] = {k: [] for k in arms}
+    with scores.open(newline="") as stream:
+        reader = csv.DictReader(stream)
+        if reader.fieldnames != [
+            "target",
+            "runner",
+            "platform",
+            *counts,
+            "ranks",
+            *metrics,
+        ]:
+            raise ValueError("unexpected platform columns")
+        for row in reader:
+            key = row["runner"], row["platform"]
+            name = row["target"]
+            if (
+                key not in ranks
+                or name not in TARGETS
+                or name in ranks[key]
+                or None in row
+                or None in row.values()
+            ):
+                raise ValueError(f"invalid platform row {name} {key}")
+            order = [int(i) for i in row["ranks"].split()]
+            attempts, failures, guarded = (int(row[k]) for k in counts)
+            if (
+                len(order) != 5
+                or order != sorted(set(order))
+                or not 1 <= order[0] <= order[-1] <= 25
+                or not 0 <= guarded <= 5
+                or attempts != 2 * order[-1] - 5 + guarded
+                or not 0 <= failures <= attempts - 5
+            ):
+                raise ValueError(f"inconsistent cleanup counts {name} {key}")
+            result = {k: float(row[k]) for k in metrics}
+            if (
+                not all(0 <= v <= 1 for v in result.values())
+                or result["first_tm"] > result["best_tm"]
+            ):
+                raise ValueError(f"invalid cleanup scores {name} {key}")
+            ranks[key][name] = order
+            data[key].append({**result, **{k: int(row[k]) for k in counts}})
+    if any(set(by_name) != set(TARGETS) for by_name in ranks.values()):
+        raise ValueError("incomplete platform results")
+    for key, rows in data.items():
+        cpu = ranks[key[0], "cpu"]
+        current = ranks[key]
+        values[key].update(
+            **{k: fmean(r[k] for r in rows) for k in metrics},
+            **{k: sum(r[k] for r in rows) for k in counts},
+            shared=sum(len(set(cpu[t]).intersection(current[t])) for t in TARGETS),
+            same_first=sum(cpu[t][0] == current[t][0] for t in TARGETS),
+        )
+    return values
+
+
 def compare(
     rows: Scores, left: str, right: str, names: list[str], metric: str
 ) -> tuple[float, float, float]:
@@ -215,6 +300,28 @@ def main() -> None:
             f"{arm:>16} {r['standard_pass']:>10.0f} {r['guarded_pass']:>8.0f} "
             f"{r['retry_pass']:>6.0f} {r['kept']:>5.0f} {r['relaxations']:>9.0f} "
             f"{r['first_tm']:>9.4f} {r['best_tm']:>8.4f} {r['best_lddt']:>10.4f}"
+        )
+    print(
+        "Hydrogen seed 101   platform  attempts   cleanup s  first TM  best TM  best lDDT"
+    )
+    stats = platforms(HERE / "platforms.csv", HERE / "cleanup_times.csv")
+    for (runner, device), r in stats.items():
+        print(
+            f"{runner:>17} {device:>10} {r['attempts']:>9.0f} {r['seconds']:>11.1f}"
+            f" {r['first_tm']:>9.4f} {r['best_tm']:>8.4f} {r['best_lddt']:>10.4f}"
+        )
+    for runner in ("native", "release"):
+        cuda = stats[runner, "cuda"]
+        print(
+            f"{runner} CPU and CUDA retained {cuda['shared']:.0f}/75 common inputs"
+            f" and the same first choice on {cuda['same_first']:.0f}/15 RNAs."
+        )
+    for device in ("cpu", "cuda"):
+        a = native + stats["native", device]["seconds"]
+        b = release + stats["release", device]["seconds"]
+        print(
+            f"Inference plus {device} cleanup (separate runs)"
+            f"   native {a:.1f} s   release {b:.1f} s   {b / a:.2f}x"
         )
 
 

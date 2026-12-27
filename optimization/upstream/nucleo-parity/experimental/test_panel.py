@@ -356,6 +356,40 @@ class PanelTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "rank counts"):
                 summary.screened(dest)
 
+    def test_seeded_screen_checks_pairs_counts_and_scores(self) -> None:
+        times = HERE / "cleanup_times.csv"
+        scores = HERE / "platforms.csv"
+        data = summary.platforms(scores, times)
+        self.assertEqual(len(data), 4)
+        for runner in ("native", "release"):
+            self.assertEqual(data[runner, "cpu"]["shared"], 75)
+            self.assertLessEqual(data[runner, "cuda"]["same_first"], 15)
+        copy = self.root / "platforms.csv"
+        for src in (scores, times):
+            a, b = (copy, times) if src == scores else (scores, copy)
+            lines = src.read_text().splitlines()
+            for rows in (lines[:-1], [*lines, lines[-1]]):
+                copy.write_text("\n".join(rows))
+                with self.assertRaises(ValueError):
+                    summary.platforms(a, b)
+            fields = lines[0].split(",")
+            bad = (
+                {
+                    "ranks": "1 1 3 4 5",
+                    "attempts": "99",
+                    "failures": "-1",
+                    "best_tm": "nan",
+                }
+                if src == scores
+                else {"seconds": "inf", "workers": "0"}
+            )
+            for field, value in bad.items():
+                row = lines[1].split(",")
+                row[fields.index(field)] = value
+                copy.write_text("\n".join([lines[0], ",".join(row), *lines[2:]]))
+                with self.assertRaises(ValueError):
+                    summary.platforms(a, b)
+
     def test_timings_require_one_valid_pair_per_group(self) -> None:
         path = HERE / "timings.csv"
         native, release = summary.elapsed(path)

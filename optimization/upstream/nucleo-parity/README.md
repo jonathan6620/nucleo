@@ -5,10 +5,14 @@ tests whether five confidence selections reproduce the observed fold.
 It separates multiple sequence alignments from structural templates and
 reports the standard native path alongside the original Nucleo release.
 The [two-case replay](experimental/COMMANDS.md#run-the-paired-native-build)
-uses the paired CUDA and C++ branches to test RNA templates on 9LEC and 9LEL.
-The [laptop check](experimental/COMMANDS.md#one-seed-check-on-a-laptop)
-uses one seed. The optional [geometry screen](experimental/COMMANDS.md#screen-relaxed-structures)
+uses the upstream `faster` branches to test RNA templates on 9LEC and 9LEL.
+The [single-RNA check](experimental/COMMANDS.md#one-seed-check-on-a-laptop)
+uses one seed. The [6 GB laptop instructions](experimental/COMMANDS.md#two-rnas-on-a-6-gb-laptop)
+also cover alternating both RNAs over five seeds. The optional
+[geometry screen](experimental/COMMANDS.md#screen-relaxed-structures)
 tests whether the original candidate pool can supply five relaxed models per RNA.
+The [paired timing comparison](experimental/README.md#how-long-does-it-take-to-get-five-screened-structures-per-rna)
+includes the cost of retries on both CPU and CUDA.
 
 For a fast check, run the [two-target CASP17 evaluation](casp17/README.md).
 It takes about 20 seconds on the Dell with the prepared weights and cached

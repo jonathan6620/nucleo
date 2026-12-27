@@ -28,6 +28,12 @@ Set `NUCLEO_USALIGN` and `NUCLEO_OST` to their respective executable paths.
 
 ## Run the paired native build
 
+Both [CUDA #777](https://github.com/sokrypton/colabfold-cuda/pull/777)
+and [C++ #316](https://github.com/sokrypton/colabfold-cpp/pull/316)
+merged into `faster`. The commands pin an upstream revision that includes
+both and initialise its C++ submodule. Keep the checkout at the recorded
+pin throughout the comparison.
+
 Start with the two high-impact cases. Use absolute paths for `W` (a fresh
 scratch directory), `CKPT` (the post-CASP checkpoint below) and `DATA`
 (a feature cache). The build requires a compatible CUDA toolkit. For
@@ -39,13 +45,13 @@ The native model, converter and input preparation have no PyTorch dependency.
 set -eu
 python3 -IBS test_panel.py
 python3 -IBS panel.py fetch --features "$DATA" 9LEC 9LEL
-rev=be22cc8be54b91fb91d417cfb4b878f76e7fd3ed
+rev=b5fdb3ad07f92081542a9ccb3049130b4a120c12
 git init -q "$W/cuda"
-git -C "$W/cuda" remote add origin https://github.com/jonathan6620/colabfold-cuda.git
+git -C "$W/cuda" remote add origin https://github.com/sokrypton/colabfold-cuda.git
 git -C "$W/cuda" fetch --depth 1 origin "$rev"
 git -C "$W/cuda" checkout --detach "$rev"
 git -C "$W/cuda" submodule update --init --depth 1
-test "$(git -C "$W/cuda/cpp" rev-parse HEAD)" = b340176c18d1d2686365d2403e407a0dbd08b6c4
+test "$(git -C "$W/cuda/cpp" rev-parse HEAD)" = 164f7b4ce19007a394399109663d69788c2092d6
 (cd "$W/cuda" && bash build.sh af3)
 python3 -IBS ../native/af3/prepare_nucleo.py --conditioning "$CKPT" "$W/expanded"
 for mode in msa matched; do
@@ -68,6 +74,11 @@ their URLs. Selection writes `selected.json` without opening a reference.
 Scoring checks the inputs, selection and reference again before evaluating
 the selected and default models. Pass `--nucleo "$N"` to `score_panel.py`
 to use a separate checkout of the release.
+
+The upstream revision above reproduced the coordinates, confidence
+files and ranking of all 1,125 reviewed draws on the 5090. It took
+82.8 seconds with the base weights, 82.9 with the expanded weights and
+no templates, and 85.8 with the available templates.
 
 The [reviewed pair](https://github.com/jonathan6620/colabfold-cuda/commit/be22cc8be54b91fb91d417cfb4b878f76e7fd3ed)
 includes the reader and CUDA validation fixes. It reproduced the coordinate
@@ -109,6 +120,63 @@ five outputs all enter the best-of-five score. Their labels start with
 `quick_` to keep them separate from the 25-draw evaluation. `--tm-only`
 uses the benchmark's US-align path and omits the lDDT column. Omit that
 option for the full scorer. Either scorer works at either sample count.
+
+## Two RNAs on a 6 GB laptop
+
+Use the [paired build commands](#run-the-paired-native-build) in a
+fresh directory. In the clone step, use the following revision and
+origin. The reader pin stays the same.
+
+~~~sh
+rev=a9b0ec6631fc83ccd945807babd0c7b272a46d09
+git init -q "$W/cuda"
+git -C "$W/cuda" remote add origin https://github.com/jonathan6620/colabfold-cuda.git
+~~~
+
+Continue at `git -C "$W/cuda" fetch` above.
+This separate fork branch limits temporary memory for
+single-GPU Nucleo inference on cards of at most 8 GiB. It returns unused
+pages between jobs and before diffusion under memory pressure, splits
+streamed projections into chunks of at most 32,768 rows and accounts
+for transition work buffers when deciding whether to precompute the
+noise schedule. It leaves the sample count and step schedule intact.
+The upstream check for a submodule at C++ `main` will flag this pin.
+Check the recorded C++ `faster` revision above to reproduce the reader.
+
+The following commands use a prepared build, expanded weights and both
+cached inputs. The test used a 6 GB RTX 4050 Laptop GPU and CUDA 12.9.
+The 378-token 9LEC alignment contained 301 rows. The 476-token 9LEL
+alignment had 2,432 rows. Each seed runs both jobs in one process with
+the order shown. The full template run starts with the larger RNA.
+
+~~~sh
+set -eu
+run_pair() {
+  label=$1
+  mode=$2
+  shift 2
+  run="$W/$label"
+  python3 -IBS panel.py prepare --features "$DATA" --mode "$mode" --out "$run" "$@"
+  (cd "$run" && "$W/cuda/cf-af3" --model=nucleo1 --weights="$W/expanded" \
+    --defaults --steps=200 --recycles=9 --samples=5 --batch=batch.txt)
+  python3 -IBS panel.py select "$run"
+  python -IB score_panel.py "$run" --tm-only --out "$run.csv"
+}
+run_pair short-template matched --quick 9LEC 9LEL
+run_pair short-msa msa --quick 9LEC 9LEL
+run_pair full-template matched 9LEL 9LEC
+run_pair full-msa msa 9LEC 9LEL
+~~~
+
+The reported durations cover a single warm-cache pass per command from
+launch of `cf-af3` through its exit. Scoring runs separately. We monitored
+GPU memory outside the executable and stopped trials below 1,024 MiB
+free. The commands above do not enforce that workstation limit. Peak
+observed temperature was 67 °C. To check the effect of batching, run
+each target separately from the same build in fresh directories and
+compare every seed and sample by its coordinate hash, confidence and rank. Compare
+the rounded TM values with [the table](README.md#two-rnas-on-a-6-gb-laptop)
+only on comparable hardware.
 
 ## Read an existing release run
 
@@ -222,6 +290,54 @@ minimisation or identical pass decisions across platforms.
 CUDA choices and scores carry `use_cuda` and `_relaxed_cuda_` respectively.
 The scorer rejects mixed CPU and GPU attempts. `release_full` and
 `release_quick` identify predictions read from release outputs.
+
+### Replay the paired CPU and CUDA screen
+
+Use all 15 targets. Each input directory must contain the full
+five-seed selection. The release comparison uses the repeated timed
+predictions from [repeat.csv](repeat.csv), so its raw files differ
+from those used in the earlier unseeded test. Both platforms read
+the same raw files for a given runner. Each starts with the same
+hydrogen seed for every attempt.
+
+~~~sh
+set -eu
+for runner in native release; do
+  run="$W/matched"
+  if [ "$runner" = release ]; then run="$W/release"; fi
+  for device in cpu cuda; do
+    out="$W/screen-$runner-$device"
+    set -- --workers 8
+    if [ "$device" = cuda ]; then set -- --workers 1 --cuda; fi
+    python -IB relax_panel.py "$run" --out "$out" --hydrogen-seed 101 "$@"
+    python -IB score_panel.py "$run" --relaxed "$out" --out "$out.csv"
+  done
+done
+python3 -IBS summary.py
+~~~
+
+[platforms.csv](platforms.csv) gives the five retained raw confidence
+ranks in order. `failures` counts numerical failures of minimisation,
+which are a subset of all unsuccessful attempts. `guarded_kept` counts
+models that required the second attempt. For five survivors the number
+of attempts is twice the last accepted rank minus five, plus the
+number of guarded survivors. The replay checks that identity, the
+rank order and the completeness of all four panels. A shared rank
+refers to the same raw model in two screens of one runner. Comparing
+rank numbers across the native and release runners would pair
+different structures.
+
+[cleanup_times.csv](cleanup_times.csv) records elapsed seconds for
+the screen with verification, input conversion, retries, B-factor
+restoration and geometry tests. Reference scoring follows the timer.
+Each CPU worker used one OpenMM thread. A single GPU worker ran each
+minimisation in a fresh process. Our workstation monitor checked the
+card for 1.25 seconds before each CUDA attempt, monitored the job
+throughout and verified the input and selection again. The GPU times
+include these checks. The CPU and GPU jobs could overlap on different
+CPU cores. The commands here run sequentially without the site monitor.
+The sums in `summary.py` combine these times with separately recorded
+inference times and exclude model conversion and reference scoring.
 
 ### Reading the screened comparison
 
