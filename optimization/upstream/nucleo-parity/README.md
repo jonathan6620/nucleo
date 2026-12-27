@@ -1,5 +1,10 @@
 # Native Nucleo inference with ColabFold CUDA
 
+The [RTX 5090 comparison with experimental RNA structures](experimental/README.md)
+tests whether five confidence selections reproduce the observed fold.
+It separates multiple sequence alignments from structural templates and
+reports the standard native path alongside the original Nucleo release.
+
 For a fast check, run the [two-target CASP17 evaluation](casp17/README.md).
 It takes about 20 seconds on the Dell with the prepared weights and cached
 Nucleo v1.0.4 outputs. It checks the original implementation separately
