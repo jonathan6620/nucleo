@@ -1,8 +1,8 @@
 # Replaying the public RNA panel
 
 27 December 2026. Work from `optimization/upstream/nucleo-parity/experimental`.
-The compact table stores only public target IDs, lengths, slot counts and
-metrics. Run `python3 -IBS summary.py --metric best_tm` to check coverage
+The compact tables store public target IDs, lengths, slot counts, timings
+and metrics. Run `python3 -IBS summary.py --metric best_tm` to check coverage
 and print each paired mean. Python 3.11 or 3.12 suffices.
 
 ## Run the paired native build
@@ -18,10 +18,13 @@ The native model, converter and input preparation have no PyTorch dependency.
 set -eu
 python3 -IBS test_panel.py
 python3 -IBS panel.py fetch --features "$DATA" 9LEC 9LEL
-git clone --depth 1 --single-branch --branch nucleo1-templates-paired \
-  --recurse-submodules --shallow-submodules \
-  https://github.com/jonathan6620/colabfold-cuda.git "$W/cuda"
-test "$(git -C "$W/cuda" rev-parse HEAD)" = 54c27701df1d66d908e7afab65cf7f506c475cfa
+rev=be22cc8be54b91fb91d417cfb4b878f76e7fd3ed
+git init -q "$W/cuda"
+git -C "$W/cuda" remote add origin https://github.com/jonathan6620/colabfold-cuda.git
+git -C "$W/cuda" fetch --depth 1 origin "$rev"
+git -C "$W/cuda" checkout --detach "$rev"
+git -C "$W/cuda" submodule update --init --depth 1
+test "$(git -C "$W/cuda/cpp" rev-parse HEAD)" = b340176c18d1d2686365d2403e407a0dbd08b6c4
 (cd "$W/cuda" && bash build.sh af3)
 python3 -IBS ../native/af3/prepare_nucleo.py --conditioning "$CKPT" "$W/expanded"
 for mode in msa matched; do
@@ -45,7 +48,13 @@ Scoring checks the inputs, selection and reference again before evaluating
 the selected and default models. Pass `--nucleo "$N"` to `score_panel.py`
 to use a separate checkout of the release.
 
-The [paired revision](https://github.com/jonathan6620/colabfold-cuda/commit/54c27701df1d66d908e7afab65cf7f506c475cfa)
+The [reviewed pair](https://github.com/jonathan6620/colabfold-cuda/commit/be22cc8be54b91fb91d417cfb4b878f76e7fd3ed)
+includes the reader and CUDA validation fixes. It reproduced the coordinate
+and confidence file hashes and rankings for 375 draws with each of three
+settings on the 5090. The original bundle took 82.6 s, the expanded
+bundle without templates 82.7 s and the matched inputs 85.8 s.
+
+The [initial pair](https://github.com/jonathan6620/colabfold-cuda/commit/54c27701df1d66d908e7afab65cf7f506c475cfa)
 combines [CUDA](https://github.com/jonathan6620/colabfold-cuda/commit/01c8a8bb846f2254f040418a093e727435cbd9c4)
 with the [C++ reader](https://github.com/jonathan6620/colabfold-cpp/commit/7268f74e0124bab6463e5348c0336cb25d15e8e4).
 The unmodified control used [CUDA a633a5ae](https://github.com/sokrypton/colabfold-cuda/commit/a633a5ae62579659ef22cc12029ff2268ea3f694)
@@ -53,6 +62,52 @@ and [C++ 9f15f3f](https://github.com/sokrypton/colabfold-cpp/commit/9f15f3f51e75
 with the base export. The paired build also ran without templates using
 the base export (83.2 s). This comparison keeps the standard CUDA precision
 and sampler throughout.
+
+## One-seed check on a laptop
+
+Use the checkout and expanded bundle above. Fetching a cached file
+checks its hash. The following run only needs 9LEC. Set `NUCLEO_USALIGN`
+and use the benchmark Python environment for the last command.
+
+~~~sh
+set -eu
+python3 -IBS panel.py fetch --features "$DATA" 9LEC
+for mode in msa matched; do
+  run="$W/quick-$mode"
+  python3 -IBS panel.py prepare --quick --features "$DATA" --mode "$mode" \
+    --out "$run" 9LEC
+  (cd "$run" && "$W/cuda/cf-af3" --model=nucleo1 --weights="$W/expanded" \
+    --defaults --steps=200 --recycles=9 --samples=5 --batch=batch.txt)
+  python3 -IBS panel.py select "$run"
+  python -IB score_panel.py "$run" --tm-only --out "$run.csv"
+done
+~~~
+
+`--quick` keeps seed 101, ten network passes and all five samples. These
+five outputs all enter the best-of-five score. Their labels start with
+`quick_` to keep them separate from the 25-draw evaluation. `--tm-only`
+uses the benchmark's US-align path and omits the lDDT column. Omit that
+option for the full scorer. Either scorer works at either sample count.
+
+## Measure inference time
+
+For [timings.csv](timings.csv) we used the initial pair, the matching
+PyTorch release and the five groups in `summary.py`. Run both on a single
+RTX 5090 after warming the weight cache. Alternate which runner goes first
+by group, starting with native. For each group pass its three IDs to
+`panel.py prepare --mode matched`, then use the native command above and
+the release command below. The release uses the same alignment and its
+own reader for each accepted template. Keep each process's working
+directory and outputs separate. Sum launch-to-exit times over groups
+for each implementation before taking their ratio. [repeat.csv](repeat.csv)
+holds the second release run. The native run reproduced the earlier
+375 draws. Recompute both comparisons with the following commands.
+
+~~~sh
+python3 -IBS summary.py --metric first_tm
+python3 -IBS summary.py --metric best_tm
+python3 -IBS summary.py --metric best_lddt
+~~~
 
 ## Inputs and model
 

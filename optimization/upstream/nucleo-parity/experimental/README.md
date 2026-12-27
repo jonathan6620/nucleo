@@ -1,5 +1,40 @@
 # Nucleo predictions against experimental RNA structures
 
+## How long does a prediction take?
+
+For 15 public RNAs, native inference took **85.8 seconds** on an RTX 5090.
+The released PyTorch runner took **833.4 seconds** on the same card, a
+**9.71×** ratio. Both used the post-CASP checkpoint, the same alignments
+and available RNA templates, ten passes, 200 diffusion steps and five
+draws for each of five seeds. Each runner generated 375 structures.
+
+| Matched inputs | First TM | Best TM | Best lDDT | Seconds |
+|---|---:|---:|---:|---:|
+| Native CUDA | 0.6157 | 0.6407 | 0.7241 | 85.8 |
+| Nucleo v1.0.4, PyTorch | 0.6083 | 0.6305 | 0.7235 | 833.4 |
+
+[Five timed groups](timings.csv) alternated which runner went first.
+Timing covers process launch through writing predictions with warm
+weight caches. Conversion, relaxation and scoring are separate. The native
+executable and its input preparation ran without PyTorch. This ratio
+compares implementations of the whole inference workflow. The cost of
+adding templates to native inference is shown below.
+
+The [repeat release run](repeat.csv) changed best TM by 0.0015 on
+average in absolute terms from the original release pass. Between the
+native and repeat release runs this difference was 0.0134. Mean scores
+can hide substantial differences for individual RNAs. We have evaluated
+one checkpoint and a small retrospective panel. The CASP fleet, complexes
+and production model selection remain outside this comparison.
+
+[Check one RNA on a laptop](COMMANDS.md#one-seed-check-on-a-laptop).
+On a 6 GB RTX 4050 Laptop GPU, one seed of 9LEC took 22.0 seconds
+with the alignment alone and 24.1 seconds with four templates.
+Best TM among the five draws rose from 0.336 to 0.773. The full
+five-seed runs on the initial pair took 109.9 and 116.9 seconds,
+with best TM of 0.334 and 0.823. The larger 9LEL run on the reviewed
+pair stopped at the laptop's 1 GiB free-memory limit.
+
 ## RNA templates on the standard CUDA path
 
 The largest change came from giving the model structural information
@@ -29,11 +64,13 @@ which implementation will do better on a new RNA.
 [Replay 9LEC and 9LEL](COMMANDS.md#run-the-paired-native-build) or
 inspect the [22 new measurements](faster.csv). On the RTX 5090 the
 unmodified CUDA runner took 82.9 s for the 15 alignment controls.
-The [paired build](https://github.com/jonathan6620/colabfold-cuda/tree/nucleo1-templates-paired)
-took 83.4 s with templates disabled and 86.2 s with the 25 accepted
+The [reviewed pair](https://github.com/jonathan6620/colabfold-cuda/tree/be22cc8be54b91fb91d417cfb4b878f76e7fd3ed)
+took 82.7 s with templates disabled and 85.8 s with the 25 accepted
 slots. All 375 alignment-only draws retained their coordinates, confidence
 summaries and rankings. These are single timing passes with warm weight
-caches. The scores precede relaxation and cover one post-CASP checkpoint.
+caches. Across all 1,125 draws, the reviewed fixes preserved coordinates,
+confidence summaries and rankings from the initial pair. The scores above
+precede relaxation.
 
 ## Earlier comparison with the experimental precision path
 

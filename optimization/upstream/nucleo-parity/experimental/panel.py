@@ -133,7 +133,9 @@ def input_job(features: Path, name: str, use_templates: bool) -> Row:
     return job
 
 
-def prepare(features: Path, output: Path, names: list[str], mode: str) -> None:
+def prepare(
+    features: Path, output: Path, names: list[str], mode: str, *, quick: bool = False
+) -> None:
     if (
         mode not in ("matched", "msa")
         or not names
@@ -145,7 +147,7 @@ def prepare(features: Path, output: Path, names: list[str], mode: str) -> None:
     output.mkdir(parents=True)
     lines = []
     checks = {}
-    for seed in SEEDS:
+    for seed in SEEDS[:1] if quick else SEEDS:
         for name, job in zip(names, jobs, strict=True):
             stem = f"{name}_{seed}"
             folder = output / stem
@@ -157,9 +159,10 @@ def prepare(features: Path, output: Path, names: list[str], mode: str) -> None:
             checks[stem] = hashlib.sha256(body).hexdigest()
             lines.append(f"{stem}/fold.cif --job={stem}/input.json --seed={seed}")
     (output / "batch.txt").write_text("\n".join(lines) + "\n")
-    (output / "panel-run.json").write_text(
-        json.dumps({"targets": names, "mode": mode, "inputs": checks}, indent=2) + "\n"
-    )
+    run: Row = {"targets": names, "mode": mode, "inputs": checks}
+    if quick:
+        run["quick"] = True
+    (output / "panel-run.json").write_text(json.dumps(run, indent=2) + "\n")
 
 
 def candidates(work: Path, name: str, seed: int, expected: str, mode: str) -> list[Row]:
@@ -234,20 +237,28 @@ def select(work: Path) -> Row:
     run = json.loads((work / "panel-run.json").read_bytes())
     if run["mode"] not in ("msa", "matched") or not run["targets"]:
         raise ValueError("invalid run mode or missing targets")
+    quick = run.get("quick", False)
+    seeds = SEEDS[:1] if quick else SEEDS
+    expected = {f"{n}_{seed}" for n in run["targets"] for seed in seeds}
+    if not isinstance(quick, bool) or set(run["inputs"]) != expected:
+        raise ValueError("input set disagrees with the requested number of seeds")
     selected = {}
     for name in run["targets"]:
         if name not in PANEL or name in selected:
             raise ValueError("unknown or repeated target")
         pool = [
             r
-            for seed in SEEDS
+            for seed in seeds
             for r in candidates(
                 work, name, seed, run["inputs"][f"{name}_{seed}"], run["mode"]
             )
         ]
         pool.sort(key=lambda r: (-r["plddt"], r["seed"], r["index"]))
         selected[name] = {"top": pool[:5], "defaults": [r for r in pool if r["pick"]]}
-    return {"mode": run["mode"], "choices": selected}
+    result: Row = {"mode": run["mode"], "choices": selected}
+    if quick:
+        result["quick"] = True
+    return result
 
 
 def main() -> None:
@@ -263,6 +274,9 @@ def main() -> None:
         if action == "prepare":
             p.add_argument("--out", type=Path, required=True)
             p.add_argument("--mode", choices=("msa", "matched"), required=True)
+            p.add_argument(
+                "--quick", action="store_true", help="smoke test with seed 101 only"
+            )
     s = sub.add_parser("select")
     s.add_argument("run", type=Path)
     args = cli.parse_args()
@@ -284,7 +298,7 @@ def main() -> None:
                 else:
                     fetch(args.features, x)
     else:
-        prepare(args.features, args.out, names, args.mode)
+        prepare(args.features, args.out, names, args.mode, quick=args.quick)
 
 
 if __name__ == "__main__":

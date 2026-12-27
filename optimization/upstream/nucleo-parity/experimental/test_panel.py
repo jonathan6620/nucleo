@@ -9,11 +9,13 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import panel
+import score_panel
 import summary
 
 
@@ -55,9 +57,9 @@ class PanelTests(unittest.TestCase):
         mock.start()
         self.addCleanup(mock.stop)
 
-    def fake_run(self) -> None:
-        panel.prepare(self.root, self.work, ["example"], "matched")
-        for seed in panel.SEEDS:
+    def fake_run(self, *, quick: bool = False) -> None:
+        panel.prepare(self.root, self.work, ["example"], "matched", quick=quick)
+        for seed in panel.SEEDS[:1] if quick else panel.SEEDS:
             folder = self.work / f"example_{seed}"
             ranks = ["seed,sample,ranking_score"]
             for i in range(5):
@@ -107,6 +109,20 @@ class PanelTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "invalid output"):
             panel.select(self.work)
 
+    def test_single_seed_run_cannot_be_reported_as_a_full_run(self) -> None:
+        self.fake_run(quick=True)
+        self.assertEqual(len((self.work / "batch.txt").read_text().splitlines()), 1)
+        pick = panel.select(self.work)
+        self.assertTrue(pick["quick"])
+        self.assertEqual(len(pick["choices"]["example"]["top"]), 5)
+        self.assertEqual(len(pick["choices"]["example"]["defaults"]), 1)
+        path = self.work / "panel-run.json"
+        run = json.loads(path.read_bytes())
+        del run["quick"]
+        path.write_text(json.dumps(run))
+        with self.assertRaisesRegex(ValueError, "number of seeds"):
+            panel.select(self.work)
+
     def test_refuses_wrong_arm_or_seed(self) -> None:
         self.fake_run()
         path = self.work / "panel-run.json"
@@ -124,11 +140,66 @@ class PanelTests(unittest.TestCase):
 
     def test_public_records_cover_all_targets(self) -> None:
         original = summary.read(HERE / "baseline.csv")
-        current = summary.read(HERE / "faster.csv", faster=True)
+        current = summary.read(HERE / "faster.csv", layout="faster")
+        repeat = summary.read(HERE / "repeat.csv", layout="repeat")
+        self.assertEqual(len(repeat), len(summary.TARGETS))
         self.assertEqual(set(summary.TARGETS), set(panel.PANEL) - {"example"})
         for n in summary.TARGETS:
             self.assertEqual(len(panel.PANEL[n]["slots"]), summary.SLOTS.get(n, 0))
             self.assertEqual(current[n, "faster_msa"], original[n, "native_msa"])
+
+    def test_timings_require_one_valid_pair_per_group(self) -> None:
+        path = HERE / "timings.csv"
+        native, release = summary.elapsed(path)
+        self.assertAlmostEqual(native, 85.8469)
+        self.assertAlmostEqual(release, 833.3535)
+        lines = path.read_text().splitlines()
+        copy = self.root / "timings.csv"
+        for rows in (lines[:-1], [*lines[:2], *lines[1:]], [lines[0], *lines[:0:-1]]):
+            copy.write_text("\n".join(rows))
+            with self.assertRaises(ValueError):
+                summary.elapsed(copy)
+        copy.write_text(path.read_text().replace("15.8431", "nan"))
+        with self.assertRaisesRegex(ValueError, "invalid elapsed"):
+            summary.elapsed(copy)
+
+    def test_tm_only_uses_official_switch_and_never_fills_missing_lddt(self) -> None:
+        self.fake_run()
+        (self.work / "selected.json").write_text(json.dumps(panel.select(self.work)))
+        spec = panel.PANEL["example"]
+        spec["reference"] = spec["msa"]
+
+        class Metric(float):
+            is_ok = True
+
+        rec = SimpleNamespace(
+            tm=Metric(0.5),
+            tm_seqid=Metric(1),
+            lddt_ost=SimpleNamespace(is_ok=False),
+            n_model_res=3,
+            n_model_chains=1,
+            n_ref_chains=1,
+            identity=1,
+            coverage=1,
+        )
+        with (
+            patch.object(sys, "path", sys.path.copy()),
+            patch("score_panel.importlib.import_module") as load,
+        ):
+            scorer = load.return_value
+            scorer.__file__ = str(self.root / "benchmark/scoring/score.py")
+            scorer.score_pair.return_value = rec
+            row = score_panel.evaluate(self.work, self.root, tm_only=True)[0]
+            self.assertNotIn("best_lddt", row)
+            self.assertEqual(row["best_tm"], "0.500000")
+            self.assertEqual(scorer.score_pair.call_count, 9)
+            for call in scorer.score_pair.call_args_list:
+                self.assertTrue(call.kwargs["tm_only"])
+            with self.assertRaisesRegex(ValueError, "incomplete benchmark"):
+                score_panel.evaluate(self.work, self.root)
+            rec.tm_seqid = Metric(0.5)
+            with self.assertRaisesRegex(ValueError, "incomplete benchmark"):
+                score_panel.evaluate(self.work, self.root, tm_only=True)
 
 
 if __name__ == "__main__":
