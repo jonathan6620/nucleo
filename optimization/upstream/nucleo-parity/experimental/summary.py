@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import math
 from pathlib import Path
 from statistics import fmean
@@ -29,9 +30,10 @@ COLUMNS = ("target", "length", "condition", "templates", *METRICS)
 Scores = dict[tuple[str, str], dict[str, float]]
 
 
-def read(path: Path) -> Scores:
+def read(path: Path, *, faster: bool = False) -> Scores:
     rows: Scores = {}
-    lengths: dict[str, int] = {}
+    panel = json.loads((HERE / "panel.json").read_bytes())
+    lengths = {n: info["length"] for n, info in panel.items()}
     with path.open(newline="") as f:
         reader = csv.DictReader(f)
         if reader.fieldnames != list(COLUMNS):
@@ -41,7 +43,7 @@ def read(path: Path) -> Scores:
             if None in row or None in row.values() or key in rows:
                 raise ValueError(f"malformed or duplicate row {key}")
             n = int(row["length"])
-            if n <= 0 or lengths.setdefault(target, n) != n:
+            if n <= 0 or lengths.get(target) != n:
                 raise ValueError(f"inconsistent length {key}")
             slots = SLOTS.get(target, 0) if arm.endswith("_template") else 0
             if int(row["templates"]) != slots:
@@ -52,8 +54,9 @@ def read(path: Path) -> Scores:
             if values["first_tm"] > values["best_tm"]:
                 raise ValueError(f"first exceeds best {key}")
             rows[key] = values
-    expected = {(n, a) for n in TARGETS for a in FULL} | {
-        (n, a) for n in SLOTS for a in SUBSET
+    full, subset = (("faster_msa",), ("faster_template",)) if faster else (FULL, SUBSET)
+    expected = {(n, a) for n in TARGETS for a in full} | {
+        (n, a) for n in SLOTS for a in subset
     }
     if rows.keys() != expected:
         raise ValueError(
@@ -76,8 +79,17 @@ def main() -> None:
     p.add_argument("--metric", choices=METRICS, default="best_tm")
     args = p.parse_args()
     rows = read(args.file)
+    rows.update(read(HERE / "faster.csv", faster=True))
+    for n in TARGETS:
+        suffix = "_template" if n in SLOTS else "_msa"
+        for arm in ("release", "faster"):
+            rows[n, arm + "_matched"] = rows[n, arm + suffix]
     print(f"{args.metric:>24}  {'candidate':>22}   n     left    right   change")
     for left, right, names in [
+        ("faster_msa", "faster_matched", TARGETS),
+        ("release_matched", "faster_matched", TARGETS),
+        ("faster_msa", "faster_template", sorted(SLOTS)),
+        ("release_template", "faster_template", sorted(SLOTS)),
         ("release_msa", "native_msa", TARGETS),
         ("native_seq", "native_msa", TARGETS),
         ("release_msa", "release_template", sorted(SLOTS)),

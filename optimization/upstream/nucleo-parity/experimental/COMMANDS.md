@@ -5,6 +5,55 @@ The compact table stores only public target IDs, lengths, slot counts and
 metrics. Run `python3 -IBS summary.py --metric best_tm` to check coverage
 and print each paired mean. Python 3.11 or 3.12 suffices.
 
+## Run the paired native build
+
+Start with the two high-impact cases. Use absolute paths for `W` (a fresh
+scratch directory), `CKPT` (the post-CASP checkpoint below) and `DATA`
+(a feature cache). The build requires a compatible CUDA toolkit. For
+scoring, set `NUCLEO_USALIGN` and `NUCLEO_OST` to the executables and use
+a Python environment with the [benchmark dependencies](../../../../docs/install.md).
+The native model, converter and input preparation have no PyTorch dependency.
+
+~~~sh
+set -eu
+python3 -IBS test_panel.py
+python3 -IBS panel.py fetch --features "$DATA" 9LEC 9LEL
+git clone --depth 1 --single-branch --branch nucleo1-templates-paired \
+  --recurse-submodules --shallow-submodules \
+  https://github.com/jonathan6620/colabfold-cuda.git "$W/cuda"
+test "$(git -C "$W/cuda" rev-parse HEAD)" = 54c27701df1d66d908e7afab65cf7f506c475cfa
+(cd "$W/cuda" && bash build.sh af3)
+python3 -IBS ../native/af3/prepare_nucleo.py --conditioning "$CKPT" "$W/expanded"
+for mode in msa matched; do
+  python3 -IBS panel.py prepare --features "$DATA" --mode "$mode" \
+    --out "$W/$mode" 9LEC 9LEL
+  (cd "$W/$mode" && "$W/cuda/cf-af3" --model=nucleo1 --weights="$W/expanded" \
+    --defaults --steps=200 --recycles=9 --samples=5 --batch=batch.txt)
+  python3 -IBS panel.py select "$W/$mode"
+  python -IB score_panel.py "$W/$mode" --out "$W/$mode.csv"
+done
+~~~
+
+Omit the two IDs in both commands to run all 15 in one process per mode.
+For the timed comparison, run each triple in `summary.py` separately in
+a fresh directory per mode and group. Count the eight identical controls
+only once in `faster.csv`. The `matched` mode uses templates only where
+the release accepted them. `panel.json` records the accepted slot indices,
+coverage and SHA-256 checks for the released files. `panel.py sources` lists
+their URLs. Selection writes `selected.json` without opening a reference.
+Scoring checks the inputs, selection and reference again before evaluating
+the selected and default models. Pass `--nucleo "$N"` to `score_panel.py`
+to use a separate checkout of the release.
+
+The [paired revision](https://github.com/jonathan6620/colabfold-cuda/commit/54c27701df1d66d908e7afab65cf7f506c475cfa)
+combines [CUDA](https://github.com/jonathan6620/colabfold-cuda/commit/01c8a8bb846f2254f040418a093e727435cbd9c4)
+with the [C++ reader](https://github.com/jonathan6620/colabfold-cpp/commit/7268f74e0124bab6463e5348c0336cb25d15e8e4).
+The unmodified control used [CUDA a633a5ae](https://github.com/sokrypton/colabfold-cuda/commit/a633a5ae62579659ef22cc12029ff2268ea3f694)
+and [C++ 9f15f3f](https://github.com/sokrypton/colabfold-cpp/commit/9f15f3f51e75c9a26bdc95c4920c0644e783e009)
+with the base export. The paired build also ran without templates using
+the base export (83.2 s). This comparison keeps the standard CUDA precision
+and sampler throughout.
+
 ## Inputs and model
 
 Use [Nucleo v1.0.4](https://github.com/RNA-Structure-AI-HHMI/nucleo/tree/c48a9cb3f3f8977841b53160efa7352deb462c3e)

@@ -1,0 +1,336 @@
+{
+  "9CFN": {
+    "length": 59,
+    "msa": {
+      "path": "eval_external/RNA_MSA/9CFN_1/rnacentral.a3m",
+      "sha256": "97a8ff86cd1dba705a26e2fcd4cb8b236bf6b3b0e5ff1ddca7482ca9ded93fa3"
+    },
+    "template": {
+      "path": "eval_external/templates_mmseqs/9CFN_A.templates.csv.gz",
+      "sha256": "d1cb17b252be95796a96eb382d28b94aead4ee8c38c0736aa0d7b5167075bac8"
+    },
+    "reference": {
+      "path": "benchmark/data/gt/external/9CFN.pdb",
+      "sha256": "2f14b91d3ac1d02cbf8cb771806f4d2d3f77c8c17d39b524411fdea1945dc82e"
+    },
+    "slots": [],
+    "positions": [],
+    "block_sha256": "c8efae7fd0b03aa49f65fbfd5fa409c7c5523edbaa292dea012ddb5602fc5372"
+  },
+  "9E74": {
+    "length": 255,
+    "msa": {
+      "path": "eval_external/RNA_MSA/9E74_1/rnacentral.a3m",
+      "sha256": "ae2f2a9124459048e401ff2b8d4b667e5559790c005d2d9fe93c4cda54f46381"
+    },
+    "template": {
+      "path": "eval_external/templates_mmseqs/9E74_A.templates.csv.gz",
+      "sha256": "a9329c3a1791571930ecab7b1dec526bf00857dae06dc44cac19e9c9a546c885"
+    },
+    "reference": {
+      "path": "benchmark/data/gt/external/9E74.pdb",
+      "sha256": "17e7205b5b4411971088c4f134dfe4e95aa766737328ef673d63f4258a4127da"
+    },
+    "slots": [
+      1,
+      2,
+      3
+    ],
+    "positions": [
+      184,
+      83,
+      83
+    ],
+    "block_sha256": "11f8c4746464af12e43c8e4aad66b5600ddfb806eb72eae013dd824dd21348d9"
+  },
+  "9E75": {
+    "length": 165,
+    "msa": {
+      "path": "eval_external/RNA_MSA/9E75_1/rnacentral.a3m",
+      "sha256": "05cc338a12aeb92d1d6643c3da41bfec48b0dcca88577a05754568f0e95728b2"
+    },
+    "template": {
+      "path": "eval_external/templates_mmseqs/9E75_A.templates.csv.gz",
+      "sha256": "694e044bfe4899529f8a31e83ec25e4a5d019bb8eb846c9498e39ba154c65e56"
+    },
+    "reference": {
+      "path": "benchmark/data/gt/external/9E75.pdb",
+      "sha256": "78fbd6a6ea4f420eb3b76eb056744d0ca7e48608369d7c8c5dee8ca2badb9be3"
+    },
+    "slots": [],
+    "positions": [],
+    "block_sha256": "c8efae7fd0b03aa49f65fbfd5fa409c7c5523edbaa292dea012ddb5602fc5372"
+  },
+  "9E9Q": {
+    "length": 101,
+    "msa": {
+      "path": "eval_external/RNA_MSA/9E9Q_1/rnacentral.a3m",
+      "sha256": "a59d0ed01fa25d36a399214da44931f6980cdff6f58a3ad21c0c5bbb0ec21779"
+    },
+    "template": {
+      "path": "eval_external/templates_mmseqs/9E9Q_A.templates.csv.gz",
+      "sha256": "74f3b43115f2f7b8dee06676c68932f174bdf066a7cbe741a0846652ff258159"
+    },
+    "reference": {
+      "path": "benchmark/data/gt/external/9E9Q.pdb",
+      "sha256": "133655ecbab36e9b27b850bb36e3febe49ab6d5b96444e226a6cbe3d6ef9a049"
+    },
+    "slots": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "positions": [
+      101,
+      101,
+      101,
+      27
+    ],
+    "block_sha256": "f5847ac140f1e9e459f2089e993b56208b66bd1507006d7386e276f266b9209f"
+  },
+  "9G4J": {
+    "length": 334,
+    "msa": {
+      "path": "eval_external/RNA_MSA/9G4J_1/rnacentral.a3m",
+      "sha256": "97c6d4be71720aa5409a3366e13440f08688d62a91613bce75f7fbf551ebd859"
+    },
+    "template": {
+      "path": "eval_external/templates_mmseqs/9G4J_A.templates.csv.gz",
+      "sha256": "563c84f95a9f2e388e065c741ae3aaa18858995133925835eee665e7c94360c6"
+    },
+    "reference": {
+      "path": "benchmark/data/gt/external/9G4J.pdb",
+      "sha256": "03164e1049019cef31c457e9d3c935d924b481dbd5023831deb066b21f8a8c7b"
+    },
+    "slots": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "positions": [
+      330,
+      332,
+      332,
+      332
+    ],
+    "block_sha256": "d59cba4b00e985a73710eb81289343c672c9629c94c818b08f0798f6b8b6a61b"
+  },
+  "9K9G": {
+    "length": 334,
+    "msa": {
+      "path": "eval_external/RNA_MSA/9K9G_1/rnacentral.a3m",
+      "sha256": "a6f22b61ce98253d0b42a6f99ed1c859a943fb96b200604365923fc4f0162ffd"
+    },
+    "template": {
+      "path": "eval_external/templates_mmseqs/9K9G_A.templates.csv.gz",
+      "sha256": "e56f1814fd13c5898a908af627565df2d9494d597265bc671efba8b4ef465149"
+    },
+    "reference": {
+      "path": "benchmark/data/gt/external/9K9G.pdb",
+      "sha256": "f84bc40a9edc4f4c61a828b1150ce3430fb0759745bab68bc49a56869392b372"
+    },
+    "slots": [],
+    "positions": [],
+    "block_sha256": "c8efae7fd0b03aa49f65fbfd5fa409c7c5523edbaa292dea012ddb5602fc5372"
+  },
+  "9K9J": {
+    "length": 251,
+    "msa": {
+      "path": "eval_external/RNA_MSA/9K9J_1/rnacentral.a3m",
+      "sha256": "7ad5d00dea2c5b0043ce5f42559aa3bf171ab5b57e1cb4a7ffd09e9190111b47"
+    },
+    "template": {
+      "path": "eval_external/templates_mmseqs/9K9J_A.templates.csv.gz",
+      "sha256": "aaf5615e23a96520e6accac4a75a1ceab3bc5ce6606afe2344b2e7f61d81d9a3"
+    },
+    "reference": {
+      "path": "benchmark/data/gt/external/9K9J.pdb",
+      "sha256": "f25be03f06181f2feafb404b0c9ac3a4120484de6e63bb37f79e65d0d61221f0"
+    },
+    "slots": [],
+    "positions": [],
+    "block_sha256": "c8efae7fd0b03aa49f65fbfd5fa409c7c5523edbaa292dea012ddb5602fc5372"
+  },
+  "9KGG": {
+    "length": 267,
+    "msa": {
+      "path": "eval_external/RNA_MSA/9KGG_1/rnacentral.a3m",
+      "sha256": "c7751b973d6d6c788bd197bb79180e274678f3d1efc954b22c62d6ab1d5c80ec"
+    },
+    "template": {
+      "path": "eval_external/templates_mmseqs/9KGG_U.templates.csv.gz",
+      "sha256": "0e09a740049407dcffb78a914315ee8794c82cb2007054d9e01a20f9ce85eb4d"
+    },
+    "reference": {
+      "path": "benchmark/data/gt/external/9KGG.pdb",
+      "sha256": "6edfc6a757eb3f75108d1875b3df5bb90587565d1d5b8296e107405366e02bed"
+    },
+    "slots": [],
+    "positions": [],
+    "block_sha256": "c8efae7fd0b03aa49f65fbfd5fa409c7c5523edbaa292dea012ddb5602fc5372"
+  },
+  "9LEC": {
+    "length": 378,
+    "msa": {
+      "path": "eval_external/RNA_MSA/9LEC_1/rnacentral.a3m",
+      "sha256": "3f31f77f1817bc4a80c5fb06feb38ef810683559d6e43d6fc313beb17ef8ce01"
+    },
+    "template": {
+      "path": "eval_external/templates_mmseqs/9LEC_J.templates.csv.gz",
+      "sha256": "88d546049a5bfe284ae4d998ae89965711df4011ab9bff1a4bad2bff50e91aea"
+    },
+    "reference": {
+      "path": "benchmark/data/gt/external/9LEC.pdb",
+      "sha256": "2eebf00c6807a90924644f068b056de44c7fdf2f1245226e624e0cf9fef2c24f"
+    },
+    "slots": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "positions": [
+      337,
+      337,
+      337,
+      337
+    ],
+    "block_sha256": "2b9ba4f6a5b28767a625d97e87667060d3c6bcdddd4309017134ee1d38b52e99"
+  },
+  "9LEL": {
+    "length": 476,
+    "msa": {
+      "path": "eval_external/RNA_MSA/9LEL_1/rnacentral.a3m",
+      "sha256": "db215369602031c26a60ceaef82dfb84083c56fa4f2766fcea0993daa949e4f6"
+    },
+    "template": {
+      "path": "eval_external/templates_mmseqs/9LEL_J.templates.csv.gz",
+      "sha256": "86ebbda18829035af87d952666ce0327979a76585224bda222a43b358c4a945b"
+    },
+    "reference": {
+      "path": "benchmark/data/gt/external/9LEL.pdb",
+      "sha256": "71eb7e026693d401d1703e3c9c858dcc52349d63a910dc4a363463736a12b992"
+    },
+    "slots": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "positions": [
+      337,
+      337,
+      337,
+      337
+    ],
+    "block_sha256": "2b9ba4f6a5b28767a625d97e87667060d3c6bcdddd4309017134ee1d38b52e99"
+  },
+  "9NAM": {
+    "length": 129,
+    "msa": {
+      "path": "eval_external/RNA_MSA/9NAM_1/rnacentral.a3m",
+      "sha256": "057a504b64d47309db903537eed8dddb20007db81627eec28a561fcd3acbd1e0"
+    },
+    "template": {
+      "path": "eval_external/templates_mmseqs/9NAM_A.templates.csv.gz",
+      "sha256": "5f0b22fa95222dfa0e6bc40e05deae647ee4109dd8b2516addba5be82e9c32fd"
+    },
+    "reference": {
+      "path": "benchmark/data/gt/external/9NAM.pdb",
+      "sha256": "4dd1ac40e0552b7b56cbad86529dc5dbb73ef88cce4dcd8c0e5c6d66329e48a1"
+    },
+    "slots": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "positions": [
+      49,
+      54,
+      49,
+      54
+    ],
+    "block_sha256": "91a2533093c28ed973d0bbae186c17840a386536adfdaf76cb951dcffe68c051"
+  },
+  "MOL13": {
+    "length": 100,
+    "msa": {
+      "path": "eval_internal/RNA_MSA/MOL13_1/rnacentral.a3m",
+      "sha256": "418db518ccd19e2c1296608438e0225e3a8ff343d4ee0e664aae0c38918dc6ee"
+    },
+    "template": {
+      "path": "eval_internal/templates_mmseqs/MOL13_A.templates.csv.gz",
+      "sha256": "e36a835889b1d3ee267b121683d6534b00676a47aa274c32e620ffe02ecb8a9a"
+    },
+    "reference": {
+      "path": "benchmark/data/gt/internal/mol13.pdb",
+      "sha256": "45246dc9d703559dbcfc3f1a74d4ec174a54ed860575d80507e4e9714bd6b953"
+    },
+    "slots": [],
+    "positions": [],
+    "block_sha256": "c8efae7fd0b03aa49f65fbfd5fa409c7c5523edbaa292dea012ddb5602fc5372"
+  },
+  "MOL14": {
+    "length": 100,
+    "msa": {
+      "path": "eval_internal/RNA_MSA/MOL14_1/rnacentral.a3m",
+      "sha256": "84d6460166984e55b8614cb6bd6a3f67c96cc110973b123d26bbc8fa63c18de5"
+    },
+    "template": {
+      "path": "eval_internal/templates_mmseqs/MOL14_A.templates.csv.gz",
+      "sha256": "816994578b68b9a3cfeb52f5f4a8e5993aee7d8764a40de6c21145d64c7a30f1"
+    },
+    "reference": {
+      "path": "benchmark/data/gt/internal/mol14.pdb",
+      "sha256": "e0f28001b0d950a6f6f00d36637fbfe41fceb6620a9fb97b47ffad656a595842"
+    },
+    "slots": [],
+    "positions": [],
+    "block_sha256": "c8efae7fd0b03aa49f65fbfd5fa409c7c5523edbaa292dea012ddb5602fc5372"
+  },
+  "MOL9": {
+    "length": 100,
+    "msa": {
+      "path": "eval_internal/RNA_MSA/MOL9_1/rnacentral.a3m",
+      "sha256": "891313c40977d02f3cec0d0070411688ab389c5b5fec689b41a40ad51c60792d"
+    },
+    "template": {
+      "path": "eval_internal/templates_mmseqs/MOL9_A.templates.csv.gz",
+      "sha256": "60251ae22bcae93ce26cdf54068d0e00f51550be6ee808d231dba6b4c0b81281"
+    },
+    "reference": {
+      "path": "benchmark/data/gt/internal/mol9.pdb",
+      "sha256": "b6b843b7c43abadb0d8ae0befb7ed2ce9aeed6dd51ef2a5a7ddbc01e9ba55aa1"
+    },
+    "slots": [],
+    "positions": [],
+    "block_sha256": "c8efae7fd0b03aa49f65fbfd5fa409c7c5523edbaa292dea012ddb5602fc5372"
+  },
+  "TC19Z": {
+    "length": 198,
+    "msa": {
+      "path": "eval_internal/RNA_MSA/tc19z_A/rnacentral.a3m",
+      "sha256": "3fe503ee6d2fcd1736d95a2bf4f85e31afa47b792460fb85f3c8d0e64398b634"
+    },
+    "template": {
+      "path": "eval_internal/templates_mmseqs/TC19Z_A.templates.csv.gz",
+      "sha256": "aba3e584b91db4bdccf488a6791ff9581d29c8daed764d58c58f0b06603bc714"
+    },
+    "reference": {
+      "path": "benchmark/data/gt/internal/tc19z.cif",
+      "sha256": "2e7c9167db7f6a5320e5c1102c3095bf955eef90671ba22ed06bd34ca083da39"
+    },
+    "slots": [
+      1,
+      2
+    ],
+    "positions": [
+      107,
+      85
+    ],
+    "block_sha256": "eb5fd5990e7580354b7907b347f2d711cf05fc4ae3014b6c0f2a5d80a3e372d7"
+  }
+}

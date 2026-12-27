@@ -1,0 +1,291 @@
+"""Prepare matched public RNA jobs and select five predictions without reading the reference."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import gzip
+import hashlib
+import io
+import json
+import math
+import struct
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+HERE = Path(__file__).resolve().parent
+PANEL = json.loads((HERE / "panel.json").read_bytes())
+SEEDS = range(101, 106)
+BASE = "https://huggingface.co/datasets/RNA-Structure-AI-HHMI/nucleo-eval/resolve/v1.0.1/data/"
+COLUMNS = [
+    "group_PDB",
+    "id",
+    "type_symbol",
+    "label_atom_id",
+    "label_alt_id",
+    "label_comp_id",
+    "label_asym_id",
+    "label_entity_id",
+    "label_seq_id",
+    "pdbx_PDB_ins_code",
+    "Cartn_x",
+    "Cartn_y",
+    "Cartn_z",
+    "occupancy",
+    "B_iso_or_equiv",
+    "auth_seq_id",
+    "auth_asym_id",
+    "pdbx_PDB_model_num",
+]
+Row = dict[str, Any]
+
+
+def checked(root: Path, entry: dict[str, str]) -> bytes:
+    path = root / entry["path"]
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != entry["sha256"]:
+        raise ValueError(f"unexpected SHA-256 for {path}")
+    return data
+
+
+def fetch(root: Path, item: dict[str, str]) -> None:
+    path = root / item["path"]
+    if path.exists():
+        checked(root, item)
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with urllib.request.urlopen(BASE + item["path"], timeout=90) as stream:
+        data = stream.read(32 << 20)
+    if hashlib.sha256(data).hexdigest() != item["sha256"]:
+        raise ValueError(f"download checksum mismatch for {path}")
+    with path.open("xb") as out:
+        out.write(data)
+
+
+def coord(value: str) -> str:
+    # Reproduce the released reader's float32 values, including mmCIF formatting.
+    x = struct.unpack("<f", struct.pack("<f", float(value)))[0]
+    if not math.isfinite(x) or x <= -99999999:
+        raise ValueError("missing coordinate in a mapped residue")
+    return str(x)
+
+
+def frame(records: list[dict[str, str]], k: int, count: int) -> str:
+    atoms = []
+    for i, row in enumerate(records, 1):
+        x = row[f"x_{k}"]
+        if x in ("", "NA", "NaN", "nan") or float(x) <= -99999999:
+            continue
+        xyz = " ".join(coord(row[f"{axis}_{k}"]) for axis in "xyz")
+        atoms.append(
+            f"""ATOM  {i} C "C1'" . {row["resname"]} A 1 {i} ? {xyz} 1.00 0.00 {i} A 1"""
+        )
+    if not atoms or len(atoms) != count:
+        raise ValueError(f"unexpected coverage in template slot {k}")
+    return "\n".join(
+        [
+            "data_template",
+            "loop_",
+            *("_atom_site." + key for key in COLUMNS),
+            *atoms,
+            "#",
+            "",
+        ]
+    )
+
+
+def input_job(features: Path, name: str, use_templates: bool) -> Row:
+    spec = PANEL[name]
+    msa = checked(features, spec["msa"]).decode()
+    seq = msa.splitlines()[1]
+    if not msa.startswith(">") or len(seq) != spec["length"] or set(seq) - set("ACGU"):
+        raise ValueError(f"unexpected RNA query for {name}")
+    job: Row = {
+        "name": name,
+        "dialect": "alphafold3",
+        "version": 2,
+        "sequences": [{"rna": {"id": "A", "sequence": seq, "unpairedMsa": msa}}],
+    }
+    if use_templates and spec["slots"]:
+        raw = checked(features, spec["template"])
+        with gzip.open(io.BytesIO(raw), "rt", encoding="utf-8") as stream:
+            rows = list(csv.DictReader(stream))
+        if len(rows) != len(seq) or any(
+            row["resname"] != seq[i - 1] or int(row["ID"].rsplit("_", 1)[1]) != i
+            for i, row in enumerate(rows, 1)
+        ):
+            raise ValueError(f"template residue mismatch for {name}")
+        # Frozen decisions from read_template_csv(EVAL_TEMPLATE_GATE) on the pinned files.
+        slots = [
+            {"chain": "A", "text": frame(rows, k, count)}
+            for k, count in zip(spec["slots"], spec["positions"], strict=True)
+        ]
+        block = {"templates": slots}
+        if (
+            hashlib.sha256(json.dumps(block).encode()).hexdigest()
+            != spec["block_sha256"]
+        ):
+            raise ValueError(
+                f"template data differs from the public benchmark for {name}"
+            )
+        job["nucleo"] = block
+    return job
+
+
+def prepare(features: Path, output: Path, names: list[str], mode: str) -> None:
+    if (
+        mode not in ("matched", "msa")
+        or not names
+        or len(set(names)) != len(names)
+        or not set(names) <= PANEL.keys()
+    ):
+        raise ValueError("expected unique panel IDs")
+    jobs = [input_job(features, n, mode == "matched") for n in names]
+    output.mkdir(parents=True)
+    lines = []
+    checks = {}
+    for seed in SEEDS:
+        for name, job in zip(names, jobs, strict=True):
+            stem = f"{name}_{seed}"
+            folder = output / stem
+            folder.mkdir()
+            body = (
+                json.dumps({**job, "modelSeeds": [seed]}, sort_keys=True) + "\n"
+            ).encode()
+            (folder / "input.json").write_bytes(body)
+            checks[stem] = hashlib.sha256(body).hexdigest()
+            lines.append(f"{stem}/fold.cif --job={stem}/input.json --seed={seed}")
+    (output / "batch.txt").write_text("\n".join(lines) + "\n")
+    (output / "panel-run.json").write_text(
+        json.dumps({"targets": names, "mode": mode, "inputs": checks}, indent=2) + "\n"
+    )
+
+
+def candidates(work: Path, name: str, seed: int, expected: str, mode: str) -> list[Row]:
+    folder = work / f"{name}_{seed}"
+    body = (folder / "input.json").read_bytes()
+    if hashlib.sha256(body).hexdigest() != expected:
+        raise ValueError(f"input changed in {folder}")
+    job = json.loads(body)
+    spec = PANEL[name]
+    chain = job["sequences"][0]["rna"]
+    msa = chain["unpairedMsa"]
+    if (
+        job["name"] != name
+        or job["modelSeeds"] != [seed]
+        or len(job["sequences"]) != 1
+        or chain["sequence"] != msa.splitlines()[1]
+        or hashlib.sha256(msa.encode()).hexdigest() != spec["msa"]["sha256"]
+    ):
+        raise ValueError(f"wrong query or seed in {folder}")
+    if mode == "matched" and spec["slots"]:
+        block = job.get("nucleo")
+        if (
+            not block
+            or hashlib.sha256(json.dumps(block).encode()).hexdigest()
+            != spec["block_sha256"]
+        ):
+            raise ValueError(f"wrong template slots in {folder}")
+    elif "nucleo" in job:
+        raise ValueError(f"unexpected template slots in {folder}")
+    with (folder / "fold_ranking_scores.csv").open(newline="") as f:
+        ranks = list(csv.DictReader(f))
+    if (
+        len(ranks) != 5
+        or {int(r["seed"]) for r in ranks} != {seed}
+        or {int(r["sample"]) for r in ranks} != set(range(5))
+    ):
+        raise ValueError(f"expected five samples for seed {seed}")
+    best = (folder / "fold.cif").read_bytes().splitlines()[3:]
+    rows: list[Row] = []
+    for r in ranks:
+        i = int(r["sample"])
+        stem = folder / f"fold_sample{i}"
+        path = stem.with_suffix(".cif")
+        raw = path.read_bytes()
+        summary = json.loads(
+            (folder / f"{stem.name}_summary_confidences.json").read_bytes()
+        )
+        confidence = float(summary["mean_plddt"])
+        rank = float(r["ranking_score"])
+        if not 0 < confidence <= 100 or not math.isfinite(rank) or not best:
+            raise ValueError(f"invalid output in {folder}")
+        rows.append(
+            {
+                "seed": seed,
+                "index": i,
+                "plddt": confidence,
+                "ranking": rank,
+                "pick": raw.splitlines()[3:] == best,
+                "model": str(path.relative_to(work)),
+                "sha256": hashlib.sha256(raw).hexdigest(),
+            }
+        )
+    picks = [r for r in rows if r["pick"]]
+    if len(picks) != 1 or not math.isclose(
+        picks[0]["ranking"], max(r["ranking"] for r in rows), abs_tol=1e-6
+    ):
+        raise ValueError(f"default prediction disagrees with ranking in {folder}")
+    return rows
+
+
+def select(work: Path) -> Row:
+    run = json.loads((work / "panel-run.json").read_bytes())
+    if run["mode"] not in ("msa", "matched") or not run["targets"]:
+        raise ValueError("invalid run mode or missing targets")
+    selected = {}
+    for name in run["targets"]:
+        if name not in PANEL or name in selected:
+            raise ValueError("unknown or repeated target")
+        pool = [
+            r
+            for seed in SEEDS
+            for r in candidates(
+                work, name, seed, run["inputs"][f"{name}_{seed}"], run["mode"]
+            )
+        ]
+        pool.sort(key=lambda r: (-r["plddt"], r["seed"], r["index"]))
+        selected[name] = {"top": pool[:5], "defaults": [r for r in pool if r["pick"]]}
+    return {"mode": run["mode"], "choices": selected}
+
+
+def main() -> None:
+    cli = argparse.ArgumentParser(description=__doc__)
+    sub = cli.add_subparsers(dest="action", required=True)
+    for action in ("sources", "fetch", "prepare"):
+        p = sub.add_parser(action)
+        p.add_argument(
+            "targets", nargs="*", metavar="TARGET", help="public IDs, default all 15"
+        )
+        if action in ("prepare", "fetch"):
+            p.add_argument("--features", type=Path, required=True)
+        if action == "prepare":
+            p.add_argument("--out", type=Path, required=True)
+            p.add_argument("--mode", choices=("msa", "matched"), required=True)
+    s = sub.add_parser("select")
+    s.add_argument("run", type=Path)
+    args = cli.parse_args()
+    if args.action == "select":
+        result = select(args.run)
+        with (args.run / "selected.json").open("x") as out:
+            json.dump(result, out, indent=2, allow_nan=False)
+            out.write("\n")
+        return
+    names = args.targets or sorted(PANEL)
+    if set(names) - PANEL.keys():
+        cli.error(f"choose from {', '.join(sorted(PANEL))}")
+    if args.action in ("fetch", "sources"):
+        for n in names:
+            for key in ("msa", "template") if PANEL[n]["slots"] else ("msa",):
+                x = PANEL[n][key]
+                if args.action == "sources":
+                    print(x["sha256"], BASE + x["path"])
+                else:
+                    fetch(args.features, x)
+    else:
+        prepare(args.features, args.out, names, args.mode)
+
+
+if __name__ == "__main__":
+    main()

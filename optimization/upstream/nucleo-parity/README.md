@@ -4,6 +4,8 @@ The [RTX 5090 comparison with experimental RNA structures](experimental/README.m
 tests whether five confidence selections reproduce the observed fold.
 It separates multiple sequence alignments from structural templates and
 reports the standard native path alongside the original Nucleo release.
+The [two-case replay](experimental/COMMANDS.md#run-the-paired-native-build)
+uses the paired CUDA and C++ branches to test RNA templates on 9LEC and 9LEL.
 
 For a fast check, run the [two-target CASP17 evaluation](casp17/README.md).
 It takes about 20 seconds on the Dell with the prepared weights and cached
