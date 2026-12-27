@@ -5,10 +5,13 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import random
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Event
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -140,6 +143,200 @@ class PanelTests(unittest.TestCase):
         )
         self.assertEqual(list(result["choices"]), ["other", "example"])
         self.assertEqual(relax_panel.screen(self.work, out), result)
+
+    def test_parallel_ranks_stop_at_the_same_choice_even_out_of_order(self) -> None:
+        panel.PANEL["other"] = panel.PANEL["example"].copy()
+        self.fake_run(targets=("other", "example"))
+        raw, pools = panel.ranked(self.work)
+        (self.work / "selected.json").write_text(json.dumps(raw))
+        out = self.root / "parallel"
+        later = Event()
+
+        def attempt(raw: Path, folder: Path, guarded: bool, length: int) -> panel.Row:
+            rank = int(folder.name[:2])
+            if folder.parent.name == "other":
+                return {"status": "openmm_failed"}
+            if folder.parent.parent == out:
+                if rank == 1:
+                    self.assertTrue(later.wait(5))
+                if rank == 2:
+                    later.set()
+            if rank in (2, 3, 7) or (rank == 5 and not guarded):
+                return {"status": "openmm_failed"}
+            final = folder / "final.pdb"
+            final.write_bytes(raw.read_bytes())
+            return {
+                "status": "ok",
+                "sha256": relax_panel.digest(final),
+                "drift": 0.1,
+                **dict.fromkeys(relax_panel.DEFECTS, 0),
+            }
+
+        expected = relax_panel.screen(self.work, self.root / "serial", attempt)
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            relax_panel._dispatch(self.work, out, pools, attempt, pool, 4)
+        (out / "selected.json").write_text(json.dumps(expected))
+        self.assertEqual(relax_panel.screen(self.work, out), expected)
+        self.assertEqual(len(list((out / "other").iterdir())), 50)
+        self.assertEqual(
+            [r["rank"] for r in expected["choices"]["example"]["top"]], [1, 4, 5, 6, 8]
+        )
+        self.assertFalse((out / "example/09-standard").exists())
+
+    def test_seeded_placement_only_reuses_the_immediate_matching_input(self) -> None:
+        placement = relax_panel.RetryPlacement(101)
+        calls: list[float] = []
+
+        def make() -> object:
+            calls.append(random.random())
+            return object()
+
+        state = random.getstate()
+        initial = placement(self.msa, False, make)
+        self.assertIs(initial, placement(self.msa, True, make))
+        self.assertTrue(placement.reused)
+        self.assertIsNot(initial, placement(self.msa, True, make))
+        self.assertFalse(placement.reused)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[0], calls[1])
+        self.assertEqual(state, random.getstate())
+        placement(self.msa, False, make)
+        self.msa.write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "another input"):
+            placement(self.msa, True, make)
+        self.assertIsNone(placement.pending)
+
+    def test_failed_placement_drops_the_previous_input_and_restores_random_state(
+        self,
+    ) -> None:
+        placement = relax_panel.RetryPlacement(101)
+        placement(self.msa, False, object)
+        state = random.getstate()
+
+        def fail() -> object:
+            random.random()
+            raise RuntimeError("placement failed")
+
+        with self.assertRaisesRegex(RuntimeError, "placement failed"):
+            placement(self.msa, False, fail)
+        self.assertIsNone(placement.pending)
+        self.assertEqual(state, random.getstate())
+        placement(self.msa, True, object)
+        self.assertFalse(placement.reused)
+
+    def test_cpu_reuse_replays_and_rejects_an_unseeded_retry(self) -> None:
+        self.fake_run(quick=True)
+        (self.work / "selected.json").write_text(json.dumps(panel.select(self.work)))
+        out = self.root / "screened"
+        with (
+            patch.object(
+                sys,
+                "argv",
+                [
+                    "relax_panel.py",
+                    str(self.work),
+                    "--out",
+                    str(out),
+                    "--reuse-hydrogens",
+                ],
+            ),
+            patch.object(sys, "stderr"),
+            self.assertRaises(SystemExit) as err,
+        ):
+            relax_panel.main()
+        self.assertEqual(err.exception.code, 2)
+        self.assertFalse(out.exists())
+
+        def attempt(raw: Path, folder: Path, guarded: bool, length: int) -> panel.Row:
+            return {
+                "status": "openmm_failed",
+                "reuse_hydrogens": True,
+                "hydrogen_seed": 101,
+                "reused": guarded,
+            }
+
+        with patch.object(relax_panel, "tools", return_value=attempt) as setup:
+            result = relax_panel.screen(
+                self.work, out, relax_panel.SeededWorker(self.root, 101, False)
+            )
+        setup.assert_called_once_with(
+            self.root, 101, cuda=False, placement_mode="reuse"
+        )
+        self.assertNotIn("use_cuda", result["choices"]["example"])
+        self.assertTrue(result["choices"]["example"]["reuse_hydrogens"])
+        self.assertEqual(relax_panel.screen(self.work, out), result)
+
+    def test_controls_select_the_documented_workers(self) -> None:
+        self.fake_run(quick=True)
+        (self.work / "selected.json").write_text(json.dumps(panel.select(self.work)))
+        for label, placement in (("fresh", "fresh"), ("by-target", "reuse")):
+            out = self.root / label
+            with (
+                patch.object(
+                    sys,
+                    "argv",
+                    [
+                        "relax_panel.py",
+                        str(self.work),
+                        "--nucleo",
+                        str(self.root),
+                        "--out",
+                        str(out),
+                        "--control",
+                        label,
+                        "--workers",
+                        "2",
+                        "--hydrogen-seed",
+                        "101",
+                    ],
+                ),
+                patch.dict("os.environ"),
+                patch.object(
+                    relax_panel, "screen", return_value={"choices": {}}
+                ) as screen,
+            ):
+                relax_panel.main()
+            worker = screen.call_args.args[2]
+            self.assertIsInstance(worker, relax_panel.SeededWorker)
+            self.assertEqual(worker.control, label)
+            self.assertEqual(screen.call_args.kwargs, {"workers": 2})
+            with patch.object(
+                relax_panel,
+                "tools",
+                return_value=lambda *args: {"status": "openmm_failed"},
+            ) as setup:
+                relax_panel.screen(self.work, out, worker)
+            setup.assert_called_once_with(
+                self.root.resolve(), 101, cuda=False, placement_mode=placement
+            )
+
+    def test_replay_rejects_a_spurious_reuse_or_mixed_seed(self) -> None:
+        self.fake_run()
+        (self.work / "selected.json").write_text(json.dumps(panel.select(self.work)))
+        out = self.root / "screened"
+
+        def attempt(raw: Path, folder: Path, guarded: bool, length: int) -> panel.Row:
+            return {
+                "status": "openmm_failed",
+                "use_cuda": True,
+                "hydrogen_seed": 101,
+                "reuse_hydrogens": True,
+                "reused": guarded,
+            }
+
+        result = relax_panel.screen(self.work, out, attempt)
+        self.assertTrue(result["choices"]["example"]["reuse_hydrogens"])
+        self.assertEqual(relax_panel.screen(self.work, out), result)
+        path = out / "example/01-standard/result.json"
+        info = json.loads(path.read_bytes())
+        for key, value in [
+            ("reused", True),
+            ("hydrogen_seed", 102),
+            ("use_cuda", False),
+        ]:
+            path.write_text(json.dumps({**info, key: value}))
+            with self.assertRaisesRegex(ValueError, "hydrogen retry|mixed OpenMM"):
+                relax_panel.screen(self.work, out)
 
     def test_read_release_without_loading_a_model(self) -> None:
         seed = self.root / "out/example/seed_101/predictions"

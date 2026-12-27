@@ -8,14 +8,25 @@ import importlib
 import inspect
 import json
 import math
+import multiprocessing
 import os
+import random
 import subprocess
 import sys
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import (
+    FIRST_COMPLETED,
+    Executor,
+    Future,
+    ProcessPoolExecutor,
+    ThreadPoolExecutor,
+    wait,
+)
+from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from types import ModuleType
-from typing import Any
+from typing import Any, Literal
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -55,12 +66,46 @@ def passes(record: Row) -> bool:
     return 0.01 <= drift <= 1.0 and not any(record[k] for k in DEFECTS)
 
 
+class RetryPlacement:
+    """Hold the initial positions for at most one retry of the same input."""
+
+    def __init__(self, seed: int) -> None:
+        self.seed = seed
+        self.pending: tuple[str, Any] | None = None
+        self.reused = False
+
+    def __call__(self, source: Path, guarded: bool, place: Callable[[], Any]) -> Any:
+        pending, self.pending = self.pending, None
+        self.reused = False
+        key = digest(source)
+        if guarded and pending is not None:
+            if key != pending[0]:
+                raise ValueError("hydrogen placement belongs to another input")
+            self.reused = True
+            return pending[1]
+        state = random.getstate()
+        try:
+            random.seed(self.seed)
+            model = place()
+        finally:
+            random.setstate(state)
+        if not guarded:
+            self.pending = key, model
+        return model
+
+
 def tools(
-    root: Path, hydrogen_seed: int | None = None, *, cuda: bool = False
+    root: Path,
+    hydrogen_seed: int | None = None,
+    *,
+    cuda: bool = False,
+    placement_mode: Literal["fresh", "reuse"] | None = None,
 ) -> Attempt:
     """Use the release's RNA extraction, OpenMM worker, restoration and QC."""
     root = root.resolve()
-    sys.path[:0] = [str(root), str(root / "scripts/relax_qc")]
+    paths = [str(root), str(root / "scripts/relax_qc")]
+    if sys.path[:2] != paths:
+        sys.path[:0] = paths
 
     def load(name: str, path: str) -> ModuleType:
         module = importlib.import_module(name)
@@ -69,6 +114,17 @@ def tools(
         return module
 
     pp = load("runner.postprocess", "runner/postprocess.py")
+    placement = None
+    if placement_mode is not None:
+        if hydrogen_seed is None:
+            raise ValueError("in-process placement needs a hydrogen seed")
+        worker = load(
+            "runner._postprocess_openmm_worker", "runner/_postprocess_openmm_worker.py"
+        )
+        if "initial_placement" not in inspect.signature(worker.relax).parameters:
+            raise ValueError("use this checkout's worker for --reuse-hydrogens")
+        placement = RetryPlacement(hydrogen_seed)
+        openmm = importlib.import_module("openmm")
     if cuda and "use_cuda" not in inspect.signature(pp._run_openmm).parameters:
         raise ValueError("use this checkout's worker for --cuda or omit the option")
     if (
@@ -90,19 +146,40 @@ def tools(
     def attempt(raw: Path, folder: Path, guarded: bool, length: int) -> Row:
         initial, refined = folder / "input.pdb", folder / "openmm.pdb"
         pp._strip_to_rna(raw, initial)
-        ok, err = pp._run_openmm(
-            initial,
-            refined,
-            model_family="v1",
-            max_iter=100,
-            k_rest=0.0,
-            ribose_chirality_guard=guarded,
-            **options,
-        )
+        info = options.copy()
+        if placement is None:
+            ok, err = pp._run_openmm(
+                initial,
+                refined,
+                model_family="v1",
+                max_iter=100,
+                k_rest=0.0,
+                ribose_chirality_guard=guarded,
+                **options,
+            )
+        else:
+            if not guarded or placement_mode == "fresh":
+                placement.pending = None
+            placement.reused = False
+            try:
+                worker.relax(
+                    initial,
+                    refined,
+                    k_kjmol_nm2=0.0,
+                    max_iter=100,
+                    ribose_chirality_guard=guarded,
+                    use_cuda=cuda,
+                    initial_placement=placement,
+                )
+                ok, err = True, None
+            except (RuntimeError, openmm.OpenMMException) as exc:
+                ok, err = False, str(exc)
+            if placement_mode == "reuse":
+                info.update(reuse_hydrogens=True, reused=placement.reused)
         if not ok:
             # A missing package or broken worker must stop the evaluation.
             if failed_geometry(err, cuda=cuda):
-                return {"status": "openmm_failed", "reason": err, **options}
+                return {"status": "openmm_failed", "reason": err, **info}
             raise RuntimeError(f"OpenMM failed for {raw} ({err})")
         original, relaxed = folder / "original.pdb", folder / "relaxed.pdb"
         final = folder / "final.pdb"
@@ -137,7 +214,7 @@ def tools(
         stereo = qc.run_ost([final])[str(final.resolve())]
         return {
             "status": "ok",
-            **options,
+            **info,
             "drift": motion.drift(before, after),
             "inversions": len(bad),
             **{k: stereo[k] for k in DEFECTS[:-1]},
@@ -147,8 +224,150 @@ def tools(
     return attempt
 
 
+@dataclass(frozen=True)
+class SeededWorker:
+    """Pass settings to child processes without sharing OpenMM or random state."""
+
+    root: Path
+    seed: int
+    cuda: bool
+    control: Literal["fresh", "by-target"] | None = None
+
+
+def _one_target(
+    target: str,
+    candidates: list[Row],
+    *,
+    work: Path,
+    out: Path,
+    attempt: Attempt | SeededWorker | None,
+    start: int = 1,
+) -> Row:
+    if isinstance(attempt, SeededWorker):
+        attempt = tools(
+            attempt.root,
+            attempt.seed,
+            cuda=attempt.cuda,
+            placement_mode="fresh" if attempt.control == "fresh" else "reuse",
+        )
+    top: list[Row] = []
+    attempts: list[Row] = []
+    variants: set[tuple[bool, bool, int | None]] = set()
+    for rank, row in enumerate(candidates, start):
+        source = work / row["model"]
+        standard_ok = False
+        for guarded in (False, True):
+            variant = "guarded" if guarded else "standard"
+            folder = out / target / f"{rank:02d}-{variant}"
+            path = folder / "result.json"
+            info = {"raw": row["sha256"], "rank": rank, "variant": variant}
+            if attempt is not None:
+                folder.mkdir(parents=True)
+                check = attempt(source, folder, guarded, panel.PANEL[target]["length"])
+                if digest(source) != row["sha256"]:
+                    raise ValueError("input changed during relaxation")
+                with path.open("x") as f:
+                    json.dump({**info, **check}, f, allow_nan=False, indent=2)
+            record = json.loads(path.read_bytes())
+            if any(record[k] != v for k, v in info.items()):
+                raise ValueError(f"wrong raw model or method in {path}")
+            cuda = record.get("use_cuda", False)
+            reuse = record.get("reuse_hydrogens", False)
+            seed = record.get("hydrogen_seed")
+            if (
+                type(cuda) is not bool
+                or type(reuse) is not bool
+                or (seed is not None and type(seed) is not int)
+            ):
+                raise ValueError(f"invalid OpenMM platform in {path}")
+            if reuse:
+                used = record.get("reused")
+                if (
+                    seed is None
+                    or type(used) is not bool
+                    or (used and not guarded)
+                    or (guarded and standard_ok and not used)
+                ):
+                    raise ValueError(f"invalid hydrogen retry in {path}")
+            elif "reused" in record:
+                raise ValueError(f"unexpected hydrogen retry in {path}")
+            variants.add((cuda, reuse, seed))
+            if not guarded:
+                standard_ok = record["status"] == "ok"
+            passed = passes(record)
+            attempts.append({**info, "receipt": digest(path), "passed": passed})
+            if record["status"] == "ok":
+                final = folder / "final.pdb"
+                if digest(final) != record["sha256"]:
+                    raise ValueError(f"relaxed model changed in {folder}")
+                if passed:
+                    top.append(
+                        {
+                            **row,
+                            "rank": rank,
+                            "variant": variant,
+                            "model": str(final.relative_to(out)),
+                            "sha256": record["sha256"],
+                        }
+                    )
+                    break
+        if len(top) == 5:
+            break
+    if len(variants) != 1:
+        raise ValueError(f"mixed OpenMM platforms for {target}")
+    choice: Row = {"top": top, "attempts": attempts}
+    cuda, reuse, seed = variants.pop()
+    if cuda:
+        choice["use_cuda"] = True
+    if reuse:
+        choice.update(reuse_hydrogens=True, hydrogen_seed=seed)
+    return choice
+
+
+def _dispatch(
+    work: Path,
+    out: Path,
+    pools: dict[str, list[Row]],
+    attempt: Attempt | SeededWorker,
+    executor: Executor,
+    workers: int,
+) -> None:
+    """Launch only ranks that the serial screen must visit, longest RNAs first."""
+    order = sorted(pools, key=lambda t: panel.PANEL[t]["length"], reverse=True)
+    sent = dict.fromkeys(order, 0)
+    needed = dict.fromkeys(order, 5)
+    pending: dict[Future[Row], str] = {}
+    while True:
+        for t in order:
+            while len(pending) < workers and sent[t] < min(needed[t], len(pools[t])):
+                row = pools[t][sent[t]]
+                sent[t] += 1
+                job = executor.submit(
+                    _one_target,
+                    t,
+                    [row],
+                    work=work,
+                    out=out,
+                    attempt=attempt,
+                    start=sent[t],
+                )
+                pending[job] = t
+        if not pending:
+            return
+        for job in wait(pending, return_when=FIRST_COMPLETED).done:
+            # An unsuccessful rank makes exactly one more rank necessary, even
+            # when jobs finish out of order. Each job includes its own retry.
+            t = pending.pop(job)
+            if not job.result()["top"]:
+                needed[t] += 1
+
+
 def screen(
-    work: Path, out: Path, attempt: Attempt | None = None, *, workers: int = 1
+    work: Path,
+    out: Path,
+    attempt: Attempt | SeededWorker | None = None,
+    *,
+    workers: int = 1,
 ) -> Row:
     """Run or replay the same choices. A missing score cannot affect the order."""
     if workers < 1:
@@ -162,68 +381,41 @@ def screen(
     if raw.get("runner") == "release":
         result["runner"] = "release"
 
-    def one_target(target: str) -> Row:
-        top: list[Row] = []
-        attempts: list[Row] = []
-        variants: set[bool] = set()
-        for rank, row in enumerate(pools[target], 1):
-            source = work / row["model"]
-            for guarded in (False, True):
-                variant = "guarded" if guarded else "standard"
-                folder = out / target / f"{rank:02d}-{variant}"
-                path = folder / "result.json"
-                info = {"raw": row["sha256"], "rank": rank, "variant": variant}
-                if attempt is not None:
-                    folder.mkdir(parents=True)
-                    check = attempt(
-                        source, folder, guarded, panel.PANEL[target]["length"]
-                    )
-                    if digest(source) != row["sha256"]:
-                        raise ValueError("input changed during relaxation")
-                    with path.open("x") as f:
-                        json.dump({**info, **check}, f, allow_nan=False, indent=2)
-                record = json.loads(path.read_bytes())
-                if any(record[k] != v for k, v in info.items()):
-                    raise ValueError(f"wrong raw model or method in {path}")
-                cuda = record.get("use_cuda", False)
-                if type(cuda) is not bool:
-                    raise ValueError(f"invalid OpenMM platform in {path}")
-                variants.add(cuda)
-                passed = passes(record)
-                attempts.append({**info, "receipt": digest(path), "passed": passed})
-                if record["status"] == "ok":
-                    final = folder / "final.pdb"
-                    if digest(final) != record["sha256"]:
-                        raise ValueError(f"relaxed model changed in {folder}")
-                    if passed:
-                        top.append(
-                            {
-                                **row,
-                                "rank": rank,
-                                "variant": variant,
-                                "model": str(final.relative_to(out)),
-                                "sha256": record["sha256"],
-                            }
-                        )
-                        break
-            if len(top) == 5:
-                break
-        if len(variants) != 1:
-            raise ValueError(f"mixed OpenMM platforms for {target}")
-        choice: Row = {"top": top, "attempts": attempts}
-        if variants.pop():
-            choice["use_cuda"] = True
-        return choice
-
-    # Only independent RNAs can run in parallel. Keep the early stop within each RNA.
+    one_target = partial(_one_target, work=work, out=out, attempt=attempt)
     if workers == 1:
-        result["choices"] = {target: one_target(target) for target in pools}
+        result["choices"] = {t: one_target(t, rows) for t, rows in pools.items()}
     else:
-        with ThreadPoolExecutor(max_workers=min(workers, len(pools))) as pool:
-            result["choices"] = dict(
-                zip(pools, pool.map(one_target, pools), strict=True)
+        pool: Executor
+        if isinstance(attempt, SeededWorker):
+            limit = min(
+                workers, len(pools) * (1 if attempt.control == "by-target" else 5)
             )
-    if len({v.get("use_cuda", False) for v in result["choices"].values()}) != 1:
+            pool = ProcessPoolExecutor(
+                max_workers=limit, mp_context=multiprocessing.get_context("spawn")
+            )
+        else:
+            pool = ThreadPoolExecutor(max_workers=min(workers, len(pools)))
+        with pool:
+            if isinstance(attempt, SeededWorker) and attempt.control != "by-target":
+                _dispatch(work, out, pools, attempt, pool, limit)
+                # Read completed records in confidence order, just as in replay.
+                result["choices"] = {
+                    t: _one_target(t, rows, work=work, out=out, attempt=None)
+                    for t, rows in pools.items()
+                }
+            else:
+                result["choices"] = dict(
+                    zip(pools, pool.map(one_target, pools, pools.values()), strict=True)
+                )
+    modes = {
+        (
+            v.get("use_cuda", False),
+            v.get("reuse_hydrogens", False),
+            v.get("hydrogen_seed"),
+        )
+        for v in result["choices"].values()
+    }
+    if len(modes) != 1:
         raise ValueError("mixed OpenMM platforms in the panel")
     dest = out / "selected.json"
     if attempt is not None:
@@ -244,8 +436,22 @@ def main() -> None:
         action="store_true",
         help="use OpenMM CUDA for both hydrogen placement and minimisation",
     )
+    method = p.add_mutually_exclusive_group()
+    method.add_argument(
+        "--control",
+        choices=("fresh", "by-target"),
+        help="benchmark only, repeat placement in process or reuse it with one worker per active RNA",
+    )
+    method.add_argument(
+        "--reuse-hydrogens",
+        action="store_true",
+        help="reuse initial positions only for a seeded retry of the same prediction",
+    )
     p.add_argument(
-        "--workers", type=int, default=1, help="process this many targets concurrently"
+        "--workers",
+        type=int,
+        default=1,
+        help="number of concurrent workers (each needs its own OpenMM context)",
     )
     p.add_argument(
         "--hydrogen-seed",
@@ -255,6 +461,8 @@ def main() -> None:
     args = p.parse_args()
     if args.workers < 1:
         p.error("workers must be positive")
+    if (args.reuse_hydrogens or args.control) and args.hydrogen_seed is None:
+        p.error("--reuse-hydrogens and --control require --hydrogen-seed")
     if args.out.exists():
         p.error("choose a fresh output directory")
     if args.cuda:
@@ -272,7 +480,9 @@ def main() -> None:
     result = screen(
         args.run.resolve(),
         args.out.resolve(),
-        tools(args.nucleo.resolve(), args.hydrogen_seed, cuda=args.cuda),
+        SeededWorker(args.nucleo.resolve(), args.hydrogen_seed, args.cuda, args.control)
+        if args.reuse_hydrogens or args.control
+        else tools(args.nucleo.resolve(), args.hydrogen_seed, cuda=args.cuda),
         workers=args.workers,
     )
     for target, chosen in result["choices"].items():

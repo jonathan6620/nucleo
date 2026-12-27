@@ -31,7 +31,9 @@ import argparse
 import os
 import sys
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 from scipy.spatial import cKDTree
@@ -89,7 +91,7 @@ def _find_clashes(coords, elems, residkeys, threshold=SEVERE):
     return clash_atoms
 
 
-def _strip_5prime_phosphate(pdb_in: Path) -> Path:
+def _strip_5prime_phosphate(pdb_in: Path, out: Path) -> None:
     import gemmi
 
     s = gemmi.read_structure(str(pdb_in))
@@ -102,9 +104,7 @@ def _strip_5prime_phosphate(pdb_in: Path) -> Path:
             for i in range(len(first) - 1, -1, -1):
                 if first[i].name in {"P", "OP1", "OP2", "OP3"}:
                     del first[i]
-    out = Path(tempfile.NamedTemporaryFile(suffix=".pdb", delete=False).name)
     s.write_pdb(str(out))
-    return out
 
 
 def _strip_hydrogens_pdb(pdb_in: Path, pdb_out: Path):
@@ -370,6 +370,7 @@ def relax(
     chirality_guard: bool = False,
     ribose_chirality_guard: bool = False,
     use_cuda: bool = False,
+    initial_placement: Callable[[Path, bool, Callable[[], Any]], Any] | None = None,
 ) -> int:
     """Minimise one structure (amber14-all, GBn2 implicit solvent) and write it to output_pdb.
 
@@ -382,33 +383,60 @@ def relax(
         raise ValueError(
             "chirality_guard (C3' only) and ribose_chirality_guard (all four centres, C3' included) are exclusive"
         )
-    from openmm import CustomExternalForce, LangevinIntegrator, Platform
+    from openmm import (
+        CustomExternalForce,
+        LangevinIntegrator,
+        OpenMMException,
+        Platform,
+    )
     from openmm.app import (
+        CutoffNonPeriodic,
         ForceField,
         Modeller,
         PDBFile,
         Simulation,
-        CutoffNonPeriodic,
     )
-    from openmm.unit import kelvin, kilojoules_per_mole, nanometer, picoseconds, picosecond
+    from openmm.unit import (
+        kelvin,
+        kilojoules_per_mole,
+        nanometer,
+        picosecond,
+        picoseconds,
+    )
 
-    stripped = _strip_5prime_phosphate(input_pdb)
-    coords, elems, residkeys = _read_atoms(stripped)
+    # A failed placement or minimisation must not leave an input in the
+    # temporary directory, particularly when the worker handles many retries.
+    with tempfile.TemporaryDirectory() as tmp:
+        stripped = Path(tmp) / "input.pdb"
+        _strip_5prime_phosphate(input_pdb, stripped)
+        coords, elems, residkeys = _read_atoms(stripped)
+        pdb = PDBFile(str(stripped))
     clash_atoms = _find_clashes(coords, elems, residkeys, threshold=SEVERE)
     n_heavy = len(coords)
 
-    pdb = PDBFile(str(stripped))
     forcefield = ForceField("amber14-all.xml", "implicit/gbn2.xml")
-    modeller = Modeller(pdb.topology, pdb.positions)
     if use_cuda:
-        # Both minimisations use CUDA. These defaults are local to this one-model worker.
+        # Both minimisations use CUDA. The defaults apply to this process.
         cuda = Platform.getPlatformByName("CUDA")
         properties = {"Precision": "mixed", "DeterministicForces": "true"}
         for key, value in properties.items():
             cuda.setPropertyDefaultValue(key, value)
-        modeller.addHydrogens(forcefield, platform=cuda)
-    else:
-        modeller.addHydrogens(forcefield)
+
+    def place() -> Any:
+        model = Modeller(pdb.topology, pdb.positions)
+        if use_cuda:
+            model.addHydrogens(forcefield, platform=cuda)
+        else:
+            model.addHydrogens(forcefield)
+        return model
+
+    # Only the initial topology and positions can be shared. Each attempt
+    # still creates a new force system, integrator and simulation context.
+    modeller = (
+        place()
+        if initial_placement is None
+        else initial_placement(input_pdb, ribose_chirality_guard, place)
+    )
     system = forcefield.createSystem(
         modeller.topology,
         nonbondedMethod=CutoffNonPeriodic,
@@ -474,17 +502,13 @@ def relax(
                 platform,
                 {"Threads": os.environ.get("OPENMM_CPU_THREADS") or str(_job_slots())},
             )
-        except Exception:
+        except (OpenMMException, RuntimeError):
             sim = Simulation(modeller.topology, system, integrator)
     sim.context.setPositions(modeller.positions)
 
     state0 = sim.context.getState(getEnergy=True)
     e_init = state0.getPotentialEnergy().value_in_unit(kilojoules_per_mole)
     if not np.isfinite(e_init):
-        try:
-            stripped.unlink()
-        except Exception:
-            pass
         raise RuntimeError("nan_init: input geometry too degenerate for OpenMM")
 
     sim.minimizeEnergy(
@@ -495,18 +519,13 @@ def relax(
     if use_cuda and not np.isfinite(state1.getPotentialEnergy().value_in_unit(kilojoules_per_mole)):
         raise RuntimeError("nonfinite final energy on CUDA")
 
-    tmp_pdb = Path(tempfile.NamedTemporaryFile(suffix=".pdb", delete=False).name)
-    with open(tmp_pdb, "w") as fh:
-        PDBFile.writeFile(modeller.topology, state1.getPositions(), fh, keepIds=True)
-    _strip_hydrogens_pdb(tmp_pdb, output_pdb)
-    try:
-        tmp_pdb.unlink()
-    except Exception:
-        pass
-    try:
-        stripped.unlink()
-    except Exception:
-        pass
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_pdb = Path(tmp) / "minimised.pdb"
+        with tmp_pdb.open("w") as fh:
+            PDBFile.writeFile(
+                modeller.topology, state1.getPositions(), fh, keepIds=True
+            )
+        _strip_hydrogens_pdb(tmp_pdb, output_pdb)
     return n_heavy
 
 
@@ -591,7 +610,7 @@ def main() -> int:
             ribose_chirality_guard=args.ribose_chirality_guard,
             use_cuda=args.cuda,
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - preserve the CLI's single-line failure protocol for the parent
         print(f"FAILED: {e}", file=sys.stderr)
         return 2
     return 0

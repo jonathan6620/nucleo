@@ -75,6 +75,8 @@ def evaluate(
             tier += "_relaxed"
             if chosen.get("use_cuda"):
                 tier += "_cuda"
+            if chosen.get("reuse_hydrogens"):
+                tier += "_reuse"
         row = {
             "target": n,
             "length": spec["length"],
