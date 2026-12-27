@@ -681,6 +681,54 @@ class PanelTests(unittest.TestCase):
                     retries=True,
                 )
 
+    def test_single_batch_requires_whole_timings_and_paired_choices(self) -> None:
+        scores = HERE / "batch.csv"
+        times = HERE / "batch_times.csv"
+        measured, results = summary.direct(scores, times)
+        self.assertEqual(set(measured), {"native", "release"})
+        self.assertEqual(len(results), 2 * len(summary.TARGETS))
+        for metric in summary.SCREEN_METRICS:
+            gaps = summary.paired_gaps(results, metric)
+            self.assertAlmostEqual(
+                sum(gaps.values()) / len(summary.TARGETS),
+                measured["native"][metric] - measured["release"][metric],
+            )
+        for row in measured.values():
+            self.assertGreater(row["wall_s"], row["inference_s"] + row["cleanup_s"])
+            self.assertGreaterEqual(row["attempts"], 75)
+            self.assertLessEqual(row["shared"], 75)
+        for src, field, value in (
+            (times, "workers", "1"),
+            (times, "wall_s", "0.1"),
+            (times, "inference_s", "nan"),
+            (scores, "same_raw", "26"),
+            (scores, "same_first", "2"),
+            (scores, "shared", "6"),
+            (scores, "ranks", "1 2 3 3 5"),
+            (scores, "first_tm", "NaN"),
+        ):
+            edited = self.root / src.name
+            lines = src.read_text().splitlines()
+            data = lines[1].split(",")
+            data[lines[0].split(",").index(field)] = value
+            lines[1] = ",".join(data)
+            edited.write_text("\n".join(lines))
+            with self.subTest(field), self.assertRaises(ValueError):
+                summary.direct(
+                    edited if src == scores else scores,
+                    edited if src == times else times,
+                )
+        for src in (scores, times):
+            edited = self.root / src.name
+            lines = src.read_text().splitlines()
+            for extra in ([], [lines[-1], lines[-1]]):
+                edited.write_text("\n".join(lines[:-1] + extra))
+                with self.assertRaises(ValueError):
+                    summary.direct(
+                        edited if src == scores else scores,
+                        edited if src == times else times,
+                    )
+
     def test_timings_require_one_valid_pair_per_group(self) -> None:
         path = HERE / "timings.csv"
         native, release = summary.elapsed(path)

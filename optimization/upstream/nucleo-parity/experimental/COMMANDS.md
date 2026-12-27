@@ -180,6 +180,38 @@ compare every seed and sample by its coordinate hash, confidence and rank. Compa
 the rounded TM values with [the table](README.md#two-rnas-on-a-6-gb-laptop)
 only on comparable hardware.
 
+### Test the laptop changes with newer upstream code
+
+We also tested [an upstream revision after the Ada template changes](https://github.com/sokrypton/colabfold-cuda/commit/e6fc146c1af2f6bcc80012679e4126c0d6400d8a)
+with the same two laptop commits. To combine them locally, replace the
+checkout steps in a fresh `W` with these commands.
+
+~~~sh
+set -eu
+base=b5fdb3ad07f92081542a9ccb3049130b4a120c12
+small=9bda0a52a0ffb2d9a699948c1bd53534d0f3f73b
+up=e6fc146c1af2f6bcc80012679e4126c0d6400d8a
+git init -q "$W/cuda"
+git -C "$W/cuda" remote add origin https://github.com/sokrypton/colabfold-cuda.git
+git -C "$W/cuda" remote add small https://github.com/jonathan6620/colabfold-cuda.git
+git -C "$W/cuda" fetch --depth 1 origin "$up" "$base"
+git -C "$W/cuda" fetch --depth 1 small "$small"
+git -C "$W/cuda" checkout --detach "$up"
+git -C "$W/cuda" submodule update --init --depth 1
+test "$(git -C "$W/cuda/cpp" rev-parse HEAD)" = 164f7b4ce19007a394399109663d69788c2092d6
+git -C "$W/cuda" diff --binary --abbrev=8 "$base" "$small" > "$W/laptop.patch"
+git -C "$W/cuda" apply --index "$W/laptop.patch"
+git -C "$W/cuda" diff --cached --check
+test "$(git -C "$W/cuda" write-tree)" = 0dc42e6378801d59397b83ce8c5c8218573a3330
+~~~
+
+Continue at `bash build.sh af3` in [the build instructions](#run-the-paired-native-build).
+Use the same four [laptop runs](#two-rnas-on-a-6-gb-laptop) to compare the
+two builds. Compare the corresponding predictions by target, input
+mode, seed and sample. On the 5090 we used the [five timing groups](#sampling-and-scoring)
+for the base weights without templates and the expanded weights with
+and without templates.
+
 ## Read an existing release run
 
 The same ranking, screening and scoring scripts accept raw outputs of
@@ -431,6 +463,100 @@ choice and members shared between the two selected sets.
 The controls reproduce the scheduling and placement policies of
 the instrumented trials. The original trials used a separate launcher
 before both controls were exposed as command-line options.
+
+### Time one batch through cleanup
+
+[The direct measurements](batch_times.csv) use one model load for all
+15 targets. Use a fresh absolute scratch path `B` and a feature cache
+`DATA`. Follow [the build instructions](#run-the-paired-native-build)
+with [the 6 GB fork revision](#two-rnas-on-a-6-gb-laptop) for this run.
+On a 5090 the memory adjustments for small GPUs are inactive. Set `W`
+to that build's scratch directory with the expanded weights, `N` to
+the [pinned Nucleo release](#inputs-and-model) and `CKPT` to its
+post-CASP checkpoint.
+Run the commands in the evaluator environment with the `cuda12` extra.
+Keep the evaluator's own checkout as the working directory so that
+`relax_panel.py` loads the worker with seeded retries from this branch.
+For native alone leave `RELEASE_PYTHON` unset. For the paired comparison
+set it to the absolute interpreter path in the release environment.
+The 5090 comparison used the Blackwell environment for that control.
+
+Use `panel.py release-input` to make the matching JSON for the release.
+It reads the same checksummed sequences and alignments as native. It
+points the release at its original template CSVs and requests the
+evaluation gate for the seven eligible RNAs. The release applies the
+gate itself. The absolute feature paths must stay valid on the host.
+
+~~~sh
+set -eu
+mkdir "$B"
+python3 -IBS panel.py fetch --features "$DATA"
+python3 -IBS panel.py prepare --mode matched --features "$DATA" --out "$B/native"
+if [ -n "${RELEASE_PYTHON:-}" ]; then
+  python3 -IBS panel.py release-input --mode matched --features "$DATA" --out "$B/input.json"
+fi
+export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0}"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENMM_CPU_THREADS=1
+screen_batch() {
+  python3 -IBS panel.py select "$B/$1"
+  python -IB relax_panel.py "$B/$1" --out "$B/$1-screen" \
+    --cuda --workers 4 --hydrogen-seed 101 --reuse-hydrogens
+}
+time_native_batch() {
+  (cd "$B/native" && "$W/cuda/cf-af3" --model=nucleo1 --weights="$W/expanded" \
+    --defaults --steps=200 --recycles=9 --samples=5 --batch=batch.txt)
+  screen_batch native
+}
+time_release_batch() {
+  WANDB_MODE=disabled PYTHONPATH="$N" PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+    "$RELEASE_PYTHON" -BP "$N/runner/predict_rna.py" \
+    --model_name nucleo_post_casp --load_checkpoint_dir "$(dirname "$CKPT")" \
+    --input_json_path "$B/input.json" --dump_dir "$B/output" --use_wandb False \
+    --load_strict True --num_workers 0 --seeds 101,102,103,104,105 \
+    --sample_diffusion.N_sample 5 --ranking.top_n 0 --postprocess.recipe none
+  python3 -IBS panel.py prepare-release --mode matched --results "$B/output" --out "$B/release"
+  screen_batch release
+}
+score_batch() {
+  python -IB score_panel.py "$B/$1" --nucleo "$N" \
+    --relaxed "$B/$1-screen" --out "$B/$1.csv"
+}
+time time_native_batch
+score_batch native
+if [ -n "${RELEASE_PYTHON:-}" ]; then
+  time time_release_batch
+  score_batch release
+fi
+~~~
+
+Both runners used a warm filesystem cache, one RTX 5090 and the same
+four logical CPUs. The timer ran from the start of the inference safety
+check through completion of the screen. It included both safety checks,
+process startup, indexing and confidence ranking. The two stage times
+measure subprocess execution alone. The wall time includes the work
+between them. Scoring, builds, input JSON preparation and weight conversion
+were separate. These commands omit site monitoring. Use Bash and set
+`CUDA_VISIBLE_DEVICES` to the GPU assigned to your job before running the block.
+
+The five-process comparison and the single batch used the same release
+runner. For each process we recorded the interval from process start
+to [the first target log line](https://github.com/RNA-Structure-AI-HHMI/nucleo/blob/c48a9cb3f3f8977841b53160efa7352deb462c3e/runner/predict_rna.py#L773-L792)
+containing `N_asym` and `N_token`. The input has been prepared at that
+point and the first forward pass has yet to run. The five intervals
+totalled 250.626 s, compared with 44.455 s in one batch. Each run
+started with a different RNA.
+
+[batch.csv](batch.csv) uses the same attempt and score definitions as
+[the paired screen](#replay-the-paired-cpu-and-cuda-screen). Compare each
+runner with its own four-worker screen in [retries.csv](retries.csv).
+`same_raw` counts draws that reproduced both file hashes, confidence
+values and default selection for the same seed and sample index.
+`same_first` and `shared` count agreement in the first label and overlap
+among all five seed and sample labels. The labels alone do not guarantee
+identical coordinates when the raw predictions changed.
+For each of the three scores, `summary.py` reports the mean absolute
+gap across targets and the most negative and positive changes, taking
+native minus release.
 
 ### Reading the screened comparison
 

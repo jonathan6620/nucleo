@@ -1,0 +1,3 @@
+runner,workers,inference_s,cleanup_s,wall_s
+native,4,82.3458,159.8655,245.1282
+release,4,598.0419,114.7789,715.6557

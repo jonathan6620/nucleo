@@ -8,26 +8,61 @@ both components from upstream. The 6 GB change is on a separate branch.
 
 ## How long does it take to get five screened structures per RNA?
 
-On an RTX 5090 the native run produced five screened predictions for
-each of 15 RNAs without PyTorch. With four OpenMM workers per runner,
-prediction and cleanup took an estimated **4 min 25 s** for native and
-**16 min 27 s** for the PyTorch release, a **3.72×** ratio. These are
-sums of two separately timed stages with five inference processes.
-The native model still spent about two thirds of its time on cleanup.
+On one RTX 5090, native Nucleo returned 75 screened structures in
+**4 min 5 s** without PyTorch. The released PyTorch runner and the
+same screen took **11 min 56 s**. Native was **2.92× faster** in this
+paired run. Both loaded the model once and generated 375 predictions.
 
-| Prediction | Attempts | First TM | Best TM | Best lDDT |
+| Runner | Inference (s) | Cleanup (s) | Elapsed (s) | Attempts |
 |---|---:|---:|---:|---:|
-| Native | 133 | 0.6203 | 0.6417 | 0.7317 |
-| PyTorch | 121 | 0.6079 | 0.6340 | 0.7335 |
+| Native | 82.3 | 159.9 | 245.1 | 133 |
+| PyTorch | 598.0 | 114.8 | 715.7 | 118 |
 
-We ranked 25 candidates per RNA by confidence and kept the first five
-that passed geometry checks. Scores compare the selected models with
-experimental structures afterwards. First TM uses the first passing
-choice. Best TM and best lDDT are independent maxima over the five.
-TM uses C1′ atoms after rigid alignment. OpenStructure checks
-stereochemistry for lDDT. These results cover one post-CASP checkpoint
-on public single-chain RNAs. Phenix checks, 5′-phosphate restoration,
-submission arbitration and the full CASP fleet remain untested here.
+Each runner processed the same 15 public single-chain RNAs with the
+post-CASP checkpoint. We ranked 25 candidates per RNA by confidence
+and kept the first five that passed geometry checks. Four OpenMM
+workers shared one card. The elapsed time includes startup, ranking
+and safety checks. Scoring against experimental structures came
+after each selection. Native ran first. Both used warm file caches.
+
+Inference alone was **7.26× faster** with native. Cleanup took 65% of
+the native run and required 15 more attempts than the control.
+The [five-group comparison](#how-long-does-inference-take) below
+used five model launches per runner. With one launch, inference
+time fell by 235.3 s for the release and 3.5 s for native. For PyTorch,
+88% of the saving came from the interval between process launch and
+the first prepared RNA. This includes startup and feature preparation.
+
+[Elapsed times](batch_times.csv) · [Per-RNA scores and selected ranks](batch.csv) ·
+[Replay the comparison](COMMANDS.md#time-one-batch-through-cleanup)
+
+### How well did the predictions match the experimental structures?
+
+| Runner | First TM | Best TM | Best lDDT |
+|---|---:|---:|---:|
+| Native | 0.6203 | 0.6417 | 0.7317 |
+| PyTorch | 0.6066 | 0.6323 | 0.7327 |
+
+The mean absolute gap in best TM was 0.0122 across the 15 RNAs.
+The largest gain for native was on 9LEC, where best TM rose from
+0.761 to 0.823. On MOL14 it fell from 0.415 to 0.404. Local geometry
+also varied. Best lDDT on 9LEL was 0.705 for native and 0.724 for the
+release.
+
+Changing from five groups to one batch preserved all 375 native raw
+predictions and all 75 selected candidates. For the release, none
+of the 375 raw structure files had the same hash at the same seed
+and sample index. Its first selected label agreed on eight RNAs, and
+53 of 75 seed and sample labels were shared. Mean best TM for the
+release fell by 0.0017. The largest absolute change was 0.0220 on 9LEL.
+The cleanup comparisons below keep the raw predictions fixed.
+
+First TM uses the first passing choice. Best TM and best lDDT are
+independent maxima over the five. TM uses C1′ atoms after rigid
+alignment. OpenStructure checks stereochemistry for lDDT. This small
+retrospective comparison covers one checkpoint. Phenix checks,
+5′-phosphate restoration, submission arbitration and the full CASP
+fleet remain untested here.
 
 ### What made cleanup faster?
 
@@ -92,11 +127,11 @@ The CPU comparison with separate processes used eight workers.
 [Replay the original screens](COMMANDS.md#replay-the-paired-cpu-and-cuda-screen)
 or inspect [ranks and scores](platforms.csv) and [cleanup times](cleanup_times.csv).
 
-Changing the cleanup platform changed the first choice on three of 15
-RNAs for each runner. With four CUDA workers the first choice on 9LEC
-scored 0.823 for native versus 0.693 for the release. Best lDDT on
-9LEL was 0.705 versus 0.723. The mean absolute gap in best TM across
-RNAs was 0.0110.
+On the fixed five-group outputs, switching the cleanup platform changed
+the first choice on three of 15 RNAs for each runner. With four CUDA
+workers the first choice on 9LEC scored 0.823 for native versus 0.693
+for the release. Best lDDT on 9LEL was 0.705 versus 0.723. The mean
+absolute gap in best TM across RNAs was 0.0110.
 
 A repeat of the original CUDA screen of the same release predictions
 agreed on all 84 pass decisions and all 50 retained ranks for the ten
@@ -107,8 +142,8 @@ contributed no timings.
 
 ## How long does inference take?
 
-For 15 public RNAs, native inference took **85.8 seconds** on an RTX 5090.
-The released PyTorch runner took **833.4 seconds** on the same card, a
+With five launches for 15 public RNAs, native inference took **85.8 seconds**
+on an RTX 5090. The released PyTorch runner took **833.4 seconds**, a
 **9.71×** ratio. Both used the post-CASP checkpoint, the same alignments
 and available RNA templates, ten passes, 200 diffusion steps and five
 draws for each of five seeds. Each runner generated 375 structures.
@@ -164,6 +199,20 @@ the laptop. Across the four comparisons the largest absolute change
 in best TM was 0.00168. Earlier attempts on 9LEL without the patch
 crossed the memory limit, so the direct comparison with the merged
 upstream build covers 9LEC only.
+
+### What changed with newer upstream code?
+
+The later [upstream build](https://github.com/sokrypton/colabfold-cuda/commit/e6fc146c1af2f6bcc80012679e4126c0d6400d8a)
+with the same two laptop commits reproduced all 120 laptop draws and
+all 1,125 RTX 5090 controls. The 6 GB card again kept at least 1,224 MiB
+free. Total time for the four laptop runs was 728.6 s versus 729.2 s
+on the previous build. A difference of 0.6 s across 12 minutes gives
+little evidence of a further speedup.
+
+[Upstream #792](https://github.com/sokrypton/colabfold-cuda/pull/792)
+changed shared recycling and template code on Ada. Nucleo uses a
+[separate RNA template calculation](https://github.com/sokrypton/colabfold-cuda/blob/e6fc146c1af2f6bcc80012679e4126c0d6400d8a/af3/src/trunk.cuh#L1277-L1278).
+[Rebuild the combination](COMMANDS.md#test-the-laptop-changes-with-newer-upstream-code).
 
 ## RNA templates on the standard CUDA path
 

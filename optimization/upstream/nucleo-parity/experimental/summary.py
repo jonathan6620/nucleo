@@ -177,15 +177,52 @@ RETRIES = {
 }
 
 
+SCREEN_METRICS = ("first_tm", "best_tm", "best_lddt")
+
+
+def _screen_row(
+    row: dict[str, str], counts: tuple[str, ...], method: str
+) -> tuple[list[int], dict[str, float]]:
+    name = row["target"]
+    order = [int(i) for i in row["ranks"].split()]
+    attempts, failures, guarded = (int(row[k]) for k in counts[:3])
+    if (
+        len(order) != 5
+        or order != sorted(set(order))
+        or not 1 <= order[0] <= order[-1] <= 25
+        or not 0 <= guarded <= 5
+        or attempts != 2 * order[-1] - 5 + guarded
+        or not 0 <= failures <= attempts - 5
+    ):
+        raise ValueError(f"inconsistent cleanup counts {name} {method}")
+    if "reused" in counts:
+        # Each visited rank has exactly one standard attempt. A numerical
+        # failure before placement can prevent reuse on its guarded retry.
+        repeat = attempts - order[-1]
+        reused = int(row["reused"])
+        if method == "cuda_fresh":
+            if reused != 0:
+                raise ValueError(f"fresh placement reused for {name}")
+        elif not max(0, repeat - failures) <= reused <= repeat:
+            raise ValueError(f"inconsistent reused count for {name} {method}")
+    result = {k: float(row[k]) for k in SCREEN_METRICS}
+    if (
+        not all(0 <= v <= 1 for v in result.values())
+        or result["first_tm"] > result["best_tm"]
+    ):
+        raise ValueError(f"invalid cleanup scores {name} {method}")
+    return order, {**result, **{k: int(row[k]) for k in counts}}
+
+
 def platforms(scores: Path, times: Path, *, retries: bool = False) -> Scores:
     """Verify the paired seeded screens, including ranks and retry counts."""
     label = "method" if retries else "platform"
     groups = RETRIES if retries else ISOLATED
     arms = [(runner, device) for device in groups for runner in ("native", "release")]
-    counts = ["attempts", "failures", "guarded_kept"]
+    counts: tuple[str, ...] = ("attempts", "failures", "guarded_kept")
     if retries:
-        counts.append("reused")
-    metrics = ("first_tm", "best_tm", "best_lddt")
+        counts += ("reused",)
+    metrics = SCREEN_METRICS
     values: Scores = {}
     ranks: dict[tuple[str, str], dict[str, list[int]]] = {k: {} for k in arms}
     with times.open(newline="") as stream:
@@ -229,35 +266,9 @@ def platforms(scores: Path, times: Path, *, retries: bool = False) -> Scores:
                 or None in row.values()
             ):
                 raise ValueError(f"invalid platform row {name} {key}")
-            order = [int(i) for i in row["ranks"].split()]
-            attempts, failures, guarded = (int(row[k]) for k in counts[:3])
-            if (
-                len(order) != 5
-                or order != sorted(set(order))
-                or not 1 <= order[0] <= order[-1] <= 25
-                or not 0 <= guarded <= 5
-                or attempts != 2 * order[-1] - 5 + guarded
-                or not 0 <= failures <= attempts - 5
-            ):
-                raise ValueError(f"inconsistent cleanup counts {name} {key}")
-            if retries:
-                # Each visited rank has exactly one standard attempt. A numerical
-                # failure before placement can prevent reuse on its guarded retry.
-                repeat = attempts - order[-1]
-                reused = int(row["reused"])
-                if key[1] == "cuda_fresh":
-                    if reused != 0:
-                        raise ValueError(f"fresh placement reused for {name}")
-                elif not max(0, repeat - failures) <= reused <= repeat:
-                    raise ValueError(f"inconsistent reused count for {name} {key}")
-            result = {k: float(row[k]) for k in metrics}
-            if (
-                not all(0 <= v <= 1 for v in result.values())
-                or result["first_tm"] > result["best_tm"]
-            ):
-                raise ValueError(f"invalid cleanup scores {name} {key}")
+            order, result = _screen_row(row, counts, key[1])
             ranks[key][name] = order
-            data[key].append({**result, **{k: int(row[k]) for k in counts}})
+            data[key].append(result)
     if any(set(by_name) != set(TARGETS) for by_name in ranks.values()):
         raise ValueError("incomplete platform results")
     for key, rows in data.items():
@@ -272,6 +283,79 @@ def platforms(scores: Path, times: Path, *, retries: bool = False) -> Scores:
             same_first=sum(reference[t][0] == current[t][0] for t in TARGETS),
         )
     return values
+
+
+def direct(scores: Path, times: Path) -> tuple[dict[str, dict[str, float]], Scores]:
+    """Read one timed launch per implementation, including model loading and selection."""
+    runners = ("native", "release")
+    totals: dict[str, dict[str, float]] = {}
+    phases = ("inference_s", "cleanup_s", "wall_s")
+    with times.open(newline="") as stream:
+        reader = csv.DictReader(stream)
+        if reader.fieldnames != ["runner", "workers", *phases]:
+            raise ValueError("unexpected batch timing columns")
+        for row in reader:
+            runner = row["runner"]
+            if (
+                runner not in runners
+                or runner in totals
+                or None in row
+                or None in row.values()
+                or int(row["workers"]) != 4
+            ):
+                raise ValueError("invalid batch timing row")
+            timing = {k: float(row[k]) for k in phases}
+            if not all(math.isfinite(x) and x > 0 for x in timing.values()) or (
+                timing["inference_s"] + timing["cleanup_s"] > timing["wall_s"]
+            ):
+                raise ValueError(f"invalid elapsed time for {runner}")
+            totals[runner] = timing
+    if set(totals) != set(runners):
+        raise ValueError("missing batch timing")
+
+    counts = ("attempts", "failures", "guarded_kept", "reused")
+    overlap = ("same_raw", "same_first", "shared")
+    results: Scores = {}
+    with scores.open(newline="") as stream:
+        reader = csv.DictReader(stream)
+        if reader.fieldnames != [
+            "target",
+            "runner",
+            *counts,
+            "ranks",
+            *overlap,
+            *SCREEN_METRICS,
+        ]:
+            raise ValueError("unexpected batch score columns")
+        for row in reader:
+            key = (row["target"], row["runner"])
+            if (
+                key[0] not in TARGETS
+                or key[1] not in runners
+                or key in results
+                or None in row
+                or None in row.values()
+            ):
+                raise ValueError(f"invalid batch score row {key}")
+            raw, first, shared = (int(row[k]) for k in overlap)
+            if not (0 <= raw <= 25 and first in (0, 1) and first <= shared <= 5):
+                raise ValueError(f"invalid prediction overlap {key}")
+            _, values = _screen_row(row, counts, "cuda_parallel")
+            results[key] = {**values, **{k: int(row[k]) for k in overlap}}
+    if len(results) != len(TARGETS) * len(runners):
+        raise ValueError("incomplete batch scores")
+    for runner in runners:
+        rows = [results[t, runner] for t in TARGETS]
+        totals[runner].update(
+            **{k: fmean(r[k] for r in rows) for k in SCREEN_METRICS},
+            **{k: sum(r[k] for r in rows) for k in counts + overlap},
+        )
+    return totals, results
+
+
+def paired_gaps(rows: Scores, metric: str) -> dict[str, float]:
+    """Keep the direction of the change for each RNA, even if the means coincide."""
+    return {n: rows[n, "native"][metric] - rows[n, "release"][metric] for n in TARGETS}
 
 
 def compare(
@@ -363,6 +447,31 @@ def main() -> None:
         a = native + runs["native", method]["seconds"]
         b = release + runs["release", method]["seconds"]
         print(f"Combined stages with {method:<14}  release/native {b / a:.2f}x")
+
+    measured, batch = direct(HERE / "batch.csv", HERE / "batch_times.csv")
+    print(
+        "One batch   inference s  cleanup s  wall s   first TM  best TM  best lDDT  same raw  same first  shared"
+    )
+    for runner in ("native", "release"):
+        t = measured[runner]
+        print(
+            f"{runner:<10} {t['inference_s']:>11.1f} {t['cleanup_s']:>10.1f} {t['wall_s']:>7.1f}"
+            f" {t['first_tm']:>10.4f} {t['best_tm']:>8.4f} {t['best_lddt']:>10.4f}"
+            f" {t['same_raw']:>9.0f} {t['same_first']:>11.0f} {t['shared']:>7.0f}"
+        )
+    print(
+        f"One batch   release/native {measured['release']['wall_s'] / measured['native']['wall_s']:.2f}x"
+    )
+    print(
+        "Native minus release   mean absolute gap    smallest change    largest change"
+    )
+    for metric in SCREEN_METRICS:
+        gaps = paired_gaps(batch, metric)
+        low, high = min(gaps, key=gaps.__getitem__), max(gaps, key=gaps.__getitem__)
+        print(
+            f"{metric:<22} {fmean(map(abs, gaps.values())):>17.4f}"
+            f"  {low:>8} {gaps[low]:+8.4f}  {high:>7} {gaps[high]:+8.4f}"
+        )
 
 
 if __name__ == "__main__":
