@@ -1,0 +1,18 @@
+[project]
+name = "nucleo-public-rna-panel"
+version = "0.1.0"
+description = "Score native and release predictions against public RNA structures"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+  "biopython==1.85",
+  "gemmi==0.6.7",
+  "numpy==1.26.4",
+  "scipy==1.16.1",
+]
+
+[project.optional-dependencies]
+relax = ["openmm==8.5.1"]
+cuda12 = ["openmm[cuda12]==8.5.1"]
+
+[tool.uv]
+package = false

@@ -369,6 +369,7 @@ def relax(
     restrain_atoms_flat_radius_A: float = 0.0,
     chirality_guard: bool = False,
     ribose_chirality_guard: bool = False,
+    use_cuda: bool = False,
 ) -> int:
     """Minimise one structure (amber14-all, GBn2 implicit solvent) and write it to output_pdb.
 
@@ -399,7 +400,15 @@ def relax(
     pdb = PDBFile(str(stripped))
     forcefield = ForceField("amber14-all.xml", "implicit/gbn2.xml")
     modeller = Modeller(pdb.topology, pdb.positions)
-    modeller.addHydrogens(forcefield)
+    if use_cuda:
+        # Both minimisations use CUDA. These defaults are local to this one-model worker.
+        cuda = Platform.getPlatformByName("CUDA")
+        properties = {"Precision": "mixed", "DeterministicForces": "true"}
+        for key, value in properties.items():
+            cuda.setPropertyDefaultValue(key, value)
+        modeller.addHydrogens(forcefield, platform=cuda)
+    else:
+        modeller.addHydrogens(forcefield)
     system = forcefield.createSystem(
         modeller.topology,
         nonbondedMethod=CutoffNonPeriodic,
@@ -450,19 +459,23 @@ def relax(
         print(f"[openmm] ribose chirality guard on {n_chir} stereocentres (C1'/C2'/C3'/C4')", file=sys.stderr)
 
     integrator = LangevinIntegrator(300 * kelvin, 1 / picosecond, 0.002 * picoseconds)
-    try:
-        platform = Platform.getPlatformByName(
-            "CPU"
-        )  # threads: OPENMM_CPU_THREADS, else the job's slots (not the node's cores)
-        sim = Simulation(
-            modeller.topology,
-            system,
-            integrator,
-            platform,
-            {"Threads": os.environ.get("OPENMM_CPU_THREADS") or str(_job_slots())},
-        )
-    except Exception:
-        sim = Simulation(modeller.topology, system, integrator)
+    if use_cuda:
+        # A requested CUDA run must fail if the plugin or device cannot be used.
+        sim = Simulation(modeller.topology, system, integrator, cuda, properties)
+        if sim.context.getPlatform().getName() != "CUDA":
+            raise RuntimeError("OpenMM did not use the requested CUDA platform")
+    else:
+        try:
+            platform = Platform.getPlatformByName("CPU")
+            sim = Simulation(
+                modeller.topology,
+                system,
+                integrator,
+                platform,
+                {"Threads": os.environ.get("OPENMM_CPU_THREADS") or str(_job_slots())},
+            )
+        except Exception:
+            sim = Simulation(modeller.topology, system, integrator)
     sim.context.setPositions(modeller.positions)
 
     state0 = sim.context.getState(getEnergy=True)
@@ -479,6 +492,8 @@ def relax(
         maxIterations=max_iter,
     )
     state1 = sim.context.getState(getEnergy=True, getPositions=True)
+    if use_cuda and not np.isfinite(state1.getPotentialEnergy().value_in_unit(kilojoules_per_mole)):
+        raise RuntimeError("nonfinite final energy on CUDA")
 
     tmp_pdb = Path(tempfile.NamedTemporaryFile(suffix=".pdb", delete=False).name)
     with open(tmp_pdb, "w") as fh:
@@ -502,6 +517,10 @@ def main() -> int:
     ap.add_argument("--output", type=Path, required=True)
     ap.add_argument("--k", type=float, default=0.0)
     ap.add_argument("--iter", type=int, default=100)
+    ap.add_argument(
+        "--cuda", action="store_true",
+        help="use OpenMM CUDA with mixed precision for hydrogen placement and minimisation",
+    )
     ap.add_argument(
         "--hydrogen-seed", type=int, default=None,
         help="seed OpenMM Modeller's initial hydrogen placement for a repeatable CPU comparison",
@@ -570,6 +589,7 @@ def main() -> int:
             restrain_atoms_flat_radius_A=args.restrain_atoms_flat_radius,
             chirality_guard=args.chirality_guard,
             ribose_chirality_guard=args.ribose_chirality_guard,
+            use_cuda=args.cuda,
         )
     except Exception as e:
         print(f"FAILED: {e}", file=sys.stderr)

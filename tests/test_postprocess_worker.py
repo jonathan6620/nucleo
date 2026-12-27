@@ -13,7 +13,9 @@ from runner import postprocess
 
 
 class TestPostprocessWorker(unittest.TestCase):
-    def command(self, seed: int | None = None, *, guard: bool = False) -> list[str]:
+    def command(
+        self, seed: int | None = None, *, guard: bool = False, cuda: bool = False
+    ) -> list[str]:
         with (
             tempfile.TemporaryDirectory() as tmp,
             patch("runner.postprocess.subprocess.run") as run,
@@ -22,7 +24,11 @@ class TestPostprocessWorker(unittest.TestCase):
             dst.write_text("END\n")
             run.return_value.returncode = 0
             ok, error = postprocess._run_openmm(
-                src, dst, ribose_chirality_guard=guard, hydrogen_seed=seed
+                src,
+                dst,
+                ribose_chirality_guard=guard,
+                hydrogen_seed=seed,
+                use_cuda=cuda,
             )
             self.assertTrue(ok, error)
             run.assert_called_once()
@@ -32,6 +38,13 @@ class TestPostprocessWorker(unittest.TestCase):
 
     def test_release_defaults(self) -> None:
         self.assertEqual(self.command(), ["--k", "0.0", "--iter", "100"])
+
+    def test_cuda_is_explicit_for_both_variants(self) -> None:
+        for guard in (False, True):
+            self.assertEqual(
+                self.command(101, guard=guard, cuda=True),
+                [*self.command(101, guard=guard), "--cuda"],
+            )
 
     def test_hydrogen_seed_is_optional_and_independent_of_guard(self) -> None:
         self.assertEqual(self.command(0), [*self.command(), "--hydrogen-seed", "0"])

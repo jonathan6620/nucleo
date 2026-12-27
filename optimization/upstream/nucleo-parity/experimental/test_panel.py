@@ -141,6 +141,49 @@ class PanelTests(unittest.TestCase):
         self.assertEqual(list(result["choices"]), ["other", "example"])
         self.assertEqual(relax_panel.screen(self.work, out), result)
 
+    def test_read_release_without_loading_a_model(self) -> None:
+        seed = self.root / "out/example/seed_101/predictions"
+        seed.mkdir(parents=True)
+        for i in range(5):
+            (seed / f"example_seed_101_sample_{i}.cif").write_text(f"data_{i}\n")
+            scores = {"plddt": 60 + i, "ranking_score": -i}
+            (seed / f"example_seed_101_summary_confidence_sample_{i}.json").write_text(
+                json.dumps(scores)
+            )
+        src = self.root / "out"
+
+        def prepare(roots: list[Path]) -> None:
+            panel.prepare_release(roots, self.work, ["example"], "msa", quick=True)
+
+        with self.assertRaisesRegex(ValueError, "one release"):
+            prepare([src, src])
+        extra = seed / "unrelated.cif"
+        extra.write_text("data_extra")
+        with self.assertRaisesRegex(ValueError, "five release"):
+            prepare([src])
+        extra.unlink()
+        prepare([src])
+        selection = panel.select(self.work)
+        self.assertEqual(selection["runner"], "release")
+        self.assertTrue(selection["quick"])
+        choices = selection["choices"]["example"]
+        self.assertEqual([r["index"] for r in choices["top"]], [4, 3, 2, 1, 0])
+        self.assertEqual([r["index"] for r in choices["defaults"]], [0])
+        (self.work / "selected.json").write_text(json.dumps(selection))
+        result = relax_panel.screen(
+            self.work, self.root / "screened", lambda *args: {"status": "openmm_failed"}
+        )
+        self.assertEqual(result["runner"], "release")
+        for file in (
+            seed / "example_seed_101_sample_1.cif",
+            seed / "example_seed_101_summary_confidence_sample_0.json",
+        ):
+            body = file.read_bytes()
+            file.write_bytes(body + b" ")
+            with self.assertRaisesRegex(ValueError, "release files changed"):
+                panel.select(self.work)
+            file.write_bytes(body)
+
     def test_geometry_requires_motion_and_every_check(self) -> None:
         record = dict.fromkeys(relax_panel.DEFECTS, 0)
         for drift in (0.01, 1.0):
@@ -164,6 +207,30 @@ class PanelTests(unittest.TestCase):
             load.return_value._run_openmm = lambda: None
             with self.assertRaisesRegex(ValueError, "hydrogen-seed"):
                 relax_panel.tools(self.root, 101)
+            with self.assertRaisesRegex(ValueError, "cuda"):
+                relax_panel.tools(self.root, cuda=True)
+
+    def test_gpu_attempts_have_their_own_label_and_cannot_mix_with_cpu(self) -> None:
+        self.fake_run()
+        (self.work / "selected.json").write_text(json.dumps(panel.select(self.work)))
+        out = self.root / "gpu"
+        relax_panel.screen(
+            self.work, out, lambda *args: {"status": "openmm_failed", "use_cuda": True}
+        )
+        panel.PANEL["example"]["reference"] = panel.PANEL["example"]["msa"]
+        with (
+            patch.object(sys, "path", sys.path.copy()),
+            patch("score_panel.importlib.import_module") as load,
+        ):
+            load.return_value.__file__ = str(self.root / "benchmark/scoring/score.py")
+            row = score_panel.evaluate(self.work, self.root, relaxed=out)[0]
+            self.assertIn("_relaxed_cuda_", row["condition"])
+        check = out / "example/02-standard/result.json"
+        data = json.loads(check.read_bytes())
+        del data["use_cuda"]
+        check.write_text(json.dumps(data))
+        with self.assertRaisesRegex(ValueError, "mixed OpenMM"):
+            relax_panel.screen(self.work, out)
 
     def test_retry_before_next_rank_and_verify_receipts(self) -> None:
         self.fake_run()

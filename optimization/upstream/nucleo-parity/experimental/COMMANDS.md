@@ -5,6 +5,27 @@ The compact tables store public target IDs, lengths, slot counts, timings
 and metrics. Run `python3 -IBS summary.py --metric best_tm` to check coverage
 and print each paired mean. Python 3.11 or 3.12 suffices.
 
+## Install the evaluator
+
+Preparing native jobs and checking the compact tables use only Python's
+standard library. To score structures, run the following in this directory.
+The local [lock file](uv.lock) pins the Python packages separately from
+the release's training environment.
+
+~~~sh
+uv sync --frozen --python 3.11
+. .venv/bin/activate
+python -IBS test_panel.py
+python -IBS ../../../../tests/test_postprocess_worker.py
+~~~
+
+For CPU minimisation add `--extra relax` to `uv sync`. For the optional
+NVIDIA path on Linux, use `--extra cuda12` instead. That extra includes
+OpenMM. The 5090 test used a CUDA 12.9 toolkit and OpenMM 8.5.1. All
+three installs work without PyTorch. Install US-align and OpenStructure
+separately as described in [the installation guide](../../../../docs/install.md).
+Set `NUCLEO_USALIGN` and `NUCLEO_OST` to their respective executable paths.
+
 ## Run the paired native build
 
 Start with the two high-impact cases. Use absolute paths for `W` (a fresh
@@ -89,10 +110,36 @@ five outputs all enter the best-of-five score. Their labels start with
 uses the benchmark's US-align path and omits the lDDT column. Omit that
 option for the full scorer. Either scorer works at either sample count.
 
+## Read an existing release run
+
+The same ranking, screening and scoring scripts accept raw outputs of
+`predict_rna.py`. To reproduce the original release invocation, see
+[Sampling and scoring](#sampling-and-scoring). Reading its completed
+files requires no checkpoint or PyTorch. Set `RESULTS` to the release's
+dump directory and `W` to an absolute scratch path.
+
+~~~sh
+set -eu
+python3 -IBS panel.py prepare-release --results "$RESULTS" --mode matched \
+  --out "$W/release" 9LEC 9LEL
+python3 -IBS panel.py select "$W/release"
+python -IB score_panel.py "$W/release" --out "$W/release.csv"
+~~~
+
+Repeat `--results` for separate groups. Exactly one directory must contain
+each requested target. Use `--quick` for seed 101 alone. Each
+`<ID>/seed_<seed>/predictions` directory must contain five unrelaxed CIF
+files with their five summary JSONs. The index links to these directories
+and records a digest over both kinds of file. Keep the originals in place.
+The mode is a declaration by the caller. The output files alone cannot
+verify which alignments or templates supplied the input. In the timed
+comparison we also checked those inputs, slot counts and seeds against
+the records of the original jobs.
+
 ## Screen relaxed structures
 
 Use an already selected run and a fresh output directory. The optional
-CPU step needs Gemmi, NumPy, SciPy, OpenMM and the release's OpenStructure
+step needs Gemmi, NumPy, SciPy, OpenMM and the release's OpenStructure
 executable. It uses one CPU thread per OpenMM worker. For a small example
 set `run="$W/quick-matched"`. A complete run such as `"$W/matched"` also
 has up to 20 candidates in reserve per target.
@@ -143,6 +190,36 @@ needs OpenStructure.
 The output is an evaluation directory. The screen omits Phenix and the
 5′-phosphate checks required for a CASP submission. Keep the raw files,
 `result.json` records and relaxed structures together for local replay.
+
+### Optional OpenMM CUDA run
+
+The default screen uses CPU workers. To compare CUDA, repeat on the
+same selected structures with a fresh output directory. Both the native
+and release runs accept this option. Use one worker and point
+`CUDA_VISIBLE_DEVICES` at the card allocated to this job.
+
+~~~sh
+set -eu
+uv sync --frozen --python 3.11 --extra cuda12
+. .venv/bin/activate
+run="$W/matched"
+out="$W/relaxed-cuda"
+python -IB relax_panel.py "$run" --out "$out" --hydrogen-seed 101 --cuda
+python -IB score_panel.py "$run" --relaxed "$out" --out "$out.csv"
+~~~
+
+For the original runner's predictions use `run="$W/release"` and choose
+another fresh `out`. The worker requests CUDA explicitly for both
+hydrogen placement and energy minimisation, with mixed precision and
+deterministic force accumulation. A missing CUDA plugin or unavailable
+device stops the run. As on CPU, a NaN from minimisation is a failed
+attempt. The same confidence order, geometry checks and retry policy
+apply. Equal seeds do not imply identical hydrogen positions after
+minimisation or identical pass decisions across platforms.
+
+CUDA choices and scores carry `use_cuda` and `_relaxed_cuda_` respectively.
+The scorer rejects mixed CPU and GPU attempts. `release_full` and
+`release_quick` identify predictions read from release outputs.
 
 ### Reading the screened comparison
 

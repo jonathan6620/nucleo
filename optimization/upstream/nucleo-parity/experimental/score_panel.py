@@ -69,8 +69,12 @@ def evaluate(
         top = [scores[r["model"]] for r in chosen["top"]]
         count = len(spec["slots"]) if selection["mode"] == "matched" else 0
         tier = "quick" if selection.get("quick") else "faster"
+        if selection.get("runner") == "release":
+            tier = "release_quick" if selection.get("quick") else "release_full"
         if relaxed is not None:
             tier += "_relaxed"
+            if chosen.get("use_cuda"):
+                tier += "_cuda"
         row = {
             "target": n,
             "length": spec["length"],

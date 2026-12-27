@@ -44,8 +44,10 @@ def passes(record: Row) -> bool:
     return 0.01 <= drift <= 1.0 and not any(record[k] for k in DEFECTS)
 
 
-def tools(root: Path, hydrogen_seed: int | None = None) -> Attempt:
-    """Use the release's RNA extraction, CPU OpenMM worker, restoration and QC."""
+def tools(
+    root: Path, hydrogen_seed: int | None = None, *, cuda: bool = False
+) -> Attempt:
+    """Use the release's RNA extraction, OpenMM worker, restoration and QC."""
     root = root.resolve()
     sys.path[:0] = [str(root), str(root / "scripts/relax_qc")]
 
@@ -56,6 +58,8 @@ def tools(root: Path, hydrogen_seed: int | None = None) -> Attempt:
         return module
 
     pp = load("runner.postprocess", "runner/postprocess.py")
+    if cuda and "use_cuda" not in inspect.signature(pp._run_openmm).parameters:
+        raise ValueError("use this checkout's worker for --cuda or omit the option")
     if (
         hydrogen_seed is not None
         and "hydrogen_seed" not in inspect.signature(pp._run_openmm).parameters
@@ -68,7 +72,9 @@ def tools(root: Path, hydrogen_seed: int | None = None) -> Attempt:
     gemmi = importlib.import_module("gemmi")
     if not os.environ.get("NUCLEO_OST"):
         raise ValueError("set NUCLEO_OST to the OpenStructure executable")
-    seed_arg = {} if hydrogen_seed is None else {"hydrogen_seed": hydrogen_seed}
+    options: Row = {} if hydrogen_seed is None else {"hydrogen_seed": hydrogen_seed}
+    if cuda:
+        options["use_cuda"] = True
 
     def attempt(raw: Path, folder: Path, guarded: bool, length: int) -> Row:
         initial, refined = folder / "input.pdb", folder / "openmm.pdb"
@@ -80,12 +86,12 @@ def tools(root: Path, hydrogen_seed: int | None = None) -> Attempt:
             max_iter=100,
             k_rest=0.0,
             ribose_chirality_guard=guarded,
-            **seed_arg,
+            **options,
         )
         if not ok:
             # A missing package or broken worker must stop the evaluation.
             if err and ("coordinate is NaN" in err or "nan_init:" in err):
-                return {"status": "openmm_failed", "reason": err, **seed_arg}
+                return {"status": "openmm_failed", "reason": err, **options}
             raise RuntimeError(f"OpenMM failed for {raw} ({err})")
         original, relaxed = folder / "original.pdb", folder / "relaxed.pdb"
         final = folder / "final.pdb"
@@ -120,7 +126,7 @@ def tools(root: Path, hydrogen_seed: int | None = None) -> Attempt:
         stereo = qc.run_ost([final])[str(final.resolve())]
         return {
             "status": "ok",
-            **seed_arg,
+            **options,
             "drift": motion.drift(before, after),
             "inversions": len(bad),
             **{k: stereo[k] for k in DEFECTS[:-1]},
@@ -142,10 +148,13 @@ def screen(
     if attempt is not None:
         out.mkdir(parents=True)
     result: Row = {"mode": raw["mode"], "quick": raw.get("quick", False), "choices": {}}
+    if raw.get("runner") == "release":
+        result["runner"] = "release"
 
     def one_target(target: str) -> Row:
         top: list[Row] = []
         attempts: list[Row] = []
+        variants: set[bool] = set()
         for rank, row in enumerate(pools[target], 1):
             source = work / row["model"]
             for guarded in (False, True):
@@ -165,6 +174,10 @@ def screen(
                 record = json.loads(path.read_bytes())
                 if any(record[k] != v for k, v in info.items()):
                     raise ValueError(f"wrong raw model or method in {path}")
+                cuda = record.get("use_cuda", False)
+                if type(cuda) is not bool:
+                    raise ValueError(f"invalid OpenMM platform in {path}")
+                variants.add(cuda)
                 passed = passes(record)
                 attempts.append({**info, "receipt": digest(path), "passed": passed})
                 if record["status"] == "ok":
@@ -184,7 +197,12 @@ def screen(
                         break
             if len(top) == 5:
                 break
-        return {"top": top, "attempts": attempts}
+        if len(variants) != 1:
+            raise ValueError(f"mixed OpenMM platforms for {target}")
+        choice: Row = {"top": top, "attempts": attempts}
+        if variants.pop():
+            choice["use_cuda"] = True
+        return choice
 
     # Only independent RNAs can run in parallel. Keep the early stop within each RNA.
     if workers == 1:
@@ -194,6 +212,8 @@ def screen(
             result["choices"] = dict(
                 zip(pools, pool.map(one_target, pools), strict=True)
             )
+    if len({v.get("use_cuda", False) for v in result["choices"].values()}) != 1:
+        raise ValueError("mixed OpenMM platforms in the panel")
     dest = out / "selected.json"
     if attempt is not None:
         with dest.open("x") as f:
@@ -209,6 +229,11 @@ def main() -> None:
     p.add_argument("--nucleo", type=Path, default=HERE / "../../../..")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument(
+        "--cuda",
+        action="store_true",
+        help="use OpenMM CUDA for both hydrogen placement and minimisation",
+    )
+    p.add_argument(
         "--workers", type=int, default=1, help="process this many targets concurrently"
     )
     p.add_argument(
@@ -221,8 +246,12 @@ def main() -> None:
         p.error("workers must be positive")
     if args.out.exists():
         p.error("choose a fresh output directory")
+    if args.cuda:
+        if os.environ.get("CUDA_VISIBLE_DEVICES", "0").strip() in ("", "-1"):
+            p.error("--cuda needs a visible device")
+    else:
+        os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
     os.environ.update(
-        CUDA_VISIBLE_DEVICES="-1",
         OPENMM_CPU_THREADS="1",
         OPENMM_DEFAULT_PLATFORM="CPU",
         OPENBLAS_NUM_THREADS="1",
@@ -232,7 +261,7 @@ def main() -> None:
     result = screen(
         args.run.resolve(),
         args.out.resolve(),
-        tools(args.nucleo.resolve(), args.hydrogen_seed),
+        tools(args.nucleo.resolve(), args.hydrogen_seed, cuda=args.cuda),
         workers=args.workers,
     )
     for target, chosen in result["choices"].items():

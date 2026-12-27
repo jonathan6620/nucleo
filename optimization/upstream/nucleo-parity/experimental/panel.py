@@ -133,9 +133,7 @@ def input_job(features: Path, name: str, use_templates: bool) -> Row:
     return job
 
 
-def prepare(
-    features: Path, output: Path, names: list[str], mode: str, *, quick: bool = False
-) -> None:
+def check_request(names: list[str], mode: str) -> None:
     if (
         mode not in ("matched", "msa")
         or not names
@@ -143,6 +141,12 @@ def prepare(
         or not set(names) <= PANEL.keys()
     ):
         raise ValueError("expected unique panel IDs")
+
+
+def prepare(
+    features: Path, output: Path, names: list[str], mode: str, *, quick: bool = False
+) -> None:
+    check_request(names, mode)
     jobs = [input_job(features, n, mode == "matched") for n in names]
     output.mkdir(parents=True)
     lines = []
@@ -233,6 +237,69 @@ def candidates(work: Path, name: str, seed: int, expected: str, mode: str) -> li
     return rows
 
 
+def release_draws(folder: Path, name: str, seed: int) -> tuple[list[Row], str]:
+    """Read five unrelaxed predict_rna.py files without importing the release."""
+    prefix = f"{name}_seed_{seed}_"
+    expected = {f"{prefix}sample_{i}.cif" for i in range(5)}
+    if {p.name for p in folder.glob("*.cif")} != expected:
+        raise ValueError(f"expected five release structures in {folder}")
+    rows = []
+    checksum = hashlib.sha256()
+    for i in range(5):
+        model = folder / f"{prefix}sample_{i}.cif"
+        raw = model.read_bytes()
+        body = (folder / f"{prefix}summary_confidence_sample_{i}.json").read_bytes()
+        summary = json.loads(body)
+        confidence, rank = float(summary["plddt"]), float(summary["ranking_score"])
+        if not raw or not 0 < confidence <= 100 or not math.isfinite(rank):
+            raise ValueError(f"invalid release output for {model.name}")
+        digest = hashlib.sha256(raw)
+        checksum.update(digest.digest())
+        checksum.update(hashlib.sha256(body).digest())
+        rows.append(
+            {
+                "seed": seed,
+                "index": i,
+                "plddt": confidence,
+                "ranking": rank,
+                "pick": i == 0,
+                "model": f"{name}_{seed}/{model.name}",
+                "sha256": digest.hexdigest(),
+            }
+        )
+    return rows, checksum.hexdigest()
+
+
+def prepare_release(
+    roots: list[Path], output: Path, names: list[str], mode: str, *, quick: bool = False
+) -> None:
+    """Index existing release outputs. The caller declares which inputs were used."""
+    check_request(names, mode)
+    folders = {}
+    checks = {}
+    for name in names:
+        sources = [p / name for p in roots if (p / name).is_dir()]
+        if len(sources) != 1:
+            raise ValueError(f"expected one release output directory for {name}")
+        for seed in SEEDS[:1] if quick else SEEDS:
+            key = f"{name}_{seed}"
+            folders[key] = (sources[0] / f"seed_{seed}/predictions").resolve(
+                strict=True
+            )
+            _, checks[key] = release_draws(folders[key], name, seed)
+    run = {
+        "targets": names,
+        "mode": mode,
+        "inputs": checks,
+        "runner": "release",
+        "quick": quick,
+    }
+    output.mkdir(parents=True)
+    for key, folder in folders.items():
+        (output / key).symlink_to(folder, target_is_directory=True)
+    (output / "panel-run.json").write_text(json.dumps(run, indent=2) + "\n")
+
+
 def ranked(work: Path) -> tuple[Row, dict[str, list[Row]]]:
     """Verify the raw predictions and keep the remaining ranks for optional relaxation."""
     run = json.loads((work / "panel-run.json").read_bytes())
@@ -243,22 +310,30 @@ def ranked(work: Path) -> tuple[Row, dict[str, list[Row]]]:
     expected = {f"{n}_{seed}" for n in run["targets"] for seed in seeds}
     if not isinstance(quick, bool) or set(run["inputs"]) != expected:
         raise ValueError("input set disagrees with the requested number of seeds")
+    runner = run.get("runner", "native")
+    if runner not in ("native", "release"):
+        raise ValueError("invalid runner")
     selected = {}
     pools = {}
     for name in run["targets"]:
         if name not in PANEL or name in selected:
             raise ValueError("unknown or repeated target")
-        pool = [
-            r
-            for seed in seeds
-            for r in candidates(
-                work, name, seed, run["inputs"][f"{name}_{seed}"], run["mode"]
-            )
-        ]
+        pool = []
+        for seed in seeds:
+            key = f"{name}_{seed}"
+            if runner == "release":
+                rows, digest = release_draws(work / key, name, seed)
+                if digest != run["inputs"][key]:
+                    raise ValueError(f"release files changed in {key}")
+            else:
+                rows = candidates(work, name, seed, run["inputs"][key], run["mode"])
+            pool.extend(rows)
         pool.sort(key=lambda r: (-r["plddt"], r["seed"], r["index"]))
         pools[name] = pool
         selected[name] = {"top": pool[:5], "defaults": [r for r in pool if r["pick"]]}
     result: Row = {"mode": run["mode"], "choices": selected}
+    if runner == "release":
+        result["runner"] = runner
     if quick:
         result["quick"] = True
     return result, pools
@@ -271,14 +346,22 @@ def select(work: Path) -> Row:
 def main() -> None:
     cli = argparse.ArgumentParser(description=__doc__)
     sub = cli.add_subparsers(dest="action", required=True)
-    for action in ("sources", "fetch", "prepare"):
+    for action in ("sources", "fetch", "prepare", "prepare-release"):
         p = sub.add_parser(action)
         p.add_argument(
             "targets", nargs="*", metavar="TARGET", help="public IDs, default all 15"
         )
         if action in ("prepare", "fetch"):
             p.add_argument("--features", type=Path, required=True)
-        if action == "prepare":
+        if action == "prepare-release":
+            p.add_argument(
+                "--results",
+                action="append",
+                type=Path,
+                required=True,
+                help="release dump directory, repeat for separate groups",
+            )
+        if action in ("prepare", "prepare-release"):
             p.add_argument("--out", type=Path, required=True)
             p.add_argument("--mode", choices=("msa", "matched"), required=True)
             p.add_argument(
@@ -296,7 +379,9 @@ def main() -> None:
     names = args.targets or sorted(PANEL)
     if set(names) - PANEL.keys():
         cli.error(f"choose from {', '.join(sorted(PANEL))}")
-    if args.action in ("fetch", "sources"):
+    if args.action == "prepare-release":
+        prepare_release(args.results, args.out, names, args.mode, quick=args.quick)
+    elif args.action in ("fetch", "sources"):
         for n in names:
             for key in ("msa", "template") if PANEL[n]["slots"] else ("msa",):
                 x = PANEL[n][key]
