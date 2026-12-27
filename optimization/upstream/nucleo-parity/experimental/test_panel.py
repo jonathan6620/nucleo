@@ -15,6 +15,7 @@ from unittest.mock import patch
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import panel
+import relax_panel
 import score_panel
 import summary
 
@@ -57,10 +58,14 @@ class PanelTests(unittest.TestCase):
         mock.start()
         self.addCleanup(mock.stop)
 
-    def fake_run(self, *, quick: bool = False) -> None:
-        panel.prepare(self.root, self.work, ["example"], "matched", quick=quick)
-        for seed in panel.SEEDS[:1] if quick else panel.SEEDS:
-            folder = self.work / f"example_{seed}"
+    def fake_run(
+        self, *, quick: bool = False, targets: tuple[str, ...] = ("example",)
+    ) -> None:
+        panel.prepare(self.root, self.work, list(targets), "matched", quick=quick)
+        for folder in self.work.iterdir():
+            if not folder.is_dir():
+                continue
+            seed = int(folder.name.split("_")[-1])
             ranks = ["seed,sample,ranking_score"]
             for i in range(5):
                 ranks.append(f"{seed},{i},{i / 10}")
@@ -123,6 +128,119 @@ class PanelTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "number of seeds"):
             panel.select(self.work)
 
+    def test_parallel_targets_replay_in_order(self) -> None:
+        panel.PANEL["other"] = panel.PANEL["example"].copy()
+        self.fake_run(quick=True, targets=("other", "example"))
+        (self.work / "selected.json").write_text(json.dumps(panel.select(self.work)))
+        out = self.root / "relaxed"
+        with self.assertRaisesRegex(ValueError, "workers"):
+            relax_panel.screen(self.work, out, workers=0)
+        result = relax_panel.screen(
+            self.work, out, lambda *args: {"status": "openmm_failed"}, workers=2
+        )
+        self.assertEqual(list(result["choices"]), ["other", "example"])
+        self.assertEqual(relax_panel.screen(self.work, out), result)
+
+    def test_geometry_requires_motion_and_every_check(self) -> None:
+        record = dict.fromkeys(relax_panel.DEFECTS, 0)
+        for drift in (0.01, 1.0):
+            self.assertTrue(relax_panel.passes(dict(record, status="ok", drift=drift)))
+        for drift in (0, 0.009, 1.001):
+            self.assertFalse(relax_panel.passes(dict(record, status="ok", drift=drift)))
+        for key in record:
+            self.assertFalse(
+                relax_panel.passes({**record, "status": "ok", "drift": 0.2, key: 1})
+            )
+        for change in ({"clashes": -1}, {"inversions": None}, {"drift": float("nan")}):
+            with self.assertRaises(ValueError):
+                relax_panel.passes({**record, "status": "ok", "drift": 0.2, **change})
+
+    def test_seed_requires_a_compatible_worker(self) -> None:
+        with (
+            patch.object(sys, "path", sys.path.copy()),
+            patch("relax_panel.importlib.import_module") as load,
+        ):
+            load.return_value.__file__ = str(self.root / "runner/postprocess.py")
+            load.return_value._run_openmm = lambda: None
+            with self.assertRaisesRegex(ValueError, "hydrogen-seed"):
+                relax_panel.tools(self.root, 101)
+
+    def test_retry_before_next_rank_and_verify_receipts(self) -> None:
+        self.fake_run()
+        (self.work / "selected.json").write_text(json.dumps(panel.select(self.work)))
+        out = self.root / "relaxed"
+        calls = []
+
+        def trial(
+            raw: Path, folder: Path, guarded: bool, length: int
+        ) -> relax_panel.Row:
+            self.assertEqual(length, 3)
+            calls.append(folder.name)
+            if folder.name == "02-standard":
+                return {"status": "openmm_failed"}
+            data = raw.read_bytes()
+            (folder / "final.pdb").write_bytes(data)
+            return {
+                "status": "ok",
+                "drift": 0.1,
+                "bonds": 0,
+                "angles": 0,
+                "clashes": int(folder.name.startswith("03-")),
+                "inversions": int(folder.name == "01-standard"),
+                "sha256": hashlib.sha256(data).hexdigest(),
+            }
+
+        screen = relax_panel.screen(self.work, out, trial)
+        kept = screen["choices"]["example"]["top"]
+        self.assertEqual([r["rank"] for r in kept], [1, 2, 4, 5, 6])
+        self.assertEqual(
+            calls,
+            [
+                "01-standard",
+                "01-guarded",
+                "02-standard",
+                "02-guarded",
+                "03-standard",
+                "03-guarded",
+                "04-standard",
+                "05-standard",
+                "06-standard",
+            ],
+        )
+        self.assertEqual(relax_panel.screen(self.work, out), screen)
+        with self.assertRaises(FileExistsError):
+            relax_panel.screen(self.work, out, trial)
+        (out / kept[-1]["model"]).write_text("changed")
+        with self.assertRaisesRegex(ValueError, "relaxed model changed"):
+            relax_panel.screen(self.work, out)
+
+    def test_exhausted_pool_preserves_missing_results(self) -> None:
+        self.fake_run(quick=True)
+        (self.work / "selected.json").write_text(json.dumps(panel.select(self.work)))
+        out = self.root / "relaxed"
+        result = relax_panel.screen(
+            self.work, out, lambda *args: {"status": "openmm_failed"}
+        )
+        self.assertEqual(len(result["choices"]["example"]["attempts"]), 10)
+        self.assertEqual(result["choices"]["example"]["top"], [])
+        panel.PANEL["example"]["reference"] = panel.PANEL["example"]["msa"]
+        with (
+            patch.object(sys, "path", sys.path.copy()),
+            patch("score_panel.importlib.import_module") as load,
+        ):
+            scorer = load.return_value
+            scorer.__file__ = str(self.root / "benchmark/scoring/score.py")
+            row = score_panel.evaluate(self.work, self.root, relaxed=out)[0]
+            self.assertEqual(row["kept"], 0)
+            self.assertEqual(row["condition"], "quick_relaxed_template")
+            self.assertNotIn("best_tm", row)
+            self.assertNotIn("default_tm", row)
+            scorer.score_pair.assert_not_called()
+        proof = out / "example/02-guarded/result.json"
+        proof.write_text(proof.read_text() + "\n")
+        with self.assertRaisesRegex(ValueError, "geometry records changed"):
+            relax_panel.screen(self.work, out)
+
     def test_refuses_wrong_arm_or_seed(self) -> None:
         self.fake_run()
         path = self.work / "panel-run.json"
@@ -147,6 +265,15 @@ class PanelTests(unittest.TestCase):
         for n in summary.TARGETS:
             self.assertEqual(len(panel.PANEL[n]["slots"]), summary.SLOTS.get(n, 0))
             self.assertEqual(current[n, "faster_msa"], original[n, "native_msa"])
+
+    def test_geometry_table_matches_its_ranks_and_attempts(self) -> None:
+        source = HERE / "screen.csv"
+        self.assertEqual(summary.screened(source)["native"]["kept"], 75)
+        dest = self.root / "screen.csv"
+        for changed in ("1 2 3 4 5", "1 1 3 4 6", "0 2 3 4 6"):
+            dest.write_text(source.read_text().replace("1 2 3 4 6", changed, 1))
+            with self.assertRaisesRegex(ValueError, "rank counts"):
+                summary.screened(dest)
 
     def test_timings_require_one_valid_pair_per_group(self) -> None:
         path = HERE / "timings.csv"

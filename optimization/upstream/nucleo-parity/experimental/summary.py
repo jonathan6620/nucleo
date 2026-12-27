@@ -90,6 +90,82 @@ def elapsed(path: Path) -> tuple[float, float]:
     return native, release
 
 
+def screened(path: Path) -> dict[str, dict[str, float]]:
+    """Validate the complete five-per-target comparison including retries."""
+    counters = (
+        "standard_failed",
+        "standard_inverted",
+        "standard_pass",
+        "guarded_failed",
+        "guarded_inverted",
+        "guarded_pass",
+        "retry_pass",
+        "kept",
+        "last_rank",
+        "relaxations",
+        "guarded_kept",
+    )
+    extra = ("extra_100", "extra_500")
+    metrics = ("first_tm", "best_tm", "best_lddt")
+    arms = ("native", "release")
+    data: Scores = {}
+    with path.open(newline="") as f:
+        reader = csv.DictReader(f)
+        if reader.fieldnames != [
+            "target",
+            "runner",
+            *counters,
+            "ranks",
+            *metrics,
+            *extra,
+        ]:
+            raise ValueError("unexpected geometry columns")
+        for row in reader:
+            key = row["target"], row["runner"]
+            if key in data or None in row or None in row.values():
+                raise ValueError(f"malformed or duplicate geometry row {key}")
+            c = {k: int(row[k]) for k in counters + extra}
+            for method in ("standard", "guarded"):
+                if sum(c[f"{method}_{k}"] for k in ("failed", "inverted", "pass")) > 5:
+                    raise ValueError(f"overlapping geometry counts {key}")
+            ranks = list(map(int, row["ranks"].split()))
+            a, b, n = c["standard_pass"], c["guarded_pass"], c["retry_pass"]
+            if (
+                min(c.values()) < 0
+                or not max(a, b) <= n <= min(5, a + b)
+                or c["kept"] != len(ranks)
+                or len(ranks) != 5
+                or ranks != sorted(set(ranks))
+                or not 1 <= ranks[0] <= ranks[-1] <= 25
+                or ranks[-1] != c["last_rank"]
+                or sum(r <= 5 for r in ranks) != n
+                or not n - a <= c["guarded_kept"] <= 5 - a
+                or c["relaxations"] != 2 * ranks[-1] - 5 + c["guarded_kept"]
+                or c["extra_100"] + c["extra_500"] > 5 - n
+            ):
+                raise ValueError(f"inconsistent screen or rank counts {key}")
+            scores = {k: float(row[k]) for k in metrics}
+            if (
+                not all(0 <= v <= 1 for v in scores.values())
+                or scores["first_tm"] > scores["best_tm"]
+            ):
+                raise ValueError(f"invalid screened scores {key}")
+            data[key] = {**c, **scores}
+    if set(data) != {(n, arm) for arm in arms for n in TARGETS}:
+        raise ValueError("missing or unexpected screened targets")
+    result = {}
+    for arm in arms:
+        rows = [data[n, arm] for n in TARGETS]
+        result[arm] = {
+            **{
+                k: sum(r[k] for r in rows) for k in counters + extra if k != "last_rank"
+            },
+            "max_rank": max(r["last_rank"] for r in rows),
+            **{k: fmean(r[k] for r in rows) for k in metrics},
+        }
+    return result
+
+
 def compare(
     rows: Scores, left: str, right: str, names: list[str], metric: str
 ) -> tuple[float, float, float]:
@@ -131,6 +207,15 @@ def main() -> None:
     print(
         f"Matched wall time   native {native:.1f} s   release {release:.1f} s   {release / native:.2f}x"
     )
+    print(
+        "After relaxation   standard  guarded  retry  kept  attempts  first TM  best TM  best lDDT"
+    )
+    for arm, r in screened(HERE / "screen.csv").items():
+        print(
+            f"{arm:>16} {r['standard_pass']:>10.0f} {r['guarded_pass']:>8.0f} "
+            f"{r['retry_pass']:>6.0f} {r['kept']:>5.0f} {r['relaxations']:>9.0f} "
+            f"{r['first_tm']:>9.4f} {r['best_tm']:>8.4f} {r['best_lddt']:>10.4f}"
+        )
 
 
 if __name__ == "__main__":

@@ -72,6 +72,57 @@ caches. Across all 1,125 draws, the reviewed fixes preserved coordinates,
 confidence summaries and rankings from the initial pair. The scores above
 precede relaxation.
 
+## What survives energy minimisation?
+
+Both runners yielded five passing models for every RNA when allowed to
+draw from the rest of the original 25 predictions. The native runner
+needed **138 minimisations** across the panel. The release needed **110**.
+These extra attempts cost CPU time. The inference ratio above does
+not measure the time to five screened structures.
+
+| Runner | Standard pass | Guarded pass | Either pass | First TM | Best TM | Best lDDT |
+|---|---:|---:|---:|---:|---:|---:|
+| Native | 41/75 | 57/75 | 63/75 | 0.6136 | 0.6436 | 0.7313 |
+| Release | 52/75 | 65/75 | 68/75 | 0.6090 | 0.6326 | 0.7333 |
+
+The three pass counts use the original five choices for every RNA.
+Scores use the five survivors after replacing failures. On 9LEL the
+native runner needed ranks 1, 2, 5, 10 and 11. Best TM was close to the
+release (0.675 and 0.677), but the first passing choice scored 0.634
+and 0.677 respectively. The release went as far as rank eight.
+On 9LEC the first choices scored 0.755 and 0.691 in the same order.
+[Per-target counts, chosen ranks and scores](screen.csv)
+
+Standard minimisation introduced at least one inverted ribose centre
+in 27 native and 13 release structures. None of the original 150
+models had this defect. The four-centre guard avoided inversions in all
+completed runs. Four native guarded runs and four release standard runs
+failed. The screen measures movement, ribose chirality and OpenStructure
+geometry. Phenix checks, 5′-phosphate restoration and CASP submission
+validation remain separate.
+
+[Screen the candidates](COMMANDS.md#screen-relaxed-structures) before
+interpreting a raw best-of-five result. Starting with the highest-confidence
+model, the screen tries standard OpenMM and retries a failing candidate
+with the release's four-centre ribose guard. If both fail, it advances to
+the next confidence rank. A run with a single seed can run out of models.
+Each run records how many passed. Structure scores never enter the choice.
+
+On 9CFN, an unseeded rerun changed which five candidates passed even
+with byte-identical raw structures. OpenMM places hydrogens randomly.
+The optional hydrogen seed reproduced all nine cleanup decisions and
+the same five structures on that CPU in a repeat with seed 101. With seed
+102, seven attempts sufficed for the same five ranks. The option leaves
+ordinary predictions unchanged. Results can still differ across hardware
+and software versions.
+
+We also revisited the 19 original choices that failed both variants.
+An extra guarded run with hydrogen seed 101 and the same 100 iterations
+recovered ten (eight native, two release). Of the remaining nine,
+increasing the cap to 500 with the same seed recovered three (one
+native, two release). This diagnostic did not alter the selections
+or scores above.
+
 ## Earlier comparison with the experimental precision path
 
 For 15 public single-chain RNAs, the standard ColabFold CUDA runner and

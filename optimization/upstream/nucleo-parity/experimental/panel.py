@@ -233,7 +233,8 @@ def candidates(work: Path, name: str, seed: int, expected: str, mode: str) -> li
     return rows
 
 
-def select(work: Path) -> Row:
+def ranked(work: Path) -> tuple[Row, dict[str, list[Row]]]:
+    """Verify the raw predictions and keep the remaining ranks for optional relaxation."""
     run = json.loads((work / "panel-run.json").read_bytes())
     if run["mode"] not in ("msa", "matched") or not run["targets"]:
         raise ValueError("invalid run mode or missing targets")
@@ -243,6 +244,7 @@ def select(work: Path) -> Row:
     if not isinstance(quick, bool) or set(run["inputs"]) != expected:
         raise ValueError("input set disagrees with the requested number of seeds")
     selected = {}
+    pools = {}
     for name in run["targets"]:
         if name not in PANEL or name in selected:
             raise ValueError("unknown or repeated target")
@@ -254,11 +256,16 @@ def select(work: Path) -> Row:
             )
         ]
         pool.sort(key=lambda r: (-r["plddt"], r["seed"], r["index"]))
+        pools[name] = pool
         selected[name] = {"top": pool[:5], "defaults": [r for r in pool if r["pick"]]}
     result: Row = {"mode": run["mode"], "choices": selected}
     if quick:
         result["quick"] = True
-    return result
+    return result, pools
+
+
+def select(work: Path) -> Row:
+    return ranked(work)[0]
 
 
 def main() -> None:

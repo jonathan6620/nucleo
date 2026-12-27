@@ -89,6 +89,101 @@ five outputs all enter the best-of-five score. Their labels start with
 uses the benchmark's US-align path and omits the lDDT column. Omit that
 option for the full scorer. Either scorer works at either sample count.
 
+## Screen relaxed structures
+
+Use an already selected run and a fresh output directory. The optional
+CPU step needs Gemmi, NumPy, SciPy, OpenMM and the release's OpenStructure
+executable. It uses one CPU thread per OpenMM worker. For a small example
+set `run="$W/quick-matched"`. A complete run such as `"$W/matched"` also
+has up to 20 candidates in reserve per target.
+
+~~~sh
+set -eu
+run="$W/matched"
+out="$W/relaxed"
+python3 -IBS ../../../../tests/test_postprocess_worker.py
+python -IB relax_panel.py "$run" --out "$out" --hydrogen-seed 101 --workers 2
+python -IB score_panel.py "$run" --relaxed "$out" --out "$W/relaxed.csv"
+~~~
+
+`--workers` sets the number of targets to process concurrently. Omit
+it for one at a time. Within a target the evaluator always keeps the same
+order, one candidate at a time.
+
+`--hydrogen-seed` is independent of the prediction seeds. It starts
+the two OpenMM variants from the same random hydrogen placement. The
+worker on this branch provides the switch. Omit it for the unseeded
+release behavior. The original comparison below used the unseeded
+worker. To use the unmodified release in a separate checkout, pass
+`--nucleo "$N"` to both scripts and omit `--hydrogen-seed`. For scoring,
+`--tm-only` still needs US-align. The preceding geometry screen always
+needs OpenStructure.
+
+1. Recompute the confidence order and verify `selected.json`. Start at
+   rank one even if a lower rank scored better against the reference.
+2. Run the release's RNA extraction and OpenMM worker, with `--iter 100`
+   and `--k 0.0`. Restore the original B-factors with
+   `scripts/restore_pdb_atoms_and_bfactors.py --drop-5p`. This leaves the
+   stripped 5′ phosphate out of the measured structure.
+3. Require zero clashes, bad bonds and bad angles from `bundle_qc.run_ost`
+   and zero inverted ribose centres from `bundle_qc.chirality`. Check
+   every C1′. Require 0.01–1.00 Å RMS displacement from the raw prediction
+   in the same frame, using `arbitrate_relax.drift`. This checks whether
+   minimisation moved the model. The reference TM-score uses US-align
+   superposition.
+4. For a failed geometry screen or an OpenMM NaN, retry from the raw
+   model with `--ribose-chirality-guard`. If both fail, continue down
+   the confidence order. Stop at five survivors or exhaustion. Missing
+   dependencies, corrupt files and other worker errors stop the run.
+5. Only the separate scorer opens references. It checks the raw inputs,
+   attempt records and relaxed file hashes before scoring. Its `kept`
+   column counts survivors. A target without survivors retains an empty
+   score. Compare best-of-five only where both runners returned five.
+
+The output is an evaluation directory. The screen omits Phenix and the
+5′-phosphate checks required for a CASP submission. Keep the raw files,
+`result.json` records and relaxed structures together for local replay.
+
+### Reading the screened comparison
+
+[screen.csv](screen.csv) uses the original native and release runs with
+matched features and five prediction seeds. It compares the same raw
+confidence selections as `faster.csv` and `baseline.csv`. We ran **both**
+variants on all 75 initial choices for each runner to measure their
+overlap. For the reported selections, keep the standard output when
+it passes. Count the guarded attempt only if standard fails. Process
+later ranks only for the remaining empty places. The compact table
+reports attempts this policy requires, excluding extra diagnostics.
+
+| Fields | Meaning |
+|---|---|
+| `standard_*`, `guarded_*` | Initial five with a failed minimisation, at least one inversion after minimisation, or all checks passed |
+| `retry_pass` | Number of the initial five passing at least one variant |
+| `kept`, `last_rank`, `ranks` | Number returned, last rank tried, raw confidence ranks of the returned models |
+| `relaxations`, `guarded_kept` | Attempts with retries and replacements, number of guarded structures kept |
+| `first_tm`, `best_tm`, `best_lddt` | First and independent maxima over the five returned, using the benchmark below |
+| `extra_100`, `extra_500` | Separate diagnostic on original choices failing both variants. Newly passing at each cap with hydrogen seed 101 |
+
+For that diagnostic, take the raw RNA PDB in each failed rank's
+`input.pdb`. Set `INPUT` and `OUT` to absolute paths to the input and a
+fresh output directory. Use this branch's worker. Run the following for
+`ITER=100` and, only after a completed but failing geometry screen,
+`ITER=500`, always from the same input.
+
+~~~sh
+export CUDA_VISIBLE_DEVICES=-1 OPENMM_CPU_THREADS=1 OPENMM_DEFAULT_PLATFORM=CPU
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+python -IB ../../../../runner/_postprocess_openmm_worker.py \
+  --input "$INPUT" --output "$OUT/guard-$ITER.pdb" --k 0.0 --iter "$ITER" \
+  --ribose-chirality-guard --hydrogen-seed 101
+~~~
+
+Restore B-factors and apply the same movement and geometry checks as
+in `relax_panel.py`. A longer cap does not guarantee more movement.
+All 19 extra runs at 100 completed. Nine needed a 500-iteration check.
+Use `python3 -IBS summary.py` to verify the compact table and print
+both the raw and screened comparisons.
+
 ## Measure inference time
 
 For [timings.csv](timings.csv) we used the initial pair, the matching

@@ -344,6 +344,7 @@ def _run_openmm(
     restrain_atoms_flat_radius_A: float = 0.0,
     chirality_guard: bool = False,
     ribose_chirality_guard: bool = False,
+    hydrogen_seed: int | None = None,
 ) -> tuple[bool, str | None]:
     """Run OpenMM cleanup via subprocess.
 
@@ -388,6 +389,8 @@ def _run_openmm(
         cmd += ["--chirality-guard"]
     if ribose_chirality_guard:
         cmd += ["--ribose-chirality-guard"]
+    if hydrogen_seed is not None:
+        cmd += ["--hydrogen-seed", str(hydrogen_seed)]
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:

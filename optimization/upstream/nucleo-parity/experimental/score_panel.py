@@ -15,13 +15,20 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import panel
+import relax_panel
 import summary
 
 
-def evaluate(run: Path, root: Path, *, tm_only: bool = False) -> list[dict[str, Any]]:
-    selection = json.loads((run / "selected.json").read_bytes())
-    if selection != panel.select(run):
-        raise ValueError("the selected predictions or their input files changed")
+def evaluate(
+    run: Path, root: Path, *, tm_only: bool = False, relaxed: Path | None = None
+) -> list[dict[str, Any]]:
+    if relaxed is None:
+        selection = json.loads((run / "selected.json").read_bytes())
+        if selection != panel.select(run):
+            raise ValueError("the selected predictions or their input files changed")
+    else:
+        selection = relax_panel.screen(run, relaxed)
+        run = relaxed
     # No reference is opened until the confidence-only selection is verified.
     sys.path.insert(0, str(root / "benchmark"))
     scorer = importlib.import_module("scoring.score")
@@ -37,7 +44,7 @@ def evaluate(run: Path, root: Path, *, tm_only: bool = False) -> list[dict[str, 
         entry = spec["reference"]
         panel.checked(root, entry)
         scores: dict[str, tuple[float, ...]] = {}
-        for row in chosen["top"] + chosen["defaults"]:
+        for row in chosen["top"] + chosen.get("defaults", []):
             name = row["model"]
             if name in scores:
                 continue
@@ -60,19 +67,24 @@ def evaluate(run: Path, root: Path, *, tm_only: bool = False) -> list[dict[str, 
                 raise ValueError(f"invalid benchmark score for {name}")
             scores[name] = pair
         top = [scores[r["model"]] for r in chosen["top"]]
-        defaults = [scores[r["model"]][0] for r in chosen["defaults"]]
         count = len(spec["slots"]) if selection["mode"] == "matched" else 0
         tier = "quick" if selection.get("quick") else "faster"
+        if relaxed is not None:
+            tier += "_relaxed"
         row = {
             "target": n,
             "length": spec["length"],
             "condition": f"{tier}_template" if count else f"{tier}_msa",
             "templates": count,
-            "default_tm": fmean(defaults),
-            "first_tm": top[0][0],
-            "best_tm": max(v[0] for v in top),
         }
-        if not tm_only:
+        if relaxed is None:
+            row["default_tm"] = fmean(scores[r["model"]][0] for r in chosen["defaults"])
+        else:
+            row["kept"] = len(top)
+        if top:
+            row["first_tm"] = top[0][0]
+            row["best_tm"] = max(v[0] for v in top)
+        if top and not tm_only:
             row["best_lddt"] = max(v[1] for v in top)
         for key in summary.METRICS:
             if key in row:
@@ -92,6 +104,9 @@ def main() -> None:
     )
     p.add_argument("--out", type=Path, required=True)
     p.add_argument(
+        "--relaxed", type=Path, help="score the checked selections from relax_panel.py"
+    )
+    p.add_argument(
         "--tm-only",
         action="store_true",
         help="run Nucleo's US-align scoring only and omit the lDDT column",
@@ -99,8 +114,15 @@ def main() -> None:
     args = p.parse_args()
     if args.out.exists():
         p.error("choose a fresh score file")
-    rows = evaluate(args.run.resolve(), args.nucleo.resolve(), tm_only=args.tm_only)
+    rows = evaluate(
+        args.run.resolve(),
+        args.nucleo.resolve(),
+        tm_only=args.tm_only,
+        relaxed=args.relaxed.resolve() if args.relaxed else None,
+    )
     columns = [k for k in summary.COLUMNS if not args.tm_only or k != "best_lddt"]
+    if args.relaxed:
+        columns[columns.index("default_tm")] = "kept"
     with args.out.open("x", newline="") as out:
         writer = csv.DictWriter(out, fieldnames=columns, lineterminator="\n")
         writer.writeheader()

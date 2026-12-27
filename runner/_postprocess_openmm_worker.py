@@ -503,6 +503,10 @@ def main() -> int:
     ap.add_argument("--k", type=float, default=0.0)
     ap.add_argument("--iter", type=int, default=100)
     ap.add_argument(
+        "--hydrogen-seed", type=int, default=None,
+        help="seed OpenMM Modeller's initial hydrogen placement for a repeatable CPU comparison",
+    )
+    ap.add_argument(
         "--restrain-atoms",
         action="append",
         default=[],
@@ -547,6 +551,11 @@ def main() -> int:
         "three). OFF by default; exclusive with --chirality-guard.",
     )
     args = ap.parse_args()
+    if args.hydrogen_seed is not None:
+        # Only this worker process runs the seeded variant. Leave ordinary predictions unchanged.
+        import random
+
+        random.seed(args.hydrogen_seed)
     pairs = [_parse_pair(s) for s in args.restrain_pair]
     try:
         relax(

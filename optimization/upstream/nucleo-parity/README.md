@@ -6,6 +6,9 @@ It separates multiple sequence alignments from structural templates and
 reports the standard native path alongside the original Nucleo release.
 The [two-case replay](experimental/COMMANDS.md#run-the-paired-native-build)
 uses the paired CUDA and C++ branches to test RNA templates on 9LEC and 9LEL.
+The [laptop check](experimental/COMMANDS.md#one-seed-check-on-a-laptop)
+uses one seed. The optional [geometry screen](experimental/COMMANDS.md#screen-relaxed-structures)
+tests whether the original candidate pool can supply five relaxed models per RNA.
 
 For a fast check, run the [two-target CASP17 evaluation](casp17/README.md).
 It takes about 20 seconds on the Dell with the prepared weights and cached
