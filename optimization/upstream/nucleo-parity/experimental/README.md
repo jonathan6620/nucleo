@@ -49,6 +49,80 @@ the first RNA. These times include 75 model loads per runner and
 exclude conversion, relaxation and reference scoring. The single-model
 screen below uses a different checkpoint and selection rule.
 
+## How fast is the full fleet in a batch?
+
+On the RTX 5090, native inference and cleanup took **8 min 58 s** for
+the same 15 RNAs. Original Nucleo took **68 min 41 s** with its usual
+cache policy. That gives a **7.7× speedup** for the two stages together
+and **15.0×** for inference. Cleanup accounted for 53% of native time.
+
+| Runner | Inference (s) | Cleanup (s) | Sum (s) | Passes | First choices passing | RNAs with five passing |
+|---|---:|---:|---:|---:|---:|---:|
+| Native | 254.4 | 283.2 | 537.6 | 53/75 | 9/15 | 3/15 |
+| Original, usual cache | 3,817.5 | 303.3 | 4,120.8 | 53/75 | 13/15 | 4/15 |
+| Original, published protocol | 4,908.7 | 265.7 | 5,174.4 | 46/75 | 12/15 | 1/15 |
+
+The [timings](fleet_stage_times.csv) sum five model processes and one
+[GPU cleanup process](FLEET_COMMANDS.md#timing-gpu-cleanup-of-the-five-fixed-choices).
+Each checkpoint loaded once for the entire panel. Inputs and caches
+were warm. We measured each setting once, excluding conversion, setup
+between stages, CPU relaxation and reference scoring. Keeping cached
+allocations between blocks reduced PyTorch inference time by 22%.
+
+The [geometry screen](fleet_screen.csv) checked the five chosen
+structures per RNA with one guarded retry per failure. No candidate
+replaced a failed choice. All five native choices passed on 9E75,
+9E9Q and 9NAM. Passing did not guarantee the right fold on 9NAM.
+This check omits Phenix and ligand-site review.
+
+### Did the accuracy losses repeat?
+
+We scored the fixed choices separately with the original CPU protocol.
+The same 12 RNAs had lower first-choice TM-scores with native across
+all three comparisons. All 1,125 native raw predictions and 75 selections
+[matched the separate launches](fleet_repeat.csv), so we reused their
+scores. The original kept 41 of 75 selected sample labels in the
+published-protocol batch. We rescored all its selections in each batch.
+
+| Execution | Best TM-score | Best lDDT | First TM-score | Raw fallbacks |
+|---|---:|---:|---:|---:|
+| Native, either launch mode | 0.5757 | 0.6983 | 0.5098 | 1/75 |
+| [Original, separate launches](fleet_results.csv) | 0.5856 | 0.7100 | 0.5268 | 1/75 |
+| [Original, batched, published protocol](fleet_batch.csv) | 0.5927 | 0.7101 | 0.5323 | 2/75 |
+| [Original, batched, usual cache](fleet_default.csv) | 0.5864 | 0.7165 | 0.5260 | 5/75 |
+
+The two PyTorch batches used identical inputs, weights, commands and
+seeds. They are repeat observations of the same panel. Their score
+differences cannot be attributed to the cache switch alone.
+
+### Do the same RNAs lose accuracy with fresh seeds?
+
+For three RNAs the original runner led in two comparisons with
+seeds 101–103. We repeated the test with [two fresh groups](fleet_fresh.csv),
+each with 75 candidate structures per runner and RNA. The table gives
+native minus original. Positive values favour native.
+
+| RNA | Measure | Primary | Repeat | 201–203 | 301–303 |
+|:--|:--|--:|--:|--:|--:|
+| 9CFN | First TM-score | −0.1331 | −0.1061 | +0.0738 | −0.1303 |
+| 9LEC | Best TM-score | −0.0698 | −0.0729 | +0.0987 | −0.0562 |
+| 9NAM | Best TM-score | −0.0826 | −0.0828 | −0.0022 | +0.0102 |
+
+None of the three losses stayed above the review threshold in both
+new groups. The difference on 9NAM fell below 0.011 in magnitude.
+On 9CFN and 9LEC the sign changed once. We chose these cases after
+an initial pilot for losses of at least 0.05 on a best-of-five score
+or 0.10 on first-choice TM-score. They cannot estimate the effect of
+changing seeds across all 15 RNAs.
+
+On 9LEC, confidence selection reversed the advantage in each new
+group. With seeds 201–203, the original’s best raw draw scored 0.518
+and native’s scored 0.439. Their selected fives reached 0.297 and
+0.394 before relaxation. With seeds 301–303, native produced the
+better draw (0.495 versus 0.455), yet its selected five reached
+0.281 versus 0.337. The best of all 75 uses the experimental
+answer and serves only as a diagnostic.
+
 ## How long does it take to get five screened structures per RNA?
 
 On one RTX 5090, native Nucleo returned 75 screened structures in

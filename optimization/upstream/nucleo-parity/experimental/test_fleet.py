@@ -325,6 +325,90 @@ class FleetTests(unittest.TestCase):
             ):
                 screen_fleet.screen(out, out, {"9CFN": []}, 1, verify_only=True)
 
+    def test_batched_fleet_records(self) -> None:
+        baseline = fleet_summary.read(HERE / "fleet_results.csv")
+        repeat = fleet_summary.read(HERE / "fleet_batch.csv")
+        usual = fleet_summary.read(HERE / "fleet_default.csv")
+        for trial in (repeat, usual):
+            self.assertEqual(trial["native"], baseline["native"])
+        repeated = fleet_summary.table(HERE / "fleet_repeat.csv")
+        self.assertCountEqual(
+            [(r["target"], r["runner"]) for r in repeated],
+            [(n, a) for n in panel.PANEL for a in fleet_summary.ARMS],
+        )
+        for r in repeated:
+            self.assertTrue(0 <= int(r["same_draws"]) <= int(r["same_plddt"]) <= 75)
+            self.assertTrue(0 <= int(r["same_selected_ids"]) <= 5)
+            self.assertEqual(r["reuse"], str(r["runner"] == "native"))
+            if r["reuse"] == "True":
+                self.assertEqual((r["same_draws"], r["same_selected_ids"]), ("75", "5"))
+
+    def test_stage_totals_distinguish_first_choice_from_first_attempt(self) -> None:
+        times = fleet_summary.table(HERE / "fleet_stage_times.csv")
+        screen = fleet_summary.table(HERE / "fleet_screen.csv")
+        keys = [(r["runner"], r["cache"]) for r in times]
+        self.assertCountEqual(
+            keys, [("native", "na"), ("release", "clear"), ("release", "keep")]
+        )
+        self.assertEqual(len(screen), len(times) * len(panel.PANEL))
+        for timing in times:
+            self.assertAlmostEqual(
+                float(timing["sum_s"]),
+                float(timing["inference_s"]) + float(timing["cleanup_s"]),
+            )
+            group = [
+                r for r in screen if all(r[k] == timing[k] for k in ("runner", "cache"))
+            ]
+            self.assertCountEqual((r["target"] for r in group), panel.PANEL.keys())
+            for r in group:
+                self.assertTrue(
+                    0 <= int(r["passed_without_retry"]) <= int(r["passed"]) <= 5
+                )
+                self.assertEqual(
+                    int(r["attempts"]) + int(r["passed_without_retry"]), 10
+                )
+                self.assertIn(r["first_rank_passed"], ("0", "1"))
+                self.assertTrue(
+                    int(r["first_rank_passed"])
+                    <= int(r["passed"])
+                    <= 4 + int(r["first_rank_passed"])
+                )
+            for k in (
+                "attempts",
+                "passed_without_retry",
+                "passed",
+                "first_rank_passed",
+            ):
+                self.assertEqual(sum(int(r[k]) for r in group), int(timing[k]))
+            self.assertEqual(
+                sum(r["passed"] == "5" for r in group), int(timing["all_five_passed"])
+            )
+
+    def test_fresh_seed_sets_cover_only_repeated_losses(self) -> None:
+        start = fleet_summary.read(HERE / "fleet_results.csv")
+        repeat = fleet_summary.read(HERE / "fleet_batch.csv")
+        limits = {"best5_tm": 0.05, "best5_lddt": 0.05, "top1_tm": 0.10}
+        cases = [
+            n
+            for n in panel.PANEL
+            if any(
+                all(
+                    a["release"][n][k] - a["native"][n][k] >= v - 1e-12
+                    for a in (start, repeat)
+                )
+                for k, v in limits.items()
+            )
+        ]
+        rows = fleet_summary.table(HERE / "fleet_fresh.csv")
+        self.assertCountEqual(
+            [(r["target"], int(r["first_seed"]), r["runner"]) for r in rows],
+            [(n, s, a) for n in cases for s in (201, 301) for a in fleet_summary.ARMS],
+        )
+        for r in rows:
+            self.assertEqual(tuple(r), ("first_seed", *fleet_summary.COLUMNS))
+            self.assertTrue(0 <= float(r["top1_tm"]) <= float(r["best5_tm"]) <= 1)
+            self.assertTrue(0 <= float(r["best5_lddt"]) <= 1)
+
     def test_ship_once_per_member(self) -> None:
         rows = [
             {"member": m, "seed": s, "index": k, "plddt": 85.0 - i, "ranking": k}

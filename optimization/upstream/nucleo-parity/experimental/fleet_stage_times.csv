@@ -1,0 +1,4 @@
+runner,cache,inference_s,cleanup_s,sum_s,inference_device_peak_mib,cleanup_device_peak_mib,attempts,passed_without_retry,passed,first_rank_passed,all_five_passed
+native,na,254.4039,283.1585,537.5624,9353,4039,112,38,53,9,3
+release,clear,4908.6584,265.7341,5174.3925,7751,4037,113,37,46,12,1
+release,keep,3817.4586,303.305,4120.7636,7909,4039,112,38,53,13,4

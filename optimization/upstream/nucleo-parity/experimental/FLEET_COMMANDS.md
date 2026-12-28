@@ -297,3 +297,112 @@ and a root mean square C1′ displacement of 0.01 to 1.0 Å under the
 A failed first choice remains a first-choice failure even when another
 rank passes. The screen omits Phenix and ligand-site review. It cannot
 certify a submission.
+
+## Checking the batched results
+
+The [published-protocol batch](fleet_batch.csv) and the
+[usual-cache control](fleet_default.csv) include the shared native
+results. Run these from the experimental directory after the CPU
+setup at the top of this page.
+
+~~~bash
+.venv/bin/python -IB fleet_summary.py --results fleet_batch.csv
+.venv/bin/python -IB fleet_summary.py --results fleet_default.csv
+~~~
+
+Each entry in [fleet_repeat.csv](fleet_repeat.csv) compares a batch with
+the same runner’s separate launches under the published protocol.
+A matching draw has the same model hash and confidence record at the
+same checkpoint, seed and sample. A matching selected label only
+requires that the member retained the same seed and sample. We reused
+CPU results only when all native records and rankings were identical.
+The references were scored again.
+
+The [timing table](fleet_stage_times.csv) and
+[per-RNA screen counts](fleet_screen.csv) use `clear` for the fleet
+protocol and `keep` for the usual PyTorch setting. Native has no
+PyTorch cache flag. Peak device use is total card memory less minimum
+sampled free memory, rounded up to MiB. This includes all resident
+activity. Brief peaks can fall between samples. `passed_without_retry`
+counts structures that passed on the standard attempt. In the per-RNA
+table, `first_rank_passed` tells whether rank one passed on either
+attempt. `passed` includes successes on either attempt.
+
+## Checking large losses on new seeds
+
+After the first pilot, we set review thresholds of 0.05 lower best
+TM-score, 0.05 lower best lDDT or 0.10 lower first TM-score. An RNA
+qualified when the same measure crossed its threshold in both the
+separate launches and the batch with the published settings. The
+usual-cache control played no part in this decision. These are
+exploratory checks on three selected RNAs. Do not average them into
+the 15-target comparison.
+
+The two [new seed groups](fleet_fresh.csv) each contain three consecutive
+seeds, five draws per seed and five checkpoints. Start in this directory
+with the existing features, converted weights, CUDA build and reference
+interpreter. Keep `N`, `W`, `REFPY`, `members`, `DATA`, `CCD`, `CUDA`,
+`NUCLEO_USALIGN` and `NUCLEO_OST` from above. Use new directories under
+`$W/repeat`. This makes two working copies with only the seed tuple in
+`fleet.py` changed. Both runners and the score collectors read it.
+
+~~~bash
+set -euo pipefail
+targets=(9CFN 9LEC 9NAM)
+for first in 201 301; do
+  base="$W/repeat/$first"
+  mkdir -p "$base"
+  mkdir "$base/tools"
+  cp panel.py panel.json fleet_inputs.sha256 fleet_pool.py score_fleet.py \
+    batch_release.py "$base/tools/"
+  python3 -IBS - "$first" "$base/tools/fleet.py" <<'PY'
+import sys
+from pathlib import Path
+first = int(sys.argv[1])
+text = Path("fleet.py").read_text()
+old = "SEEDS = (101, 102, 103)"
+assert text.count(old) == 1 and first in (201, 301)
+with Path(sys.argv[2]).open("x") as handle:
+    handle.write(text.replace(old, f"SEEDS = {tuple(range(first, first + 3))}"))
+PY
+done
+~~~
+
+The first group starts with the original runner. The second starts with
+native. These commands use the same CPU scoring as the primary run and
+keep any raw fallback. Each pair of `scores.csv` and `pool.csv` files
+records one runner’s five selected scores and all 75 raw TM-scores.
+
+~~~bash
+uv sync --frozen --python 3.11 --extra relax
+for first in 201 301; do
+  base="$W/repeat/$first"
+  tools="$base/tools"
+  order=(release native)
+  if [ "$first" = 301 ]; then order=(native release); fi
+  for arm in "${order[@]}"; do
+    opts=()
+    if [ "$arm" = native ]; then
+      opts=(--batch)
+      python3 -IBS "$tools/fleet.py" prepare --features "$DATA" \
+        --out "$base/native" --batch "${targets[@]}"
+      for m in "${members[@]}"; do
+        (cd "$base/native" && "$CUDA/cf-af3" --model=nucleo1 \
+          --weights="$W/$m" --defaults --steps=200 --recycles=9 --samples=5 \
+          --ccd="$CCD" --batch="batch-$m.txt")
+      done
+    else
+      "$REFPY" -IB "$tools/batch_release.py" --nucleo "$N" \
+        --features "$DATA" --out "$base/release" "${targets[@]}"
+    fi
+    python3 -IBS "$tools/fleet.py" select --runner "$arm" --features "$DATA" \
+      --out "$base/$arm" "${opts[@]}" "${targets[@]}"
+  done
+  for arm in native release; do
+    args=(--nucleo "$N" --features "$DATA" --runner "$arm"
+          --run "$base/$arm" --out "$base/metrics/$arm")
+    .venv/bin/python -IB "$tools/fleet_pool.py" "${args[@]}" "${targets[@]}"
+    .venv/bin/python -IB "$tools/score_fleet.py" "${args[@]}" --workers 4 "${targets[@]}"
+  done
+done
+~~~

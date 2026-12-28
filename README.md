@@ -9,6 +9,10 @@ The original runner scored 0.5856 on the same RTX 5090. The
 [replay](optimization/upstream/nucleo-parity/experimental/FLEET_COMMANDS.md)
 uses all five checkpoints, 75 predictions per RNA and the original
 confidence ranking. The native path runs without PyTorch.
+Adding the [separately timed batch inference and GPU cleanup](optimization/upstream/nucleo-parity/experimental/README.md#how-fast-is-the-full-fleet-in-a-batch)
+gives 8 min 58 s for native and 68 min 41 s for the original with its
+usual cache policy. Native had a lower first-choice TM-score on the
+same 12 RNAs in all three comparisons.
 
 **ColabFold CUDA contributors.** For [PR 47](https://github.com/sokrypton/colabfold-cuda/pull/47),
 the [native inference patch and optional kernel changes](optimization/upstream/nucleo-parity/contribution/README.md)
