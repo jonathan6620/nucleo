@@ -11,7 +11,9 @@ import struct
 import tempfile
 import unittest
 from array import array
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location(
@@ -68,14 +70,98 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(sum(math.prod(r[2]) for r in extra), 18858624)
 
     def test_no_conditioned_distilled2(self) -> None:
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            self.assertRaisesRegex(ValueError, "post-CASP"),
+        ):
+            prep.convert(
+                Path(folder) / "wrong.pt",
+                Path(folder) / "unused",
+                conditioning=True,
+                distilled2_no_templates=True,
+            )
+
+    def test_distilled_templates(self) -> None:
+        reference = [
+            r for r in prep.layouts(True) if "/contact_map_module/" not in r[0]
+        ]
+        self.assertEqual(len(reference), 419)
+        self.assertEqual(set(prep.DISTILLED_TEMPLATES), {1, 2, 3})
+        for idx, (source, expected) in prep.DISTILLED_TEMPLATES.items():
+            self.assertEqual(len(bytes.fromhex(source)), 32)
+            self.assertEqual(len(bytes.fromhex(expected)), 32)
+            self.assertNotEqual(expected, prep.DISTILLED2_RAW)
+            spans = prep.DISTILLED2_REGIONS if idx == 2 else prep.DISTILLED_REGIONS
+            moved = prep.fleet_layout(True, spans)
+            templ = 0
+            for original, export in zip(reference, moved, strict=True):
+                self.assertEqual(original[:4], export[:4])
+                a, b = original[4], export[4]
+                while isinstance(a, dict):
+                    self.assertEqual(
+                        {k: v for k, v in a.items() if k != "starts"},
+                        {k: v for k, v in b.items() if k != "starts"},
+                    )
+                    a, b = a["starts"], b["starts"]
+                delta = a[0] - b[0]
+                self.assertEqual([v - delta for v in a], b)
+                if "/rna_template_embedding/" in export[0]:
+                    templ += 1
+                    self.assertEqual(delta, 12597936 if idx == 2 else 12598080)
+            self.assertEqual(templ, 58)
+            for word in (1232032, 1249632, 173262768, 173262848):
+                with self.assertRaisesRegex(ValueError, "boundary"):
+                    prep.relocate([word], spans)
+
+    def test_distilled_validation_and_receipt(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            with self.assertRaisesRegex(ValueError, "post-CASP"):
+            root = Path(folder)
+            checkpoint = root / "Distilled-3.pt"
+            checkpoint.write_bytes(b"DATA")
+            out = root / "weights"
+            with self.assertRaisesRegex(ValueError, "member"):
+                prep.convert(checkpoint, out, distilled_templates=4)
+            with self.assertRaisesRegex(ValueError, "profile"):
                 prep.convert(
-                    Path(folder) / "wrong.pt",
-                    Path(folder) / "unused",
-                    conditioning=True,
-                    distilled2_no_templates=True,
+                    checkpoint, out, distilled_templates=2, distilled2_no_templates=True
                 )
+            with self.assertRaisesRegex(ValueError, "Distilled-1.pt"):
+                prep.convert(checkpoint, out, distilled_templates=1)
+            self.assertFalse(out.exists())
+            stub = io.BytesIO()
+            prep.record(
+                stub,
+                "__meta__",
+                "__identifier__",
+                "uint8",
+                [64],
+                b"nucleo1".ljust(64, b"\0"),
+            )
+            prep.record(stub, "scope", "weights", "float32", [1], b"DATA")
+            sha = hashlib.sha256(stub.getvalue()).hexdigest()
+            original = hashlib.sha256(checkpoint.read_bytes()).hexdigest()
+
+            def fake_zstd(cmd: list[str], *, check: bool) -> None:
+                self.assertTrue(check)
+                if "-o" in cmd:
+                    Path(cmd[-1]).write_bytes(b"compressed")
+
+            with (
+                redirect_stdout(io.StringIO()),
+                patch.dict(prep.DISTILLED_TEMPLATES, {3: (original, sha)}),
+                patch.object(
+                    prep,
+                    "fleet_layout",
+                    return_value=[["scope", "weights", [1], 0, [0]]],
+                ),
+                patch.object(prep.subprocess, "run", side_effect=fake_zstd),
+            ):
+                prep.convert(checkpoint, out, distilled_templates=3)
+            receipt = json.loads((out / "distilled3.json").read_bytes())
+            self.assertEqual(receipt["checkpoint_sha256"], original)
+            self.assertEqual(receipt["raw_sha256"], sha)
+            self.assertTrue(receipt["templates"])
+            self.assertFalse((out / "weights.json").exists())
 
     def test_distilled2_uses_only_known_regions(self) -> None:
         src = json.loads((HERE / "nucleo_layout.json").read_bytes())
@@ -94,7 +180,7 @@ class PlanTest(unittest.TestCase):
         for bad in (
             [0],
             [187728, 1299232],
-            dict(count=2, lanes=1, stride=1, starts=[1231999]),
+            {"count": 2, "lanes": 1, "stride": 1, "starts": [1231999]},
         ):
             with self.assertRaisesRegex(ValueError, "boundary"):
                 prep.distilled2_plan(bad)
@@ -126,8 +212,8 @@ class PlanTest(unittest.TestCase):
 
     def test_transpose_interleave_padding(self) -> None:
         # Two 3x2 arrays. Transpose, then interleave corresponding columns.
-        starts = dict(count=2, stride=1, lanes=2, starts=[0, 6])
-        plan = dict(count=3, stride=2, lanes=2, starts=starts)
+        starts = {"count": 2, "stride": 1, "lanes": 2, "starts": [0, 6]}
+        plan = {"count": 3, "stride": 2, "lanes": 2, "starts": starts}
         with memoryview(array("I", range(12))) as src:
             result = prep.tensor(src, 15, 3, plan)
             self.assertEqual(

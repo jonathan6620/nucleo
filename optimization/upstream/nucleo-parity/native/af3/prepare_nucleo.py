@@ -27,15 +27,30 @@ PDB2_RAW = "f5a12475b34d6d91e97e25f2827896615e6a8ad1d4795a451b0b845c72f2b02e"
 PDB1 = "3d004b62af192e8bb168b0dc8c01da62e87c983b316ade516a8f5292382282ff"
 PDB1_RAW = "ca39ae5c4558dca828e99522b16eecc49f1ce69e75e14b274f37861c76cf3d1d"
 
-# Matching tensor names and shapes in the two pinned archives gives four
-# contiguous regions of *used* storage. Missing contact weights and changed
-# atom-template projections are outside all four. Offsets are 32-bit words.
-DISTILLED2_REGIONS = (
-    (187728, 1231999, 9456),
-    (1299232, 1317023, 8944),
-    (20224192, 173262735, 12597936),
-    (173263216, 400005231, 12597904),
+# Verified by matching tensors by name and shape to the post-CASP
+# descriptors. The four atom-template projections with different shapes,
+# and the entire missing contact module, lie outside these used spans.
+# Distilled-1 and -3 share storage addresses. In -2 each used tensor
+# starts 144 words later. Offsets are 32-bit words in the pinned archives.
+DISTILLED_REGIONS = (
+    (187728, 1231999, 9600),
+    (1299232, 1317023, 9088),
+    (13906048, 173262735, 12598080),
+    (173263216, 400005231, 12598048),
 )
+DISTILLED2_REGIONS = tuple((lo, hi, shift - 144) for lo, hi, shift in DISTILLED_REGIONS)
+# (published archive SHA-256, uncompressed template-enabled blob SHA-256).
+DISTILLED_TEMPLATES = {
+    1: (
+        "da4c45a75abb0f800cc0f2e0a8b41e8d0729418b24cc78c3168697b8b9ed68e7",
+        "b6f9fc61215a1aedca22a7bee1477cbca49b34c90644d2bddb360588e2519fd2",
+    ),
+    2: (DISTILLED2, "bfd5213c0952483a42cf4b1b4b3b7eb090a7a75b18bd90f048381e3c08682381"),
+    3: (
+        "c2ad537af7b9759498369c9c21580c6092ff239882956e6b82ad726a38b6ba6a",
+        "59beafd1985d5a9822f3b284dd223b02b3429bbd54aa23569b076cb1a7dba145",
+    ),
+}
 # Both PDB checkpoints have the same 4,470 non-contact tensor descriptors.
 # PDB-1 runs without templates. PDB-2 needs its 58 template records here.
 PDB_REGIONS = ((187728, 1317023, 9840), (13906048, 400005231, 12598832))
@@ -51,9 +66,9 @@ def relocate(plan: Any, regions: tuple[tuple[int, int, int], ...]) -> Any:
     for first, last, shift in regions:
         if first <= min(starts) and max(starts) + span <= last:
 
-            def moved(node: Any) -> Any:
+            def moved(node: Any, delta: int = shift) -> Any:
                 if isinstance(node, list):
-                    return [offset - shift for offset in node]
+                    return [offset - delta for offset in node]
                 return {**node, "starts": moved(node["starts"])}
 
             return moved(plan)
@@ -133,16 +148,22 @@ def layouts(conditioning: bool) -> list[list[Any]]:
     return records
 
 
-def pdb_layout(templates: bool) -> list[list[Any]]:
+def fleet_layout(
+    templates: bool, regions: tuple[tuple[int, int, int], ...]
+) -> list[list[Any]]:
     """Keep 361 base records and optionally the 58 template records."""
     records = [
-        [scope, name, shape, pad, relocate(plan, PDB_REGIONS)]
+        [scope, name, shape, pad, relocate(plan, regions)]
         for scope, name, shape, pad, plan in layouts(templates)
         if "/contact_map_module/" not in scope
     ]
     if len(records) != (419 if templates else 361):
         raise ValueError("Unexpected fleet record count")
     return records
+
+
+def pdb_layout(templates: bool) -> list[list[Any]]:
+    return fleet_layout(templates, PDB_REGIONS)
 
 
 def convert(
@@ -153,26 +174,46 @@ def convert(
     conditioning: bool = False,
     pdb2_templates: bool = False,
     pdb1: bool = False,
+    distilled_templates: int | None = None,
 ) -> None:
-    if sum((distilled2_no_templates, conditioning, pdb2_templates, pdb1)) > 1:
+    if (
+        sum(
+            (
+                distilled2_no_templates,
+                conditioning,
+                pdb2_templates,
+                pdb1,
+                distilled_templates is not None,
+            )
+        )
+        > 1
+    ):
         raise ValueError("Select one fleet or post-CASP profile")
     if output.exists():
         raise FileExistsError(f"Choose a new directory for the weights: {output}")
-    records = (
-        pdb_layout(pdb2_templates) if pdb1 or pdb2_templates else layouts(conditioning)
-    )
-    if pdb1:
+    if distilled_templates is not None:
+        if distilled_templates not in DISTILLED_TEMPLATES:
+            raise ValueError("Expected Distilled member 1, 2 or 3")
+        source, expected = DISTILLED_TEMPLATES[distilled_templates]
+        name = f"Distilled-{distilled_templates}.pt"
+        regions = DISTILLED2_REGIONS if distilled_templates == 2 else DISTILLED_REGIONS
+        records = fleet_layout(True, regions)
+    elif pdb1:
         source, expected, name = PDB1, PDB1_RAW, "PDB-1.pt"
+        records = pdb_layout(False)
     elif pdb2_templates:
         source, expected, name = PDB2, PDB2_RAW, "PDB-2.pt"
+        records = pdb_layout(True)
     elif distilled2_no_templates:
         source, expected, name = DISTILLED2, DISTILLED2_RAW, "Distilled-2.pt"
+        records = fleet_layout(False, DISTILLED2_REGIONS)
     else:
         source, expected, name = (
             CHECKPOINT,
             CONDITION_RAW if conditioning else RAW,
             "nucleo_post_casp.pt",
         )
+        records = layouts(conditioning)
     output.parent.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as directory:
         raw = Path(directory) / "nucleo1.bin"
@@ -196,13 +237,11 @@ def convert(
                     [64],
                     b"nucleo1".ljust(64, b"\0"),
                 )
-                for scope, name, shape, pad, plan in records:
-                    if distilled2_no_templates:
-                        plan = distilled2_plan(plan)
+                for scope, tensor_name, shape, pad, plan in records:
                     record(
                         out,
                         scope,
-                        name,
+                        tensor_name,
                         "float32",
                         shape,
                         tensor(src, math.prod(shape), pad, plan),
@@ -218,24 +257,18 @@ def convert(
         )
         subprocess.run(["zstd", "-qt", str(blob)], check=True)
         output.mkdir()
-        if distilled2_no_templates or pdb2_templates or pdb1:
+        if source != CHECKPOINT:
             with blob.open("rb") as stream:
                 compressed = hashlib.file_digest(stream, "sha256").hexdigest()
-            receipt = (
-                "pdb1.json"
-                if pdb1
-                else "pdb2.json"
-                if pdb2_templates
-                else "distilled2.json"
-            )
+            receipt = Path(name).stem.lower().replace("-", "") + ".json"
             (output / receipt).write_text(
                 json.dumps(
-                    dict(
-                        checkpoint_sha256=source,
-                        raw_sha256=expected,
-                        compressed_sha256=compressed,
-                        templates=pdb2_templates,
-                    ),
+                    {
+                        "checkpoint_sha256": source,
+                        "raw_sha256": expected,
+                        "compressed_sha256": compressed,
+                        "templates": pdb2_templates or distilled_templates is not None,
+                    },
                     sort_keys=True,
                 )
                 + "\n"
@@ -267,6 +300,12 @@ if __name__ == "__main__":
     profile.add_argument(
         "--pdb1", action="store_true", help="PDB-1.pt with templates disabled"
     )
+    profile.add_argument(
+        "--distilled-templates",
+        type=int,
+        choices=tuple(DISTILLED_TEMPLATES),
+        help="Distilled fleet member number for jobs with nonempty RNA templates and no contacts",
+    )
     parser.add_argument("output", type=Path, help="Fresh --weights directory")
     args = parser.parse_args()
     convert(
@@ -276,4 +315,5 @@ if __name__ == "__main__":
         conditioning=args.conditioning,
         pdb2_templates=args.pdb2_templates,
         pdb1=args.pdb1,
+        distilled_templates=args.distilled_templates,
     )
