@@ -1,0 +1,223 @@
+# Replaying the five-member Nucleo fleet
+
+28 December 2026. Start in `optimization/upstream/nucleo-parity/experimental`.
+Use Bash on Linux and a fresh working directory. The commands below use
+9CFN, the shortest public case. Set `targets` to all 15 IDs as shown
+in the comment below to run the whole panel. Choose one launch mode per
+working directory. The five-model comparison uses the same mode for both
+runners.
+
+The [evaluation card](../../../../evals/cards/nucleo_casp_fleet.yaml)
+specifies three seeds per member with five draws each. All members read
+the released RNA alignment. Distilled-1 and PDB-2 take only the RNA.
+Distilled-2, Distilled-3 and PDB-1 retain any ions and ligands. PDB-1
+skips templates. The other four read the first four ungated JohnTBM
+templates, each with complete C1′ coverage in this panel. The files
+listed in [fleet_inputs.sha256](fleet_inputs.sha256) are a subset of
+the [release checksums](../../../../release_data/eval_inputs.SHA256SUMS).
+This test covers the specific released inputs with one unmodified RNA
+chain. It does not cover atom templates, contacts or multiple RNA chains.
+
+## Weights and features
+
+Use a separate [Nucleo v1.0.4 checkout](https://github.com/RNA-Structure-AI-HHMI/nucleo/tree/c48a9cb3f3f8977841b53160efa7352deb462c3e)
+for `N`. Install the [chemical component dictionary](../../../../docs/install.md)
+and the [released checkpoints](https://huggingface.co/RNA-Structure-AI-HHMI/nucleo/tree/v1.0.1/casp_fleet)
+in its standard release paths. `W` must be absolute, without spaces.
+Use Python 3.11 or 3.12 and `zstd`. Input preparation and conversion
+can run on a CPU without PyTorch. The converter hashes the complete
+archive before reading any weights and checks the uncompressed result.
+It reads bytes at verified positions and never loads pickle objects.
+
+~~~bash
+set -euo pipefail
+: "${N:?absolute path to Nucleo v1.0.4}"
+: "${W:?absolute path to a fresh working directory}"
+mkdir -p "$W"
+targets=(9CFN)
+# targets=(9CFN 9E74 9E75 9E9Q 9G4J 9K9G 9K9J 9KGG 9LEC 9LEL 9NAM MOL13 MOL14 MOL9 TC19Z)
+members=(Distilled-3 Distilled-2 Distilled-1 PDB-1 PDB-2)
+DATA="$W/data"
+CK="$N/release_data/checkpoints/casp_fleet"
+CCD="$N/release_data/ccd_cache/components.v20240608.cif"
+test -s "$CCD"
+python3 -IBS test_fleet.py
+python3 -IBS ../native/af3/test_prepare_nucleo.py
+python3 -IBS fleet.py fetch --features "$DATA" "${targets[@]}"
+converter=../native/af3/prepare_nucleo.py
+python3 -IBS "$converter" --pdb1 "$CK/PDB-1.pt" "$W/PDB-1"
+python3 -IBS "$converter" --pdb2-templates "$CK/PDB-2.pt" "$W/PDB-2"
+for i in 1 2 3; do
+  python3 -IBS "$converter" --distilled-templates "$i" \
+    "$CK/Distilled-$i.pt" "$W/Distilled-$i"
+done
+~~~
+
+PDB-1 exports 361 core records. Each other member adds 58 RNA template
+records. The Distilled models each have four atom-template matrices with
+different widths from the post-CASP model. No exported record uses those
+matrices. For the original audit we independently matched each tensor
+by name and shape. We filled every unmapped position with NaN and
+required finite output. All five uncompressed hashes agreed with the
+direct converter.
+
+## Native inference
+
+The tested [CUDA revision](https://github.com/jonathan6620/colabfold-cuda/commit/9bda0a52a0ffb2d9a699948c1bd53534d0f3f73b)
+pins the [C++ reader](https://github.com/sokrypton/colabfold-cpp/commit/164f7b4ce19007a394399109663d69788c2092d6).
+Use the appropriate CUDA toolkit for your GPU. Architecture codes
+89 and 120 cover the two systems used for this port. The run below uses
+one GPU.
+
+~~~bash
+CUDA="$W/cuda"
+git init -q "$CUDA"
+git -C "$CUDA" remote add origin https://github.com/jonathan6620/colabfold-cuda.git
+rev=9bda0a52a0ffb2d9a699948c1bd53534d0f3f73b
+git -C "$CUDA" fetch --depth 1 origin "$rev"
+git -C "$CUDA" checkout --detach "$rev"
+git -C "$CUDA" submodule update --init --depth 1
+test "$(git -C "$CUDA/cpp" rev-parse HEAD)" = 164f7b4ce19007a394399109663d69788c2092d6
+(cd "$CUDA" && bash build.sh --archs="89 120" af3)
+~~~
+
+For separate launches per target, prepare and run each member below.
+
+~~~bash
+python3 -IBS fleet.py prepare --features "$DATA" --out "$W/native" "${targets[@]}"
+for n in "${targets[@]}"; do
+  for m in "${members[@]}"; do
+    (cd "$W/native/$n/$m" && "$CUDA/cf-af3" --model=nucleo1 \
+      --weights="$W/$m" --defaults --steps=200 --recycles=9 --samples=5 \
+      --ccd="$CCD" --batch=batch.txt)
+  done
+done
+python3 -IBS fleet.py select --runner native --features "$DATA" \
+  --out "$W/native" "${targets[@]}"
+~~~
+
+`fleet.py select` checks the inputs, seeds, samples and predictions. It
+keeps each member’s highest mean predicted local distance difference test
+score (pLDDT), then sorts these five values in decreasing order. Ties
+use seed and sample number, then fleet order. Native summaries give
+two decimals. The command writes `selected.json` before reading a
+reference. The five files it names are relative to the target directory.
+The default native pick in `fold.cif` uses a different ranker.
+
+## Loading each model once for the whole panel
+
+To measure throughput, use this block in place of the per-target preparation,
+inference and selection block.
+Set the same `targets`, `members`, `DATA`, `CCD` and `CUDA` as above.
+Run in a fresh output directory. The batch files visit all targets at each
+seed. Each input file is identical to its per-target counterpart.
+
+~~~bash
+python3 -IBS fleet.py prepare --features "$DATA" --out "$W/native" --batch "${targets[@]}"
+for m in "${members[@]}"; do
+  (cd "$W/native" && "$CUDA/cf-af3" --model=nucleo1 \
+    --weights="$W/$m" --defaults --steps=200 --recycles=9 --samples=5 \
+    --ccd="$CCD" --batch="batch-$m.txt")
+done
+python3 -IBS fleet.py select --runner native --features "$DATA" \
+  --out "$W/native" --batch "${targets[@]}"
+~~~
+
+## Optional matched PyTorch control
+
+Set `REFPY` to the absolute Python executable in the original release
+environment. The protocol seeds differ from the defaults of
+`fleet_predict.py`. Leave inference dropout off. Use the release model
+configuration embedded in each checkpoint and the member flags from the
+[original spec](../../../../fleet_specs/nucleo_casp_fleet.yaml).
+The following calls use the original driver. The measured run used its
+input builder and command generator with separate supervised processes
+to record per-member duration, GPU load and library usage.
+
+~~~bash
+: "${REFPY:?path to the release Python interpreter}"
+for n in "${targets[@]}"; do
+  dirs=("$DATA"/eval_*/fleet_inputs/"${n,,}")
+  test "${#dirs[@]}" -eq 1
+  d="${dirs[0]}"
+  test -s "$d/input.json"
+  (cd "$N" && export PYTHONPATH="$N" INPUT_MSA_DIR="$d" INPUT_TEMPLATES_DIR="$d" \
+    OUTPUT_DIR="$W/release/$n" NUCLEO_EMPTY_CACHE_BETWEEN_BLOCKS=1 \
+    PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True && \
+    "$REFPY" fleet_predict.py --input_json "$d/input.json" \
+      --fleet_spec fleet_specs/nucleo_casp_fleet.yaml --seeds 101,102,103 \
+      --n_sample 5 --top_n 5 --rank_by plddt --max_per_ckpt 1 --postprocess none \
+      --postprocess_family v1 --openmm_iter 100 --timeout_per_ckpt_seconds 86400 \
+      --inference_dropout false)
+done
+python3 -IBS fleet.py select --runner release --features "$DATA" \
+  --out "$W/release" "${targets[@]}"
+~~~
+
+For the throughput control, replace the entire preceding shell block with
+the following commands. `batch_release.py` calls the original fleet input
+builder and command generator, then loads one model per process across
+all requested RNAs. To check the inputs and commands without starting
+inference, pass `--prepare-only` and omit the selection command. Use a
+fresh destination for the subsequent run.
+
+~~~bash
+: "${REFPY:?path to the release Python interpreter}"
+"$REFPY" -IB batch_release.py --nucleo "$N" --features "$DATA" \
+  --out "$W/release" "${targets[@]}"
+python3 -IBS fleet.py select --runner release --features "$DATA" \
+  --out "$W/release" "${targets[@]}"
+~~~
+
+For timing, sum elapsed wall time for the five inference processes
+per RNA or the five processes per panel. Start immediately before each
+`cf-af3` or `predict_rna.py` launch and stop on exit. This includes model
+loading, features and output writes. Keep the first native run with
+weight cache creation separate. Exclude input downloads, conversion,
+batch preparation, selection, relaxation and scoring. Internal log timers
+cover different operations in the two implementations.
+
+## Structural accuracy
+
+Install US-align 20241108 and OpenStructure 2.11.1 using the
+[scoring instructions](../../../../docs/install.md). Set `NUCLEO_USALIGN`
+and `NUCLEO_OST` to their executables. The evaluator uses the locked
+CPU environment with OpenMM 8.5.1. For a native-only run, set
+`runners=(native)` below. The final collection step needs both runners
+on all 15 targets.
+
+~~~bash
+uv sync --frozen --python 3.11 --extra relax
+runners=(native release)
+for arm in "${runners[@]}"; do
+  args=(--nucleo "$N" --features "$DATA" --runner "$arm"
+        --run "$W/$arm" --out "$W/metrics/$arm")
+  .venv/bin/python -IB score_fleet.py "${args[@]}" --workers 4 "${targets[@]}"
+  .venv/bin/python -IB fleet_pool.py "${args[@]}" "${targets[@]}"
+done
+if test "${#targets[@]}" -eq 15 && test "${#runners[@]}" -eq 2; then
+  .venv/bin/python -IB fleet_summary.py --collect "$W/metrics" --results "$W/results.csv"
+  .venv/bin/python -IB fleet_summary.py --results "$W/results.csv" --reference published
+fi
+~~~
+
+The [released protocol](../../../../evals/protocol.yaml) selects on
+raw confidence. To reproduce its structure metrics, `score_fleet.py`
+applies the release's unrestrained OpenMM v1 recipe for 100 iterations
+only to the five selected structures. A failed relaxation keeps the
+release fallback and is counted. There is no retry or rank substitution.
+Score calculations use [benchmark/scoring](../../../../benchmark/scoring)
+on RNA. For each target, TM-score uses structural alignment of C1′ atoms
+and normalization by reference length. Local distance difference test
+(lDDT) scores include OpenStructure stereochemistry checks. Global distance
+test total score (GDT-TS) uses OpenStructure. All-atom root mean square
+deviation (RMSD) uses Kabsch superposition. Each best-of-five metric
+takes its own maximum, or minimum for RMSD.
+
+`fleet_pool.py` scores all 75 raw structures for diagnosis. Knowledge of
+the reference is required to find the best of 75. That number does not
+participate in ranking. The procedure does not estimate calibration over
+75 relaxed structures. `fleet_summary.py` checks all 75 candidate keys
+and the five confidence selections when collecting results. It resamples
+whole paired targets 10,000 times with seed zero using the released
+[bootstrap](../../../../evals/lib/stats.py).

@@ -6,6 +6,14 @@ RNA templates are available on the upstream `faster` branches following
 The [build instructions](COMMANDS.md#run-the-paired-native-build) fetch
 both components from upstream. The 6 GB change is on a separate branch.
 
+## How do I test all five released checkpoints?
+
+The [CASP fleet replay](FLEET_COMMANDS.md) uses the alignment and template
+settings for each member on the same 15 public RNAs. It keeps the highest
+confidence prediction from each model before applying OpenMM. It supports
+individual RNAs and one launch per checkpoint across the panel. The
+single-checkpoint screen below uses a different selection rule.
+
 ## How long does it take to get five screened structures per RNA?
 
 On one RTX 5090, native Nucleo returned 75 screened structures in

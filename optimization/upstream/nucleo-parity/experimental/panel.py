@@ -220,6 +220,11 @@ def candidates(work: Path, name: str, seed: int, expected: str, mode: str) -> li
             raise ValueError(f"wrong template slots in {folder}")
     elif "nucleo" in job:
         raise ValueError(f"unexpected template slots in {folder}")
+    return native_draws(work, folder, seed)
+
+
+def native_draws(work: Path, folder: Path, seed: int) -> list[Row]:
+    """Check five native structures and their default pick for one seed."""
     with (folder / "fold_ranking_scores.csv").open(newline="") as f:
         ranks = list(csv.DictReader(f))
     if (

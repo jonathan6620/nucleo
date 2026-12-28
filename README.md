@@ -3,6 +3,11 @@
 Experimental fork of [RNA-Structure-AI-HHMI/Nucleo](https://github.com/RNA-Structure-AI-HHMI/nucleo)
 to accelerate its Protenix-derived inference path.
 
+**Five-model validation.** The [public CASP fleet replay](optimization/upstream/nucleo-parity/experimental/FLEET_COMMANDS.md)
+uses all five released checkpoints, 75 predictions per RNA and the
+original confidence ranking. The native path runs without PyTorch.
+It measures accuracy against experimental structures on 15 public RNAs.
+
 **ColabFold CUDA contributors.** For [PR 47](https://github.com/sokrypton/colabfold-cuda/pull/47),
 the [native inference patch and optional kernel changes](optimization/upstream/nucleo-parity/contribution/README.md)
 apply independently to the rebased port. The [CASP17 check](optimization/upstream/nucleo-parity/casp17/README.md)
