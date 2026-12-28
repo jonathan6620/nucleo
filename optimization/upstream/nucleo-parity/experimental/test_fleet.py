@@ -10,6 +10,7 @@ import json
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -21,7 +22,9 @@ import fleet
 import fleet_pool
 import fleet_summary
 import panel
+import relax_panel as rp
 import score_fleet
+import screen_fleet
 
 
 class FleetTests(unittest.TestCase):
@@ -243,6 +246,84 @@ class FleetTests(unittest.TestCase):
                     score_fleet.score_picks(root, root, root, root, picks, 1)
                 self.assertEqual(submit.call_count, 5)
                 self.assertEqual((root / "scores.csv").read_bytes(), scores)
+
+    def test_fleet_screen_replays_fixed_ranks_after_failures(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            out = root / "screen"
+            target = root / "9CFN"
+            target.mkdir()
+            rows = []
+            for m in fleet.MEMBERS:
+                model = target / m
+                model.write_text(m)
+                rows.append({"member": m, "model": m, "sha256": rp.digest(model)})
+            record = {"top": rows}
+            path = target / "selected.json"
+            path.write_text(json.dumps(record))
+            with patch.object(fleet, "select", return_value=record):
+                pools = screen_fleet.frozen(root, root, "release", ["9CFN"])
+                path.write_text("{}")
+                with self.assertRaisesRegex(ValueError, "selection changed"):
+                    screen_fleet.frozen(root, root, "release", ["9CFN"])
+
+            def attempt(raw: Path, dest: Path, guarded: bool, length: int) -> panel.Row:
+                final = dest / "final.pdb"
+                final.write_bytes(raw.read_bytes())
+                rank = int(dest.name[:2])
+                return {
+                    "status": "ok",
+                    "sha256": rp.digest(final),
+                    "hydrogen_seed": 101,
+                    "use_cuda": True,
+                    "reuse_hydrogens": True,
+                    "reused": guarded,
+                    "drift": 0.2,
+                    **dict.fromkeys(rp.DEFECTS, 0),
+                    "bonds": int(rank == 1 or (rank == 2 and not guarded)),
+                }
+
+            with (
+                patch.object(
+                    screen_fleet,
+                    "ProcessPoolExecutor",
+                    return_value=ThreadPoolExecutor(2),
+                ),
+                patch.object(rp, "tools", return_value=attempt) as setup,
+            ):
+                result = screen_fleet.screen(root, out, pools, 2, verify_only=False)
+            setup.assert_called_with(
+                HERE.parents[3], 101, cuda=True, placement_mode="reuse"
+            )
+            top = result["9CFN"]["top"]
+            self.assertEqual([r["rank"] for r in top], [2, 3, 4, 5])
+            self.assertEqual(top[0]["variant"], "guarded")
+            self.assertEqual(len(result["9CFN"]["attempts"]), 7)
+            self.assertEqual(
+                screen_fleet.screen(root, out, pools, 1, verify_only=True), result
+            )
+            with self.assertRaises(FileExistsError):
+                screen_fleet.screen(root, out, pools, 1, verify_only=False)
+            (out / "selected.json").write_text("{}")
+            with self.assertRaisesRegex(ValueError, "records changed"):
+                screen_fleet.screen(root, out, pools, 1, verify_only=True)
+
+    def test_screen_rejects_additional_candidates(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder)
+            (out / "9CFN/06-standard").mkdir(parents=True)
+            (out / "9CFN/06-standard/result.json").write_text("{}")
+            record = {
+                "attempts": [],
+                "use_cuda": True,
+                "reuse_hydrogens": True,
+                "hydrogen_seed": 101,
+            }
+            with (
+                patch.object(rp, "_one_target", return_value=record),
+                self.assertRaisesRegex(ValueError, "extra attempts"),
+            ):
+                screen_fleet.screen(out, out, {"9CFN": []}, 1, verify_only=True)
 
     def test_ship_once_per_member(self) -> None:
         rows = [

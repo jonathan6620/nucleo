@@ -253,3 +253,47 @@ participate in ranking. The procedure does not estimate calibration over
 and the five confidence selections when collecting results. It resamples
 whole paired targets 10,000 times with seed zero using the released
 [bootstrap](../../../../evals/lib/stats.py).
+
+## Timing GPU cleanup of the five fixed choices
+
+This optional check measures how many of the confidence choices pass a
+geometry screen, with no replacement. It is independent of the CPU
+accuracy run above. Leave its predictions and scores in place. The
+[screen](screen_fleet.py) loads the [OpenMM worker](../../../../runner/_postprocess_openmm_worker.py)
+from this branch. Set `NUCLEO_OST` as above and make the allocated CUDA
+device visible. Use one worker on a small card. On the RTX 5090 we
+used four and processed the release batch first. The reference
+comparison with `--keep-cache` used its own release output directory and
+the same native batch.
+
+~~~bash
+uv sync --frozen --python 3.11 --extra cuda12
+: "${NUCLEO_OST:?path to OpenStructure}"
+workers=4
+for arm in release native; do
+  args=(--runner "$arm" --features "$DATA" --run "$W/$arm"
+        --out "$W/$arm-screen")
+  time .venv/bin/python -IB screen_fleet.py "${args[@]}" --workers "$workers" "${targets[@]}"
+  .venv/bin/python -IBS screen_fleet.py "${args[@]}" --verify-only "${targets[@]}"
+done
+~~~
+
+The measured cleanup process includes checking all raw confidence
+values against the saved choices, the [panel screen](relax_panel.py)
+and writing its results. The CPU replay verifies the saved attempts,
+geometry decisions, file hashes and rank order. It runs outside the
+timer. Sum the five inference process durations and the separate
+cleanup duration. This excludes time between processes, input
+preparation, conversion, reference scoring and CPU relaxation.
+
+OpenMM uses mixed precision on CUDA with deterministic force accumulation.
+An unsuccessful standard attempt triggers one retry with the ribose guard.
+Both start from the same raw prediction, with hydrogen seed 101 and
+reuse of initial hydrogen positions for that candidate. We restore
+the original B-factors and omit the 5′ phosphate. The acceptance criteria
+are no OpenStructure bond, angle or clash flags, no ribose inversions
+and a root mean square C1′ displacement of 0.01 to 1.0 Å under the
+[existing drift check](../../../../scripts/relax_qc/arbitrate_relax.py).
+A failed first choice remains a first-choice failure even when another
+rank passes. The screen omits Phenix and ligand-site review. It cannot
+certify a submission.
