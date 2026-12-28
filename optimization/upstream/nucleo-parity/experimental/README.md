@@ -6,13 +6,48 @@ RNA templates are available on the upstream `faster` branches following
 The [build instructions](COMMANDS.md#run-the-paired-native-build) fetch
 both components from upstream. The 6 GB change is on a separate branch.
 
-## How do I test all five released checkpoints?
+## How well does the native CASP fleet match the original?
 
-The [CASP fleet replay](FLEET_COMMANDS.md) uses the alignment and template
-settings for each member on the same 15 public RNAs. It keeps the highest
-confidence prediction from each model before applying OpenMM. It supports
-individual RNAs and one launch per checkpoint across the panel. The
-single-checkpoint screen below uses a different selection rule.
+On 15 public RNAs, the best of five native predictions scored **0.5757**
+on average by TM-score. Original Nucleo on the same RTX 5090 scored
+**0.5856**. The [published fleet table](../../../../evals/paper_results/per_target.tsv)
+averages **0.5806** on these same targets. The median absolute gap
+between the two runs was 0.0070 for the best of five and 0.0399 for
+the first choice. Native scored lower on 12 of 15 first choices.
+
+| Metric | Native | Original | Published | Native minus original, 95% interval |
+|---|---:|---:|---:|---:|
+| Best TM-score | 0.5757 | 0.5856 | 0.5806 | −0.0099 [−0.0268, +0.0070] |
+| Best lDDT | 0.6983 | 0.7100 | 0.7024 | −0.0117 [−0.0275, +0.0003] |
+| First TM-score | 0.5098 | 0.5268 | 0.5240 | −0.0170 [−0.0483, +0.0195] |
+| Best GDT-TS | 0.4932 | 0.5093 | 0.5062 | −0.0161 [−0.0279, −0.0049] |
+| Lowest all-atom RMSD (Å) | 11.07 | 11.28 | 10.87 | −0.21 [−0.87, +0.32] |
+
+Table 1. Each RNA has equal weight. The [fleet replay](FLEET_COMMANDS.md)
+keeps each checkpoint’s highest confidence draw from 15, then ranks
+the five by confidence. We scored the five after the original OpenMM
+protocol. One failure per runner retained the raw RNA, on 9G4J for
+native and TC19Z for the original. Each metric takes its own best score.
+TM-score uses aligned C1′ atoms and the experimental reference length.
+The local distance difference test (lDDT) includes OpenStructure
+stereochemistry checks. The global distance test total score (GDT-TS)
+also comes from OpenStructure. Root mean square deviation (RMSD) uses
+Kabsch alignment. Intervals resample paired targets 10,000 times.
+The sample cannot establish equivalence.
+
+The [per-target scores](fleet_results.csv) show larger changes on
+individual RNAs. Native lost 0.083 in best TM-score on 9NAM and 0.070
+on 9LEC. It gained 0.075 on 9LEL. On 9CFN the first choice lost 0.133
+and best lDDT fell by 0.098. This replay covers the released evaluation
+recipe on 15 public single-chain RNAs. It excludes the remaining
+45 evaluation targets and expert selection for historical submissions.
+
+For [separate launches per RNA](fleet_times.csv), the five model
+processes summed to 331.7 seconds across the panel for native and
+10,384.0 seconds for the original. Native built the weight cache on
+the first RNA. These times include 75 model loads per runner and
+exclude conversion, relaxation and reference scoring. The single-model
+screen below uses a different checkpoint and selection rule.
 
 ## How long does it take to get five screened structures per RNA?
 

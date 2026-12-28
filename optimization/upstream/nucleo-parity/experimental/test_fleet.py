@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import importlib
+import io
 import json
 import sys
 import tempfile
@@ -136,6 +137,65 @@ class FleetTests(unittest.TestCase):
             (root / "msa").write_text("changed alignment")
             with self.assertRaisesRegex(ValueError, "SHA-256"):
                 batch_release.variant(api, "PDB-2", root, "TEST")
+
+    def test_release_cache_control_changes_only_the_environment_flag(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            options = ["--nucleo", folder, "--features", folder]
+            commands = {"PDB-2": ["release", "predict_rna.py"]}
+            calls = []
+            for switch, expected in (([], "1"), (["--keep-cache"], "0")):
+                out = Path(folder) / expected
+                out.mkdir()
+                args = [
+                    "batch_release.py",
+                    *options,
+                    "--out",
+                    str(out),
+                    *switch,
+                    "9CFN",
+                ]
+                with (
+                    patch.object(sys, "argv", args),
+                    patch.object(batch_release, "prepare", return_value=commands),
+                    patch("batch_release.subprocess.run") as launch,
+                    patch.object(sys, "stdout", io.StringIO()),
+                ):
+                    batch_release.main()
+                launch.assert_called_once()
+                self.assertEqual(launch.call_args.args, (commands["PDB-2"],))
+                env = launch.call_args.kwargs["env"].copy()
+                variable = "NUCLEO_EMPTY_CACHE_BETWEEN_BLOCKS"
+                self.assertEqual(env.pop(variable), expected)
+                self.assertEqual(
+                    (out / "cache_policy.txt").read_text(), f"{variable}={expected}\n"
+                )
+                calls.append(env)
+            self.assertEqual(calls[0], calls[1])
+
+    def test_compact_pair_completeness(self) -> None:
+        path = HERE / "fleet_results.csv"
+        panel_scores = fleet_summary.read(path)
+        self.assertEqual(set(panel_scores["native"]), set(fleet_summary.published()))
+        times = fleet_summary.table(HERE / "fleet_times.csv")
+        pairs = {(n, a) for n in panel.PANEL for a in fleet_summary.ARMS}
+        self.assertEqual(len(times), len(pairs))
+        self.assertEqual({(r["target"], r["runner"]) for r in times}, pairs)
+        for row in times:
+            self.assertGreaterEqual(float(row["process_s"]), float(row["log_s"]))
+            self.assertGreater(float(row["log_s"]), 0)
+            label = (
+                ("cold" if row["target"] == "9CFN" else "warm")
+                if row["runner"] == "native"
+                else "na"
+            )
+            self.assertEqual(row["cache"], label)
+        lines = path.read_text().splitlines()
+        with tempfile.TemporaryDirectory() as folder:
+            altered = Path(folder) / "scores.csv"
+            for invalid in (lines[:-1], [*lines, lines[-1]]):
+                altered.write_text("\n".join(invalid) + "\n")
+                with self.assertRaises(ValueError):
+                    fleet_summary.read(altered)
 
     def test_altered_batch_cannot_be_selected_or_overwritten(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

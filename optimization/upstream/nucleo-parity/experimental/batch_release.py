@@ -105,6 +105,12 @@ def main() -> None:
     cli.add_argument("--features", type=Path, required=True)
     cli.add_argument("--out", type=Path, required=True)
     cli.add_argument("--prepare-only", action="store_true")
+    cli.add_argument(
+        "--keep-cache",
+        action="store_true",
+        help="Keep cached GPU allocations between blocks as in ordinary prediction. "
+        "The fleet evaluation protocol clears them.",
+    )
     cli.add_argument("targets", nargs="*", metavar="ID")
     args = cli.parse_args()
     targets = args.targets or list(panel.PANEL)
@@ -117,7 +123,7 @@ def main() -> None:
     env = os.environ.copy()
     env.update(
         PYTHONPATH=str(root),
-        NUCLEO_EMPTY_CACHE_BETWEEN_BLOCKS="1",
+        NUCLEO_EMPTY_CACHE_BETWEEN_BLOCKS="0" if args.keep_cache else "1",
         PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True",
         WANDB_MODE="disabled",
         PYTHONNOUSERSITE="1",
@@ -125,6 +131,12 @@ def main() -> None:
         MKL_NUM_THREADS="1",
         OPENBLAS_NUM_THREADS="1",
     )
+    with (args.out / "cache_policy.txt").open("x") as stream:
+        print(
+            "NUCLEO_EMPTY_CACHE_BETWEEN_BLOCKS="
+            + env["NUCLEO_EMPTY_CACHE_BETWEEN_BLOCKS"],
+            file=stream,
+        )
     for m, cmd in commands.items():
         start = time.monotonic()
         subprocess.run(cmd, cwd=args.out / "grouped" / m, env=env, check=True)

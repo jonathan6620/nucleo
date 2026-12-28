@@ -18,6 +18,29 @@ the [release checksums](../../../../release_data/eval_inputs.SHA256SUMS).
 This test covers the specific released inputs with one unmodified RNA
 chain. It does not cover atom templates, contacts or multiple RNA chains.
 
+## Check the recorded results on a CPU
+
+Run the following commands from this directory to reproduce the paired
+target means, intervals and individual differences. They read
+[fleet_results.csv](fleet_results.csv) and the original published table.
+The first command installs a locked environment without PyTorch.
+
+~~~bash
+uv sync --frozen --python 3.12
+.venv/bin/python -IB fleet_summary.py
+.venv/bin/python -IB fleet_summary.py --reference published
+~~~
+
+The 28 December 2026 replay used [ade4a46](https://github.com/jonathan6620/nucleo/commit/ade4a46cc94a93ac343362381da2dea086f07e90).
+We alternated which runner started first, beginning with native on 9CFN.
+[fleet_times.csv](fleet_times.csv) records the sum of model process
+durations in `process_s` and the sum of each program's internal timers
+in `log_s`. Only compare the process durations between runners. For
+the accuracy table we independently replayed the original
+[selection and aggregation functions](../../../../evals/scoring/pipeline.py)
+on all 75 raw rows per runner per RNA. For every target, the ranks,
+selected identities, six metric aggregates and fallback counts matched.
+
 ## Weights and features
 
 Use a separate [Nucleo v1.0.4 checkout](https://github.com/RNA-Structure-AI-HHMI/nucleo/tree/c48a9cb3f3f8977841b53160efa7352deb462c3e)
@@ -168,6 +191,15 @@ fresh destination for the subsequent run.
 python3 -IBS fleet.py select --runner release --features "$DATA" \
   --out "$W/release" "${targets[@]}"
 ~~~
+
+The [fleet evaluation protocol](../../../../evals/protocol.yaml)
+sets `NUCLEO_EMPTY_CACHE_BETWEEN_BLOCKS=1`. For a separate comparison
+with the [ordinary prediction setting](../../../../nucleo/model/utils.py),
+pass `--keep-cache` to `batch_release.py` and use a fresh directory
+for the outputs and scores. This sets the flag to zero while retaining
+the same allocator, inputs and model commands. The runner writes
+`cache_policy.txt` before starting inference. Keeping the cache may
+require more GPU memory.
 
 For timing, sum elapsed wall time for the five inference processes
 per RNA or the five processes per panel. Start immediately before each
