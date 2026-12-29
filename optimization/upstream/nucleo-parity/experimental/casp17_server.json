@@ -1,0 +1,47 @@
+{
+  "MOL13": {
+    "casp": "R2304",
+    "pdb": "11EH",
+    "copies": 1,
+    "bases": 100,
+    "resolved": 96,
+    "deposit": 96,
+    "pdb_sha256": "ed9ce6331a301c32d0f96954a1c4ffe0c6c7014097a5cf22d8a30a843559278c"
+  },
+  "MOL11BAMHIDIMER": {
+    "casp": "R2305",
+    "pdb": "11AG",
+    "copies": 2,
+    "bases": 105,
+    "resolved": 101,
+    "deposit": 101,
+    "pdb_sha256": "665ff051de35e4f2ccbef13e67d46410f2b64ff6abdbcef5e8eeefcb55de9f7e"
+  },
+  "MOL14": {
+    "casp": "R2306",
+    "pdb": "10ZU",
+    "copies": 1,
+    "bases": 100,
+    "resolved": 94,
+    "deposit": 96,
+    "pdb_sha256": "2a0530011aa7411028dd615070b4528bf703b708787aa375a44fed8f6f610598"
+  },
+  "MOL9": {
+    "casp": "R2307",
+    "pdb": "10ZT",
+    "copies": 1,
+    "bases": 100,
+    "resolved": 96,
+    "deposit": 96,
+    "pdb_sha256": "583516fc210b0ba8715d9cdc2f498e372511fde3f2785fdc8945872beaf7ad43"
+  },
+  "TC19Z": {
+    "casp": "R2456",
+    "pdb": "37SO",
+    "copies": 1,
+    "bases": 198,
+    "resolved": 165,
+    "deposit": 165,
+    "pdb_sha256": "f1510b17b462605d02f692af4bff0de99637f553d7c5581a8de1d5041a975954"
+  }
+}

@@ -55,7 +55,7 @@ def table(path: Path) -> list[dict[str, str]]:
     return rows
 
 
-def combine(folder: Path, n: str, runner: str) -> Row:
+def combine(folder: Path, n: str, runner: str, *, first_seed: int | None = None) -> Row:
     """The raw 75 determine rank. Only the five shipped rows enter relaxed metrics."""
     raw = table(folder / "pool.csv")
     five = sorted(table(folder / "scores.csv"), key=lambda r: int(r["rank"]))
@@ -74,7 +74,7 @@ def combine(folder: Path, n: str, runner: str) -> Row:
         }
         for r in raw
     ]
-    selected = fleet.ship(pool)
+    selected = fleet.ship(pool, first_seed=first_seed)
     if sorted(r["rank"] for r in pool) != [0] * 70 + list(range(1, 6)):
         raise ValueError("expected five distinct ranks")
     tied = 0
@@ -117,7 +117,7 @@ def combine(folder: Path, n: str, runner: str) -> Row:
     return {
         "target": n,
         "runner": runner,
-        "length": panel.PANEL[n]["length"],
+        "length": fleet.length(n),
         "top1_member": selected[0]["member"],
         "fallbacks": sum(r["relax_status"] == "openmm_failed" for r in five),
         "tied_members": tied,

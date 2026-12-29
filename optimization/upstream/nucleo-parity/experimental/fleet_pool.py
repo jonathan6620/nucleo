@@ -30,7 +30,7 @@ def measure(
     if fleet.ship(rows) != saved["top"]:
         raise ValueError("unexpected member order")
     ranks = {r["model"]: i for i, r in enumerate(saved["top"], 1)}
-    spec = panel.PANEL[n]["reference"]
+    spec = fleet.reference(n)
     panel.checked(references, spec)
     sys.path.insert(0, str(root / "benchmark"))
     scorer = importlib.import_module("scoring.score")
@@ -52,8 +52,8 @@ def measure(
             rec.tm.is_ok
             and rec.tm_seqid.is_ok
             and float(rec.tm_seqid) == 1
-            and rec.n_model_res == panel.PANEL[n]["length"]
-            and rec.n_model_chains == rec.n_ref_chains == 1
+            and rec.n_model_res == fleet.length(n)
+            and rec.n_model_chains == rec.n_ref_chains == fleet.chains(n)
             and rec.identity >= 0.85
             and rec.coverage >= 0.85
             and math.isfinite(float(rec.tm))
@@ -84,9 +84,9 @@ def main() -> None:
     cli.add_argument("--out", required=True, type=Path)
     cli.add_argument("--runner", choices=("native", "release"), required=True)
     cli.add_argument("targets", nargs="*", metavar="ID")
-    args = cli.parse_args()
+    args = fleet.parse_options(cli)
     names = args.targets or list(panel.PANEL)
-    if len(set(names)) != len(names) or set(names) - panel.PANEL.keys():
+    if len(set(names)) != len(names) or set(names) - fleet.with_reference():
         cli.error("use distinct public panel IDs")
     for n in names:
         data = measure(

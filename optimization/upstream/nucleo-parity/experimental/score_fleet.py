@@ -34,8 +34,8 @@ def scores(rec: Any, n: str) -> dict[str, float]:
     if not (
         rec.tm_seqid.is_ok
         and float(rec.tm_seqid) == 1.0
-        and rec.n_model_res == panel.PANEL[n]["length"]
-        and rec.n_model_chains == rec.n_ref_chains == 1
+        and rec.n_model_res == fleet.length(n)
+        and rec.n_model_chains == rec.n_ref_chains == fleet.chains(n)
         and rec.identity >= 0.85
         and rec.coverage >= 0.85
     ):
@@ -69,7 +69,7 @@ def evaluate_one(
     model = run / pick["model"]
     if hashlib.sha256(model.read_bytes()).hexdigest() != pick["sha256"]:
         raise ValueError(f"selected structure changed in {model}")
-    spec = panel.PANEL[n]["reference"]
+    spec = fleet.reference(n)
     panel.checked(references, spec)
     reference = references / spec["path"]
     sys.path[:0] = [str(root), str(root / "benchmark")]
@@ -162,9 +162,9 @@ def main() -> None:
     cli.add_argument("--workers", type=int, default=1, choices=range(1, 6))
     cli.add_argument("--runner", choices=("release", "native"), required=True)
     cli.add_argument("targets", nargs="*", metavar="ID")
-    args = cli.parse_args()
+    args = fleet.parse_options(cli)
     names = args.targets or list(panel.PANEL)
-    if len(set(names)) != len(names) or set(names) - panel.PANEL.keys():
+    if len(set(names)) != len(names) or set(names) - fleet.with_reference():
         cli.error("use distinct public panel IDs")
     os.environ.update(
         OPENMM_DEFAULT_PLATFORM="CPU", OPENMM_CPU_THREADS="1", CUDA_VISIBLE_DEVICES="-1"

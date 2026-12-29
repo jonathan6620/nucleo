@@ -343,30 +343,8 @@ seeds, five draws per seed and five checkpoints. Start in this directory
 with the existing features, converted weights, CUDA build and reference
 interpreter. Keep `N`, `W`, `REFPY`, `members`, `DATA`, `CCD`, `CUDA`,
 `NUCLEO_USALIGN` and `NUCLEO_OST` from above. Use new directories under
-`$W/repeat`. This makes two working copies with only the seed tuple in
-`fleet.py` changed. Both runners and the score collectors read it.
-
-~~~bash
-set -euo pipefail
-targets=(9CFN 9LEC 9NAM)
-for first in 201 301; do
-  base="$W/repeat/$first"
-  mkdir -p "$base"
-  mkdir "$base/tools"
-  cp panel.py panel.json fleet_inputs.sha256 fleet_pool.py score_fleet.py \
-    batch_release.py "$base/tools/"
-  python3 -IBS - "$first" "$base/tools/fleet.py" <<'PY'
-import sys
-from pathlib import Path
-first = int(sys.argv[1])
-text = Path("fleet.py").read_text()
-old = "SEEDS = (101, 102, 103)"
-assert text.count(old) == 1 and first in (201, 301)
-with Path(sys.argv[2]).open("x") as handle:
-    handle.write(text.replace(old, f"SEEDS = {tuple(range(first, first + 3))}"))
-PY
-done
-~~~
+`$W/repeat`. Both runners and the score collectors use the same
+`--first-seed` setting.
 
 The first group starts with the original runner. The second starts with
 native. These commands use the same CPU scoring as the primary run and
@@ -374,17 +352,19 @@ keep any raw fallback. Each pair of `scores.csv` and `pool.csv` files
 records one runner’s five selected scores and all 75 raw TM-scores.
 
 ~~~bash
+set -euo pipefail
+targets=(9CFN 9LEC 9NAM)
 uv sync --frozen --python 3.11 --extra relax
 for first in 201 301; do
   base="$W/repeat/$first"
-  tools="$base/tools"
+  mkdir -p "$base"
   order=(release native)
   if [ "$first" = 301 ]; then order=(native release); fi
   for arm in "${order[@]}"; do
     opts=()
     if [ "$arm" = native ]; then
       opts=(--batch)
-      python3 -IBS "$tools/fleet.py" prepare --features "$DATA" \
+      python3 -IBS fleet.py prepare --first-seed "$first" --features "$DATA" \
         --out "$base/native" --batch "${targets[@]}"
       for m in "${members[@]}"; do
         (cd "$base/native" && "$CUDA/cf-af3" --model=nucleo1 \
@@ -392,17 +372,17 @@ for first in 201 301; do
           --ccd="$CCD" --batch="batch-$m.txt")
       done
     else
-      "$REFPY" -IB "$tools/batch_release.py" --nucleo "$N" \
+      "$REFPY" -IB batch_release.py --first-seed "$first" --nucleo "$N" \
         --features "$DATA" --out "$base/release" "${targets[@]}"
     fi
-    python3 -IBS "$tools/fleet.py" select --runner "$arm" --features "$DATA" \
+    python3 -IBS fleet.py select --first-seed "$first" --runner "$arm" --features "$DATA" \
       --out "$base/$arm" "${opts[@]}" "${targets[@]}"
   done
   for arm in native release; do
-    args=(--nucleo "$N" --features "$DATA" --runner "$arm"
+    args=(--first-seed "$first" --nucleo "$N" --features "$DATA" --runner "$arm"
           --run "$base/$arm" --out "$base/metrics/$arm")
-    .venv/bin/python -IB "$tools/fleet_pool.py" "${args[@]}" "${targets[@]}"
-    .venv/bin/python -IB "$tools/score_fleet.py" "${args[@]}" --workers 4 "${targets[@]}"
+    .venv/bin/python -IB fleet_pool.py "${args[@]}" "${targets[@]}"
+    .venv/bin/python -IB score_fleet.py "${args[@]}" --workers 4 "${targets[@]}"
   done
 done
 ~~~

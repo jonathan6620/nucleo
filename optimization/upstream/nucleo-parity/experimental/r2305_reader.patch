@@ -1,0 +1,14 @@
+--- a/featurise/af3_export.h
++++ b/featurise/af3_export.h
+@@ -2059,7 +2059,10 @@
+   o.paddedAtomKeys = D.paddedAtomKeys; o.qblockAtomKeys = D.qblockAtomKeys;
+   o.atomizedElementNames = D.atomizedElementNames; o.atomizedUnknownRestype = D.atomizedUnknownRestype;
+   o.atomizedUnknownMsa = D.atomizedUnknownMsa; o.atomizedBackboneBonds = D.atomizedBackboneBonds;
+-  o.modifiedAsOneToken = D.modifiedAsOneToken; o.entityKey = D.entityKey;
++  o.modifiedAsOneToken = D.modifiedAsOneToken;
++  // Diagnostic for the released two-copy CASP fleet input (R2305) only.
++  // This build never runs the post-CASP checkpoint or other Nucleo inputs.
++  o.entityKey = D.familyMsa == "nucleo" ? 2 : D.entityKey;
+   o.nucleicUnknownRepC1 = D.nucleicUnknownRepC1;
+   o.terminalAtoms = D.dropTerminalAtoms;
+   // AlphaFold 3's query-only alignment (alphafold3/model/features.py:510-572): every chain's unpaired MSA is its query,

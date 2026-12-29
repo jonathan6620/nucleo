@@ -20,10 +20,89 @@ MEMBERS = ("Distilled-3", "Distilled-2", "Distilled-1", "PDB-1", "PDB-2")
 RNA_ONLY = {"Distilled-1", "PDB-2"}
 SEEDS = (101, 102, 103)
 SOURCE = HERE / "fleet_inputs.sha256"
+# Number of query residues, then the number of C1' atoms in each archived slot.
+# These are inputs only. No model in casp17/ is an experimental reference.
+CASP17: dict[str, tuple[int, tuple[int, ...]]] = {
+    "R2350": (389, (389,) * 4),
+    "R2351": (389, (389,) * 4),
+    "R2352": (389, (389,) * 4),
+    "R2353": (394, (394,) * 4),
+    "R2429": (345, (260,)),
+    "R2452": (51, (46,) * 4),
+    "R2454": (22, (13,) * 3),
+}
+CASP_SOURCE = HERE / "casp17_inputs.sha256"
+
+
+def archived_sources(name: str) -> dict[str, dict[str, str]]:
+    """Use only the three pinned inputs from this target's public record."""
+    if name not in CASP17:
+        raise ValueError(f"unknown CASP17 target {name}")
+    items = {}
+    for line in CASP_SOURCE.read_text().splitlines():
+        digest, path = line.split()
+        p = Path(path)
+        if p.parts[:3] != ("casp17", name, "inputs"):
+            continue
+        if p.name == "bare_input.json":
+            key = "input.json"
+        elif p.name.endswith(".templates.csv"):
+            key = "A.templates.csv"
+        elif p.suffix == ".a3m":
+            key = "msa"
+        else:
+            raise ValueError(f"unexpected archived input {path}")
+        if key in items or ".." in p.parts:
+            raise ValueError(f"invalid archived input {path}")
+        items[key] = {"path": path, "sha256": digest}
+    if set(items) != {"input.json", "A.templates.csv", "msa"}:
+        raise ValueError(f"incomplete archived manifest for {name}")
+    return items
+
+
+DIMER = "MOL11BAMHIDIMER"
+SERVER = ("MOL13", DIMER, "MOL14", "MOL9", "TC19Z")
+
+
+def with_reference() -> set[str]:
+    return set(panel.PANEL) | {DIMER}
+
+
+def reference(name: str) -> dict[str, str]:
+    if name == DIMER:
+        return {
+            "path": "benchmark/data/gt/internal/mol11bamhidimer.pdb",
+            "sha256": "26f362f84d14173abb19287b50dc2e4c3912569112bd2ca2da33a2490c0daf80",
+        }
+    if name not in panel.PANEL:
+        raise ValueError(f"no experimental reference registered for {name}")
+    return dict(panel.PANEL[name]["reference"])
+
+
+def chains(name: str) -> int:
+    """Number of RNA chains, excluding any ligands."""
+    return 2 if name == DIMER else 1
+
+
+def length(name: str) -> int:
+    """Total number of RNA residues across all chains."""
+    if name == DIMER:
+        return 210
+    if name in CASP17:
+        return CASP17[name][0]
+    return int(panel.PANEL[name]["length"])
+
+
+def coverage(name: str) -> tuple[int, ...]:
+    if name in CASP17:
+        return CASP17[name][1]
+    return (length(name) // chains(name),) * 4
 
 
 def sources(name: str) -> dict[str, dict[str, str]]:
-    if name not in panel.PANEL:
+    if name in CASP17:
+        return archived_sources(name)
+    if name not in with_reference():
         raise ValueError(f"unknown target {name}")
     items = {}
     for row in SOURCE.read_text().splitlines():
@@ -32,7 +111,16 @@ def sources(name: str) -> dict[str, dict[str, str]]:
         if p.parent.name == name.lower():
             items[p.name] = {"path": path, "sha256": digest}
     msa = "A.MSA.fasta" if "A.MSA.fasta" in items else "A.a3m"
-    if (
+    if name == DIMER:
+        if set(items) != {
+            "input.json",
+            "A.a3m",
+            "B.a3m",
+            "A.templates.csv",
+            "B.templates.csv",
+        }:
+            raise ValueError(f"incomplete dimer manifest for {name}")
+    elif (
         set(items) != {"input.json", "A.templates.csv", msa}
         or items[msa]["sha256"] != panel.PANEL[name]["msa"]["sha256"]
     ):
@@ -42,7 +130,7 @@ def sources(name: str) -> dict[str, dict[str, str]]:
 
 
 def job(features: Path, name: str, member: str) -> Row:
-    """Translate the released, already aligned single-RNA inputs for this panel."""
+    """Translate the released, already aligned inputs for this panel."""
     if member not in MEMBERS:
         raise ValueError(f"unknown member {member}")
     inputs = sources(name)
@@ -50,12 +138,20 @@ def job(features: Path, name: str, member: str) -> Row:
     rna, *others = source["sequences"]
     seq = rna["rnaSequence"]["sequence"]
     msa = panel.checked(features, inputs["msa"]).decode()
+    copies = chains(name)
+    if name == DIMER and (
+        others
+        or panel.checked(features, inputs["B.a3m"]) != msa.encode()
+        or panel.checked(features, inputs["B.templates.csv"])
+        != panel.checked(features, inputs["A.templates.csv"])
+    ):
+        raise ValueError("expected identical inputs for both copies of R2305")
     if (
         source["name"].upper() != name
         or set(source) - {"name", "sequences", "covalent_bonds"}
         or source.get("covalent_bonds")
-        or rna != {"rnaSequence": {"sequence": seq, "count": 1}}
-        or len(seq) != panel.PANEL[name]["length"]
+        or rna != {"rnaSequence": {"sequence": seq, "count": copies}}
+        or len(seq) * copies != length(name)
         or set(seq) - set("ACGU")
         or not msa.startswith(">")
         or msa.splitlines()[1] != seq
@@ -65,7 +161,10 @@ def job(features: Path, name: str, member: str) -> Row:
         "name": source["name"],
         "version": 2,
         "dialect": "alphafold3",
-        "sequences": [{"rna": {"id": "A", "sequence": seq, "unpairedMsa": msa}}],
+        "sequences": [
+            {"rna": {"id": letter, "sequence": seq, "unpairedMsa": msa}}
+            for letter in "AB"[:copies]
+        ],
     }
     for i, other in enumerate(others, 1):
         code = other["ligand"]["ligand"].removeprefix("CCD_")
@@ -83,13 +182,17 @@ def job(features: Path, name: str, member: str) -> Row:
             for i, row in enumerate(rows, 1)
         ):
             raise ValueError(f"misaligned template rows for {name}")
-        # All 60 ungated slots of this frozen panel have a C1' for every residue.
-        out["nucleo"] = {
-            "templates": [
-                {"chain": "A", "text": panel.frame(rows, k, len(seq))}
-                for k in range(1, 5)
-            ]
-        }
+        # Keep each slot in the query's register, even with internal gaps.
+        # For the homodimer the release takes A1, B1, A2, B2 in separate
+        # frames. Both CSVs are identical, and each generated CIF has chain A.
+        slots = []
+        for offset, count in enumerate(coverage(name)):
+            k = offset // copies + 1
+            slot: Row = {"chain": "A", "text": panel.frame(rows, k, count)}
+            if copies > 1:
+                slot["queryChain"] = offset % copies
+            slots.append(slot)
+        out["nucleo"] = {"templates": slots}
     return out
 
 
@@ -153,9 +256,27 @@ def draws(features: Path, work: Path, name: str, member: str, runner: str) -> li
     return rows
 
 
-def ship(rows: list[Row]) -> list[Row]:
+def seed_group(first: int) -> tuple[int, int, int]:
+    if first not in (101, 201, 301):
+        raise ValueError("expected a registered group starting at 101, 201 or 301")
+    return first, first + 1, first + 2
+
+
+def parse_options(cli: argparse.ArgumentParser) -> argparse.Namespace:
+    """Use one seed group for preparation, prediction and selection in this process."""
+    global SEEDS
+    cli.add_argument(
+        "--first-seed", type=int, choices=(101, 201, 301), default=SEEDS[0]
+    )
+    args = cli.parse_intermixed_args()
+    SEEDS = seed_group(args.first_seed)
+    return args
+
+
+def ship(rows: list[Row], *, first_seed: int | None = None) -> list[Row]:
     """Each member contributes one draw. The default native ranking is ignored."""
-    expected = {(m, s, k) for m in MEMBERS for s in SEEDS for k in range(5)}
+    seeds = SEEDS if first_seed is None else seed_group(first_seed)
+    expected = {(m, s, k) for m in MEMBERS for s in seeds for k in range(5)}
     if (
         len(rows) != len(expected)
         or {(r["member"], r["seed"], r["index"]) for r in rows} != expected
@@ -206,9 +327,12 @@ def main() -> None:
     )
     cli.add_argument("--runner", choices=("release", "native"), default="native")
     cli.add_argument("targets", nargs="*", metavar="ID")
-    args = cli.parse_args()
+    args = parse_options(cli)
     targets = args.targets or list(panel.PANEL)
-    if len(set(targets)) != len(targets) or set(targets) - panel.PANEL.keys():
+    if (
+        len(set(targets)) != len(targets)
+        or set(targets) - with_reference() - CASP17.keys()
+    ):
         cli.error("use distinct public panel IDs")
     if args.action != "fetch" and args.out is None:
         cli.error("--out is required")
@@ -226,7 +350,10 @@ def main() -> None:
     for name in targets:
         if args.action == "fetch":
             for spec in sources(name).values():
-                panel.fetch(args.features, spec)
+                if name in CASP17:
+                    panel.checked(args.features, spec)
+                else:
+                    panel.fetch(args.features, spec)
         elif args.action == "prepare":
             for member in MEMBERS:
                 prepare(args.features, args.out / name / member, name, member)

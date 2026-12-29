@@ -32,7 +32,10 @@ def variant(fp: Any, ckpt: Any, data: Path, n: str) -> dict[str, Any]:
         job,
         ckpt,
         {"A": data / files["msa"]["path"]},
-        {"A": data / files["A.templates.csv"]["path"]},
+        {
+            chain: data / files[f"{chain}.templates.csv"]["path"]
+            for chain in "AB"[: fleet.chains(n)]
+        },
     )
     return dict(row)
 
@@ -112,9 +115,12 @@ def main() -> None:
         "The fleet evaluation protocol clears them.",
     )
     cli.add_argument("targets", nargs="*", metavar="ID")
-    args = cli.parse_args()
+    args = fleet.parse_options(cli)
     targets = args.targets or list(panel.PANEL)
-    if len(targets) != len(set(targets)) or set(targets) - panel.PANEL.keys():
+    if (
+        len(targets) != len(set(targets))
+        or set(targets) - fleet.with_reference() - fleet.CASP17.keys()
+    ):
         cli.error("use distinct public panel IDs")
     root = args.nucleo.resolve()
     commands = prepare(root, args.features.resolve(), args.out, targets)

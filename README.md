@@ -3,6 +3,13 @@
 Experimental fork of [RNA-Structure-AI-HHMI/Nucleo](https://github.com/RNA-Structure-AI-HHMI/nucleo)
 to accelerate its Protenix-derived inference path.
 
+**CASP17 accuracy.** On [five RNAs with public experimental structures](optimization/upstream/nucleo-parity/experimental/README.md#how-accurate-is-the-released-fleet-on-casp17-rnas),
+the released fleet averaged 0.3698 best-of-five TM-score with native
+inference and 0.3551 with PyTorch over three runs. Native inference
+was 24.5× faster on the RTX 5090. The small sample leaves the
+accuracy difference uncertain. The [replay](optimization/upstream/nucleo-parity/experimental/CASP17_COMMANDS.md)
+uses the released weights and evaluation inputs.
+
 **Five-model validation.** Across [15 public RNAs](optimization/upstream/nucleo-parity/experimental/README.md#how-well-does-the-native-casp-fleet-match-the-original),
 the native CASP fleet reached a mean best-of-five TM-score of 0.5757.
 The original runner scored 0.5856 on the same RTX 5090. The

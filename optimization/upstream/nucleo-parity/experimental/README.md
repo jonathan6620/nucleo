@@ -6,6 +6,46 @@ RNA templates are available on the upstream `faster` branches following
 The [build instructions](COMMANDS.md#run-the-paired-native-build) fetch
 both components from upstream. The 6 GB change is on a separate branch.
 
+## How accurate is the released fleet on CASP17 RNAs?
+
+Across five CASP17 RNAs with public experimental structures, native
+inference took **173 seconds** and original Nucleo took **4,228 seconds**
+on one RTX 5090. The 24.5× speedup covers the model processes for
+three runs, excluding conversion, relaxation and scoring. Each run
+generated 75 structures per RNA and selected five using confidence alone.
+The best of five had a higher mean TM-score with native on four RNAs.
+The first choice scored higher on two.
+
+| CASP17 | PDB | Native best | Original best | Native first | Original first |
+|---|---|---:|---:|---:|---:|
+| R2304 | 11EH | 0.3418 | 0.3157 | 0.2580 | 0.2701 |
+| R2305 | 11AG | 0.3415 | 0.2920 | 0.3284 | 0.2716 |
+| R2306 | 10ZU | 0.3251 | 0.3179 | 0.2855 | 0.2616 |
+| R2307 | 10ZT | 0.3528 | 0.3687 | 0.3249 | 0.3429 |
+| R2456 | 37SO | 0.4877 | 0.4812 | 0.4471 | 0.4722 |
+| **Mean** | | **0.3698** | **0.3551** | **0.3288** | **0.3237** |
+
+Each entry averages the [three runs](casp17_results.csv) within one
+target. TM-score uses aligned C1′ atoms and the experimental reference
+length. The mean best-of-five gain was 0.0147, with a 95% interval
+from −0.0029 to +0.0355 after resampling the five paired targets
+10,000 times. Best-of-five OpenStructure lDDT with stereochemistry
+checks averaged 0.5918 for native and 0.5822 for the original. Five
+RNAs give limited evidence about performance on other targets.
+
+R2305 accounted for most of the mean difference. In a separate
+[native reader control](CASP17_COMMANDS.md#isolate-the-r2305-input-difference),
+assigning both RNA copies to one entity lowered its best-of-five
+TM-score to 0.2709. We kept the upstream reader for the main results.
+For R2306, scoring all 96 resolved bases in the deposit instead of
+the benchmark’s 94 gave 0.3358 for native and 0.3174 for the original.
+
+The [replay](CASP17_COMMANDS.md) tests the released CASP fleet using
+Nucleo’s evaluation inputs. Historical competition submissions used
+different procedures. We found no verified public experimental match
+for R2350–R2353, R2429, R2452 or R2454 as of 28 December 2026. These
+seven have frozen predictions and no accuracy scores here.
+
 ## How well does the native CASP fleet match the original?
 
 On 15 public RNAs, the best of five native predictions scored **0.5757**
