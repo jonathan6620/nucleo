@@ -6,8 +6,8 @@
    o.atomizedUnknownMsa = D.atomizedUnknownMsa; o.atomizedBackboneBonds = D.atomizedBackboneBonds;
 -  o.modifiedAsOneToken = D.modifiedAsOneToken; o.entityKey = D.entityKey;
 +  o.modifiedAsOneToken = D.modifiedAsOneToken;
-+  // Diagnostic for the released two-copy CASP fleet input (R2305) only.
-+  // This build never runs the post-CASP checkpoint or other Nucleo inputs.
++  // Diagnostic for the released multi-copy RNA fleet inputs only.
++  // This build is not used for the post-CASP checkpoint.
 +  o.entityKey = D.familyMsa == "nucleo" ? 2 : D.entityKey;
    o.nucleicUnknownRepC1 = D.nucleicUnknownRepC1;
    o.terminalAtoms = D.dropTerminalAtoms;

@@ -1,0 +1,4 @@
+target,runner,length,top1_member,fallbacks,tied_members,best5_tm,best5_lddt,best5_gdtts,best5_rmsd,top1_tm,best5_tm_raw,top1_tm_raw,mean75_tm_raw,best75_tm_raw
+9NA1,native,198,Distilled-2,0,0,0.77006,0.874,0.599,3.3044,0.6921,0.76917,0.69177,0.72804453,0.83906
+9NBH,native,640,PDB-1,0,0,0.46315,0.706,0.276,18.2645,0.23964,0.46329,0.23956,0.38768307,0.59958
+9NLN,native,114,Distilled-2,0,0,0.58461,0.748,0.588,4.559,0.52611,0.58461,0.52529,0.50169173,0.68204

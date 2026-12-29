@@ -3,6 +3,15 @@
 Experimental fork of [RNA-Structure-AI-HHMI/Nucleo](https://github.com/RNA-Structure-AI-HHMI/nucleo)
 to accelerate its Protenix-derived inference path.
 
+**Accuracy on 32 public RNA structures.** The [paired comparison](optimization/upstream/nucleo-parity/experimental/README.md#what-happens-across-all-32-public-nucleo-targets)
+covers every experimental reference released with the paper. Native
+averaged 0.5406 best-of-five TM-score and PyTorch 0.5490. Native’s
+first choice scored lower on 24 of 32 RNAs. Best-of-five lDDT averaged
+0.7135 and 0.7251 respectively. Across 16 newly measured targets,
+native inference was 11.4× faster on the same RTX 5090. The
+[offline replay](optimization/upstream/nucleo-parity/experimental/PAPER_COMMANDS.md)
+checks the metrics without PyTorch or a GPU.
+
 **CASP17 accuracy.** On [five RNAs with public experimental structures](optimization/upstream/nucleo-parity/experimental/README.md#how-accurate-is-the-released-fleet-on-casp17-rnas),
 the released fleet averaged 0.3698 best-of-five TM-score with native
 inference and 0.3551 with PyTorch over three runs. Native inference

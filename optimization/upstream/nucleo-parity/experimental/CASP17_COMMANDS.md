@@ -66,7 +66,10 @@ The pinned native reader assigns separate entities. The control shares
 the entity ID and assigns different symmetry IDs, preserving the two
 chains. It loads the same two templates for each copy in the order
 A1, B1, A2, B2. Each template retains its own coordinate frame.
-The patch applies only in a separate build dedicated to this one input.
+The patch applies in a separate build for R2305 and the [two other
+repeated-chain controls](PAPER_COMMANDS.md#isolate-two-input-differences).
+Only the source comments changed when adding those controls. Both
+builds produced the same executable on the test workstation.
 Keep the usual binary for every primary run and for the post-CASP model,
 which has a different checkpoint setting.
 
@@ -75,12 +78,12 @@ diag="$study/r2305"
 mkdir "$diag" "$diag/cpp"
 test "$(git -C "$CUDA/cpp" rev-parse HEAD)" = 164f7b4ce19007a394399109663d69788c2092d6
 git -C "$CUDA/cpp" archive HEAD | tar -xf - -C "$diag/cpp"
-patchfile="$PWD/r2305_reader.patch"
+patchfile="$PWD/shared_reader.patch"
 (
   cd "$diag/cpp"
   git apply --check "$patchfile"
   git apply "$patchfile"
-  echo '3cf5c5ef1a8c8309939ba19bde0bf8d6471635790c98b5cc42b54fbcf3144984  featurise/af3_export.h' | sha256sum -c -
+  echo 'ce721c4d27a1902263fcb1e3de53e0876fb6d8a081f15bd273fb8a454dfc1a55  featurise/af3_export.h' | sha256sum -c -
 )
 test -s "$CUDALIB/libcudart_static.a"
 g++ -std=c++17 -O2 -ffp-contract=off -pthread -c \

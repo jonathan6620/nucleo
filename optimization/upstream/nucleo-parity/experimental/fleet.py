@@ -14,6 +14,7 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import panel
+import paper_fleet as paper
 
 Row = dict[str, Any]
 MEMBERS = ("Distilled-3", "Distilled-2", "Distilled-1", "PDB-1", "PDB-2")
@@ -65,10 +66,12 @@ SERVER = ("MOL13", DIMER, "MOL14", "MOL9", "TC19Z")
 
 
 def with_reference() -> set[str]:
-    return set(panel.PANEL) | {DIMER}
+    return set(panel.PANEL) | set(paper.CASES) | {DIMER}
 
 
 def reference(name: str) -> dict[str, str]:
+    if name in paper.CASES:
+        return dict(paper.CASES[name]["reference"])
     if name == DIMER:
         return {
             "path": "benchmark/data/gt/internal/mol11bamhidimer.pdb",
@@ -81,11 +84,15 @@ def reference(name: str) -> dict[str, str]:
 
 def chains(name: str) -> int:
     """Number of RNA chains, excluding any ligands."""
+    if name in paper.CASES:
+        return len(paper.CASES[name]["rna"])
     return 2 if name == DIMER else 1
 
 
 def length(name: str) -> int:
     """Total number of RNA residues across all chains."""
+    if name in paper.CASES:
+        return int(sum(paper.CASES[name]["rna"]))
     if name == DIMER:
         return 210
     if name in CASP17:
@@ -93,13 +100,48 @@ def length(name: str) -> int:
     return int(panel.PANEL[name]["length"])
 
 
+# DNA lengths in chain order, RNA chain in the reference and resolved RNA count.
+# scoring.prep retains DNA on the model side. Scoring still maps the RNA alone.
+DNA_CASES: dict[str, tuple[tuple[int, ...], str, int]] = {
+    "23VW": ((39, 39), "D", 52),
+    "9LIQ": ((4,), "A", 190),
+    "9JFO": ((42, 42), "A", 131),
+    "9K2Z": ((49, 14), "A", 313),
+}
+
+
+def scored_layout(rec: Any, name: str, member: str | None) -> bool:
+    """Check the nucleotide counts before alignment and the assigned RNA chains."""
+    bases, copies = length(name), chains(name)
+    if name in DNA_CASES:
+        dna, chain, observed = DNA_CASES[name]
+        if (
+            member not in MEMBERS
+            or rec.chain_map != [("A", chain)]
+            or rec.n_ref_res != observed
+        ):
+            return False
+        if member not in RNA_ONLY:
+            bases += sum(dna)
+            copies += len(dna)
+    return bool(
+        rec.n_model_res == bases
+        and rec.n_model_chains == copies
+        and rec.n_ref_chains == chains(name)
+    )
+
+
 def coverage(name: str) -> tuple[int, ...]:
     if name in CASP17:
         return CASP17[name][1]
+    if name in paper.CASES:
+        return tuple((paper.CASES[name]["rna"] * 4)[:4])
     return (length(name) // chains(name),) * 4
 
 
 def sources(name: str) -> dict[str, dict[str, str]]:
+    if name in paper.CASES:
+        return paper.sources(name)
     if name in CASP17:
         return archived_sources(name)
     if name not in with_reference():
@@ -133,6 +175,10 @@ def job(features: Path, name: str, member: str) -> Row:
     """Translate the released, already aligned inputs for this panel."""
     if member not in MEMBERS:
         raise ValueError(f"unknown member {member}")
+    if name in paper.CASES:
+        return paper.job(
+            features, name, rna_only=member in RNA_ONLY, templates=member != "PDB-1"
+        )
     inputs = sources(name)
     (source,) = json.loads(panel.checked(features, inputs["input.json"]))
     rna, *others = source["sequences"]
@@ -268,7 +314,19 @@ def parse_options(cli: argparse.ArgumentParser) -> argparse.Namespace:
     cli.add_argument(
         "--first-seed", type=int, choices=(101, 201, 301), default=SEEDS[0]
     )
+    cli.add_argument(
+        "--paired-control",
+        action="store_true",
+        help="align the two 9NLN protein MSAs before the native reader (optional NumPy control)",
+    )
     args = cli.parse_intermixed_args()
+    if args.paired_control and (
+        getattr(args, "runner", None) != "native"
+        or args.targets != ["9NLN"]
+        or getattr(args, "action", None) == "fetch"
+    ):
+        cli.error("--paired-control requires only the native 9NLN run")
+    paper.PREPAIR = args.paired_control
     SEEDS = seed_group(args.first_seed)
     return args
 

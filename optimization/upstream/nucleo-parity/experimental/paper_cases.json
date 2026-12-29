@@ -1,0 +1,219 @@
+{
+  "23VW": {
+    "rna": [
+      59
+    ],
+    "components": [
+      "proteinChain",
+      "dnaSequence",
+      "dnaSequence"
+    ],
+    "reference": {
+      "path": "benchmark/data/gt_public/external/23vw.cif",
+      "sha256": "8bbdf2866b93408127717b414cc851bc8108e4098dc2b4035735e66389dce518"
+    }
+  },
+  "9EBP": {
+    "rna": [
+      81
+    ],
+    "components": [
+      "CCD_IRI",
+      "CCD_LUM"
+    ],
+    "reference": {
+      "path": "benchmark/data/gt/external/9EBP.pdb",
+      "sha256": "4d0b9630f609eed703b683ff8917fb3e3bab8a344b3fa4a34c170405314608f0"
+    }
+  },
+  "9G4P": {
+    "rna": [
+      33,
+      35
+    ],
+    "components": [
+      "CCD_MG"
+    ],
+    "reference": {
+      "path": "benchmark/data/gt/external/9G4P.pdb",
+      "sha256": "eaf173d4cb51be8c9dbd605e1fdae65ff327e13f2af16b5ceb5b3a5bd03f04cc"
+    }
+  },
+  "9G4QMONO": {
+    "rna": [
+      52
+    ],
+    "components": [
+      "CCD_K",
+      "CCD_MG"
+    ],
+    "reference": {
+      "path": "benchmark/data/gt_public/crystal_monomer/9g4qmono.cif",
+      "sha256": "2e53f3e089799cfb6baccca2270b459ab9a06132faac6bbe8217928e3a6b85ee"
+    }
+  },
+  "9G4R": {
+    "rna": [
+      47
+    ],
+    "components": [
+      "CCD_NA",
+      "CCD_SO4"
+    ],
+    "reference": {
+      "path": "benchmark/data/gt/external/9G4R.pdb",
+      "sha256": "36a6c29a0d3621edae5d6bd2d84494cf3cb55bee890cdbe6a5467705358d0395"
+    }
+  },
+  "9HRDMONO": {
+    "rna": [
+      68
+    ],
+    "components": [
+      "CCD_GTP",
+      "CCD_K",
+      "CCD_MN"
+    ],
+    "reference": {
+      "path": "benchmark/data/gt_public/crystal_monomer/9hrdmono.cif",
+      "sha256": "5ded654b43daafc328eb66832f84afff1c0f6412b8196bc3cae3a7c1e501e11a"
+    }
+  },
+  "9JFO": {
+    "rna": [
+      195
+    ],
+    "components": [
+      "proteinChain",
+      "dnaSequence",
+      "dnaSequence"
+    ],
+    "reference": {
+      "path": "benchmark/data/gt/external/9JFO.pdb",
+      "sha256": "1e8486796c78b34fd3c5fa486715c0f24312a7a17ad8e337d870b2e41966168c"
+    }
+  },
+  "9K2Z": {
+    "rna": [
+      358
+    ],
+    "components": [
+      "proteinChain",
+      "dnaSequence",
+      "dnaSequence",
+      "CCD_MG"
+    ],
+    "reference": {
+      "path": "benchmark/data/gt/external/9K2Z.pdb",
+      "sha256": "6608ff9d3ed79c9e0d50d8f3d14bef71dcf8e1e1d84155d71306dbad32177773"
+    }
+  },
+  "9LIQ": {
+    "rna": [
+      190
+    ],
+    "components": [
+      "proteinChain",
+      "dnaSequence",
+      "CCD_MG",
+      "CCD_ZN"
+    ],
+    "reference": {
+      "path": "benchmark/data/gt/external/9LIQ.pdb",
+      "sha256": "50a40a4172e1d5d86c3de2408a179bfffafab31820c7c4a312abda2eae30f287"
+    }
+  },
+  "9M6CMONO": {
+    "rna": [
+      32
+    ],
+    "components": [
+      "CCD_GTP",
+      "CCD_XAN"
+    ],
+    "reference": {
+      "path": "benchmark/data/gt_public/crystal_monomer/9m6cmono.cif",
+      "sha256": "23ba507e9a7c0a58a02379317cf60c588d20ae572fb603a946c107c00fd9d367"
+    }
+  },
+  "9M6DMONO": {
+    "rna": [
+      42
+    ],
+    "components": [
+      "CCD_GTP",
+      "CCD_I7U"
+    ],
+    "reference": {
+      "path": "benchmark/data/gt_public/crystal_monomer/9m6dmono.cif",
+      "sha256": "e270a3bc0cd63efa4384e443b01c18f53270f444959cef42a73dd5e0535e9fe8"
+    }
+  },
+  "9NA1": {
+    "rna": [
+      99,
+      99
+    ],
+    "components": [
+      "CCD_MG"
+    ],
+    "reference": {
+      "path": "benchmark/data/gt/external/9NA1.pdb",
+      "sha256": "c5686d7b1407e2eb81af2f7c030442978eaffa61da3c2899ed6882dcc6106b4d"
+    }
+  },
+  "9NBH": {
+    "rna": [
+      160,
+      160,
+      160,
+      160
+    ],
+    "components": [
+      "CCD_MG"
+    ],
+    "reference": {
+      "path": "benchmark/data/gt/external/9NBH.pdb",
+      "sha256": "bd4fab7ae49968419972b59169afbf7e1fc09e6432c1ea843320e9666d2b94f3"
+    }
+  },
+  "9NLN": {
+    "rna": [
+      114
+    ],
+    "components": [
+      "proteinChain",
+      "proteinChain"
+    ],
+    "reference": {
+      "path": "benchmark/data/gt/external/9NLN.pdb",
+      "sha256": "0c4c7b15764286ae77dd12d6d8d68407186b4139d048b667228431b6496e4d13"
+    }
+  },
+  "9RVP": {
+    "rna": [
+      34
+    ],
+    "components": [
+      "proteinChain"
+    ],
+    "reference": {
+      "path": "benchmark/data/gt/external/9RVP.pdb",
+      "sha256": "8e6e65163717ef88301c99de9be0829f9fa1bbefdbbf3b573a39644f2b4e6f95"
+    }
+  },
+  "9Y4J": {
+    "rna": [
+      13,
+      13
+    ],
+    "components": [
+      "proteinChain",
+      "CCD_ANP"
+    ],
+    "reference": {
+      "path": "benchmark/data/gt_public/external/9y4j.cif",
+      "sha256": "1758e9538982aecc3411553661ecda7c876f254c42aacd8c117eb3ec3773daf1"
+    }
+  }
+}

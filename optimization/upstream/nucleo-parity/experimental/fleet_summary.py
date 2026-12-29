@@ -133,16 +133,19 @@ def combine(folder: Path, n: str, runner: str, *, first_seed: int | None = None)
     }
 
 
-def read(path: Path) -> dict[str, dict[str, Row]]:
-    out: dict[str, dict[str, Row]] = {a: {} for a in ARMS}
+def read(
+    path: Path, *, targets: set[str] | None = None, arms: tuple[str, ...] = ARMS
+) -> dict[str, dict[str, Row]]:
+    expected = set(panel.PANEL) if targets is None else targets
+    out: dict[str, dict[str, Row]] = {a: {} for a in arms}
     for r in table(path):
         n, a = r["target"], r["runner"]
         if (
             tuple(r) != COLUMNS
-            or n not in panel.PANEL
-            or a not in ARMS
+            or n not in expected
+            or a not in arms
             or n in out[a]
-            or int(r["length"]) != panel.PANEL[n]["length"]
+            or int(r["length"]) != fleet.length(n)
             or r["top1_member"] not in fleet.MEMBERS
             or not all(0 <= int(r[k]) <= 5 for k in ("tied_members", "fallbacks"))
         ):
@@ -155,12 +158,15 @@ def read(path: Path) -> dict[str, dict[str, Row]]:
         ):
             raise ValueError(f"inconsistent TM values for {n} {a}")
         out[a][n] = {**r, **v}
-    if any(set(rows) != set(panel.PANEL) for rows in out.values()):
-        raise ValueError("expected two complete public panels")
+    if any(set(rows) != expected for rows in out.values()):
+        raise ValueError("expected complete public panels")
     return out
 
 
-def published() -> dict[str, Row]:
+def published(
+    *, targets: set[str] | None = None, model: str = "nucleo_casp_fleet"
+) -> dict[str, Row]:
+    expected = set(panel.PANEL) if targets is None else targets
     data = ROOT / "evals/paper_results/per_target.tsv"
     if (
         hashlib.sha256(data.read_bytes()).hexdigest()
@@ -171,13 +177,13 @@ def published() -> dict[str, Row]:
     with data.open(newline="") as f:
         for r in csv.DictReader(f, delimiter="\t"):
             n = r["target"].upper()
-            if r["model"] == "nucleo_casp_fleet" and n in panel.PANEL:
+            if r["model"] == model and n in expected:
                 if int(r["n_structures"]) != 75 or n in out:
                     raise ValueError(f"invalid published row for {n}")
                 out[n] = {
                     k: valid(float(r[k]), distance=k == "best5_rmsd") for k in KEYS
                 }
-    if set(out) != set(panel.PANEL):
+    if set(out) != expected:
         raise ValueError("incomplete published subset")
     return out
 

@@ -6,6 +6,52 @@ RNA templates are available on the upstream `faster` branches following
 The [build instructions](COMMANDS.md#run-the-paired-native-build) fetch
 both components from upstream. The 6 GB change is on a separate branch.
 
+## What happens across all 32 public Nucleo targets?
+
+Native Nucleo’s first choice had a lower TM-score on **24 of 32**
+RNAs than the original PyTorch runner on the same RTX 5090.
+The mean difference was −0.0175. Taking the best of five narrowed
+the gap to −0.0083. Local structure showed a more consistent loss.
+Best-of-five lDDT fell on 22 targets, rose on nine and tied on one.
+
+| Metric | Native | PyTorch | Published fleet | Published post-CASP | Native minus PyTorch, 95% interval |
+|---|---:|---:|---:|---:|---:|
+| Best TM-score | 0.5406 | 0.5490 | 0.5472 | 0.6011 | −0.0083 [−0.0211, +0.0043] |
+| First TM-score | 0.4709 | 0.4883 | 0.4855 | 0.5829 | −0.0175 [−0.0359, +0.0026] |
+| Best lDDT | 0.7135 | 0.7251 | 0.7200 | 0.7482 | −0.0116 [−0.0207, −0.0037] |
+| Best GDT-TS | 0.5399 | 0.5517 | 0.5499 | 0.6007 | −0.0117 [−0.0238, −0.0003] |
+| Lowest all-atom RMSD (Å) | 9.0222 | 8.9114 | 8.8840 | 8.1857 | +0.1108 [−0.8422, +0.9395] |
+
+The [paired replay](PAPER_COMMANDS.md) includes all 27 external and
+five internal references released for the [60-target evaluation](../../../../docs/evaluation.md).
+It keeps the first matched batch pair for each RNA, including the
+[original 15](fleet_default.csv), the R2305 dimer and [16 further
+cases](paper_extra.csv). The five CASP17 targets below overlap this
+set. The [published columns](../../../../evals/paper_results/per_target.tsv)
+use the same 32 targets. Only the first two columns compare the same
+checkpoints on the same device. Each interval resamples paired RNAs
+10,000 times. The TM-score intervals include zero. The lDDT interval
+favours the original. These data cannot establish equivalence.
+
+Both runners ranked the same checkpoint first on 29 RNAs. The first
+choice had the best TM-score of the five on only eight RNAs for
+each runner. On 9NBH native lost 0.146 on the first choice and gained
+0.031 on the best of five. On 9LEL the first choice gained 0.185.
+Keeping all five gives a reviewer alternatives. Identifying the best
+one by TM-score requires an experimental structure.
+
+The [reader controls](paper_controls.csv) changed one input choice at
+a time. On 9NBH, treating the four copies as one RNA entity moved
+first-choice TM-score from 0.2436 to 0.2396, still below PyTorch’s
+0.3893. On 9NLN, reproducing the original protein alignment order left
+best TM-score at 0.5846. These tests provide no consistent improvement
+from switching readers. The main runs use the standard upstream reader.
+
+The [16 additional targets](paper_times.csv) took 572 seconds of
+native inference and 6,544 seconds in PyTorch, an 11.4× speedup.
+The ratio varied from 7.5× to 31.0× by batch. These times include
+model loading and exclude conversion, relaxation and scoring.
+
 ## How accurate is the released fleet on CASP17 RNAs?
 
 Across five CASP17 RNAs with public experimental structures, native

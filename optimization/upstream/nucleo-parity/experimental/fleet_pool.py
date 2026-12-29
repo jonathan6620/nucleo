@@ -52,8 +52,7 @@ def measure(
             rec.tm.is_ok
             and rec.tm_seqid.is_ok
             and float(rec.tm_seqid) == 1
-            and rec.n_model_res == fleet.length(n)
-            and rec.n_model_chains == rec.n_ref_chains == fleet.chains(n)
+            and fleet.scored_layout(rec, n, row["member"])
             and rec.identity >= 0.85
             and rec.coverage >= 0.85
             and math.isfinite(float(rec.tm))

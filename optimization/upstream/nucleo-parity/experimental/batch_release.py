@@ -17,12 +17,15 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import fleet
 import panel
+import paper_fleet
 
 SPEC_SHA = "d843913b792364d4d1b0032af5fc5b0cebffd184814a55c4c6dda63d961cd2da"
 
 
 def variant(fp: Any, ckpt: Any, data: Path, n: str) -> dict[str, Any]:
     """Use the release input builder with the same pinned files used by native."""
+    if n in paper_fleet.CASES:
+        return paper_fleet.variant(fp, ckpt, data, n)
     files = fleet.sources(n)
     raw = {k: panel.checked(data, entry) for k, entry in files.items()}
     job = json.loads(raw["input.json"])

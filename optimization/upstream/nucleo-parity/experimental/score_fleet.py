@@ -30,12 +30,11 @@ RECIPE = {
 }
 
 
-def scores(rec: Any, n: str) -> dict[str, float]:
+def scores(rec: Any, n: str, member: str | None = None) -> dict[str, float]:
     if not (
         rec.tm_seqid.is_ok
         and float(rec.tm_seqid) == 1.0
-        and rec.n_model_res == fleet.length(n)
-        and rec.n_model_chains == rec.n_ref_chains == fleet.chains(n)
+        and fleet.scored_layout(rec, n, member)
         and rec.identity >= 0.85
         and rec.coverage >= 0.85
     ):
@@ -105,7 +104,9 @@ def evaluate_one(
         "relax_s": round(seconds, 4),
     }
     for key, path in (("raw", model), ("relaxed", refined)):
-        result = scores(scorer.score_pair(path, reference, target_key=n), n)
+        result = scores(
+            scorer.score_pair(path, reference, target_key=n), n, pick["member"]
+        )
         row.update({f"{key}_{k}": v for k, v in result.items()})
     return row
 
