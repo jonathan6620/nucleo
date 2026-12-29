@@ -19,6 +19,12 @@ was 24.5× faster on the RTX 5090. The small sample leaves the
 accuracy difference uncertain. The [replay](optimization/upstream/nucleo-parity/experimental/CASP17_COMMANDS.md)
 uses the released weights and evaluation inputs.
 
+**Post-CASP checkpoint.** On the [same five RNAs](optimization/upstream/nucleo-parity/experimental/README.md#how-does-the-post-casp-production-model-compare),
+the newer model averaged 0.3711 best-of-five TM-score with native
+and 0.3793 with PyTorch. First-choice scores were 0.3518 and 0.3450.
+Native inference was 20.2× faster in this [single matched run](optimization/upstream/nucleo-parity/experimental/CHECKPOINT_COMMANDS.md).
+This model changes the weights, template search and selection rule.
+
 **Five-model validation.** Across [15 public RNAs](optimization/upstream/nucleo-parity/experimental/README.md#how-well-does-the-native-casp-fleet-match-the-original),
 the native CASP fleet reached a mean best-of-five TM-score of 0.5757.
 The original runner scored 0.5856 on the same RTX 5090. The

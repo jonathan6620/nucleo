@@ -92,6 +92,34 @@ different procedures. We found no verified public experimental match
 for R2350–R2353, R2429, R2452 or R2454 as of 28 December 2026. These
 seven have frozen predictions and no accuracy scores here.
 
+## How does the post-CASP production model compare?
+
+On the same five CASP17 RNAs the native first choice scored higher
+on three. PyTorch had a higher best-of-five TM-score on all five,
+with the largest difference on R2305 (0.2411 versus 0.2677).
+The [single-checkpoint replay](CHECKPOINT_COMMANDS.md) used 15 seeds
+and five draws per seed in one batch per runner.
+
+| Metric | Native | PyTorch | Published post-CASP |
+|---|---:|---:|---:|
+| Best TM-score | 0.3711 | 0.3793 | 0.3785 |
+| First TM-score | 0.3518 | 0.3450 | 0.3578 |
+| Best lDDT | 0.6000 | 0.6022 | 0.5930 |
+
+The [per-target scores](checkpoint_results.csv) summarise the five
+models that each runner selected by confidence. One PyTorch structure,
+third on R2306, retained raw coordinates after CPU relaxation failed.
+All 25 native choices relaxed successfully. [Inference](paper_times.csv)
+took 52.7 seconds with native and 1,063.9 seconds with PyTorch, a
+20.2× speedup excluding conversion, selection, relaxation and scoring.
+
+Both implementations improved their mean first choice over the fleet
+runs above. The newer model changes the weights, template search and
+selection together. Only R2456 retained templates. The post-CASP
+comparison has one run per target. The [published scores](../../../../evals/paper_results/per_target.tsv)
+use the evaluation runner, which differs from the production runner in
+precision and kernels.
+
 ## How well does the native CASP fleet match the original?
 
 On 15 public RNAs, the best of five native predictions scored **0.5757**

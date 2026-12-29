@@ -8,6 +8,7 @@ import hashlib
 import importlib
 import math
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from statistics import fmean, median
 from typing import Any
@@ -55,7 +56,14 @@ def table(path: Path) -> list[dict[str, str]]:
     return rows
 
 
-def combine(folder: Path, n: str, runner: str, *, first_seed: int | None = None) -> Row:
+def combine(
+    folder: Path,
+    n: str,
+    runner: str,
+    *,
+    first_seed: int | None = None,
+    rank_checkpoint: Callable[[list[Row]], list[Row]] | None = None,
+) -> Row:
     """The raw 75 determine rank. Only the five shipped rows enter relaxed metrics."""
     raw = table(folder / "pool.csv")
     five = sorted(table(folder / "scores.csv"), key=lambda r: int(r["rank"]))
@@ -74,10 +82,15 @@ def combine(folder: Path, n: str, runner: str, *, first_seed: int | None = None)
         }
         for r in raw
     ]
-    selected = fleet.ship(pool, first_seed=first_seed)
+    if rank_checkpoint is None:
+        selected = fleet.ship(pool, first_seed=first_seed)
+    else:
+        if first_seed is not None:
+            raise ValueError("the checkpoint and fleet seed schedules differ")
+        selected = rank_checkpoint(pool)[:5]
     if sorted(r["rank"] for r in pool) != [0] * 70 + list(range(1, 6)):
         raise ValueError("expected five distinct ranks")
-    tied = 0
+    tied: set[str] = set()
     for rank, (pick, row) in enumerate(zip(selected, five, strict=True), 1):
         if (
             pick["rank"] != rank
@@ -107,20 +120,21 @@ def combine(folder: Path, n: str, runner: str, *, first_seed: int | None = None)
                 valid(
                     float(row[f"{stage}_{metric}"]), distance=metric.startswith("rmsd")
                 )
-        tied += int(
+        if (
             sum(
                 r["member"] == pick["member"] and r["plddt"] == pick["plddt"]
                 for r in pool
             )
             > 1
-        )
+        ):
+            tied.add(pick["member"])
     return {
         "target": n,
         "runner": runner,
         "length": fleet.length(n),
         "top1_member": selected[0]["member"],
         "fallbacks": sum(r["relax_status"] == "openmm_failed" for r in five),
-        "tied_members": tied,
+        "tied_members": len(tied),
         "best5_tm": max(float(r["relaxed_tm"]) for r in five),
         "best5_lddt": max(float(r["relaxed_lddt_ost"]) for r in five),
         "best5_gdtts": max(float(r["relaxed_gdtts_ost"]) for r in five),
@@ -134,7 +148,11 @@ def combine(folder: Path, n: str, runner: str, *, first_seed: int | None = None)
 
 
 def read(
-    path: Path, *, targets: set[str] | None = None, arms: tuple[str, ...] = ARMS
+    path: Path,
+    *,
+    targets: set[str] | None = None,
+    arms: tuple[str, ...] = ARMS,
+    members: tuple[str, ...] = fleet.MEMBERS,
 ) -> dict[str, dict[str, Row]]:
     expected = set(panel.PANEL) if targets is None else targets
     out: dict[str, dict[str, Row]] = {a: {} for a in arms}
@@ -146,7 +164,7 @@ def read(
             or a not in arms
             or n in out[a]
             or int(r["length"]) != fleet.length(n)
-            or r["top1_member"] not in fleet.MEMBERS
+            or r["top1_member"] not in members
             or not all(0 <= int(r[k]) <= 5 for k in ("tied_members", "fallbacks"))
         ):
             raise ValueError(f"invalid fleet row for {n} {a}")

@@ -67,7 +67,9 @@ weight conversion, relaxation and scoring are separate. The
 [usual-cache control](fleet_stage_times.csv). The next five groups
 cover the 16 additional pairs. The R2305 dimer ran in the CASP17 group
 with four RNAs already in the original 15, so summing the rows would
-count some RNAs more than once.
+count some RNAs more than once. The final `post_casp` row covers a
+[separate single-checkpoint comparison](CHECKPOINT_COMMANDS.md)
+on the same five CASP17 targets.
 
 ## Rebuild the inputs
 
